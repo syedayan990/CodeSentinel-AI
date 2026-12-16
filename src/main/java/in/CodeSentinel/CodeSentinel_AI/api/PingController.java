@@ -1,4 +1,4 @@
-package in.CodeSentinel.CodeSentinel_AI;
+package in.CodeSentinel.CodeSentinel_AI.api;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
