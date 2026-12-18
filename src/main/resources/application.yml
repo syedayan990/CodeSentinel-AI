@@ -45,9 +45,14 @@ spring:
   ai:
     openai:
       api-key: ${OPENAI_API_KEY}
+
       embedding:
         model: text-embedding-3-small
         dimensions: 1536
+
+      chat:
+        model: gpt-5.4-mini
+        max-completion-tokens: 1000
 
 app:
   jwt:
@@ -70,6 +75,15 @@ app:
     embed-batch-size: 64
     debug-delay-ms: ${INDEXING_DEBUG_DELAY_MS:0}
 
+  # RAG configuration - Part 5
+  rag:
+    vector-top-k: 20
+    keyword-top-k: 20
+    final-top-k: 6
+    rrf-k: 60
+    max-distance: 0.80
+    max-context-chars: 24000
+
 server:
   port: 8080
 
@@ -82,17 +96,3 @@ management:
   endpoint:
     health:
       show-details: always
-
-
-
-        #       ff9e591b133cc5c083cad7801b2a1b6c3c050c491b48cbe1f2d631329a87b0fe7ed11026d690ed89c8eb1
-                                 #0cfd09193b23efc4cacf4bc2601 | df851e1e13fb9ece4aa6ecca
-#  1 | d5fb72cb75b84531bfd1a6d1160ce28311ecde07828bfc74a2278369958e0dfad5fba844e62163219a82c
-                                 #2f8b51d7dcbce42b25664a4a605 | 6ee45dc6f197220ff4c9a68e
-
-#   redis password -- b596717f5d25d045cbd61565bc251a052ddcf32290baab6c283d3ca76e9114e3
-
-#  http://localhost:8080/oauth2/authorization/github-- for jwt token
-#  git add .
-#git commit -m "part-4: redis reliable queue + java ast chunking + openai embeddings + pgvector"
-#  git push
