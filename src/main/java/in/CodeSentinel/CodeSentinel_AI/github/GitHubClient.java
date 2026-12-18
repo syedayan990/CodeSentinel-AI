@@ -13,7 +13,9 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 
 @Component
@@ -66,7 +68,10 @@ public class GitHubClient {
                 .build();
     }
 
-    // List authenticated user's PUBLIC repositories
+    // ==========================================
+    // EXISTING METHOD 1: List public repositories
+    // ==========================================
+
     public List<GitHubRepo> listMyRepos(Long userId, int page) {
 
         if (page < 1) {
@@ -107,7 +112,10 @@ public class GitHubClient {
         return repos != null ? repos : List.of();
     }
 
-    // Get a specific repository
+    // ==========================================
+    // EXISTING METHOD 2: Get a specific repository
+    // ==========================================
+
     public GitHubRepo getRepo(
             Long userId,
             String owner,
@@ -147,7 +155,224 @@ public class GitHubClient {
                 .body(GitHubRepo.class);
     }
 
-    // Map GitHub API errors to application errors
+    // ==========================================
+    // NEW METHOD 1: Get latest branch commit SHA
+    // ==========================================
+
+    public String getBranchHeadSha(
+            Long userId,
+            String fullName,
+            String branch
+    ) {
+
+        String[] p = splitFullName(fullName);
+
+        if (branch == null || branch.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_BRANCH",
+                    "A valid branch name is required."
+            );
+        }
+
+        String accessToken = tokenVault.getAccessToken(
+                userId,
+                TokenVault.GITHUB
+        );
+
+        GitHubCommit commit = http.get()
+
+                .uri(
+                        "/repos/{owner}/{repo}/commits/{branch}",
+                        p[0],
+                        p[1],
+                        branch
+                )
+
+                .headers(headers ->
+                        headers.setBearerAuth(accessToken)
+                )
+
+                .retrieve()
+
+                .body(GitHubCommit.class);
+
+        if (commit == null || commit.sha() == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "GITHUB_ERROR",
+                    "Could not resolve branch head"
+            );
+        }
+
+        return commit.sha();
+    }
+
+    // ==========================================
+    // NEW METHOD 2: Get recursive Git tree
+    // ==========================================
+
+    public GitHubTree getTree(
+            Long userId,
+            String fullName,
+            String commitSha
+    ) {
+
+        String[] p = splitFullName(fullName);
+
+        if (commitSha == null || commitSha.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_COMMIT_SHA",
+                    "A valid commit SHA is required."
+            );
+        }
+
+        String accessToken = tokenVault.getAccessToken(
+                userId,
+                TokenVault.GITHUB
+        );
+
+        GitHubTree tree = http.get()
+
+                .uri(uri -> uri
+                        .path("/repos/{owner}/{repo}/git/trees/{sha}")
+                        .queryParam("recursive", "1")
+                        .build(
+                                p[0],
+                                p[1],
+                                commitSha
+                        )
+                )
+
+                .headers(headers ->
+                        headers.setBearerAuth(accessToken)
+                )
+
+                .retrieve()
+
+                .body(GitHubTree.class);
+
+        if (tree == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "GITHUB_ERROR",
+                    "GitHub returned an empty tree response."
+            );
+        }
+
+        return tree;
+    }
+
+    // ==========================================
+    // NEW METHOD 3: Fetch and decode file content
+    // ==========================================
+
+    public String getBlobText(
+            Long userId,
+            String fullName,
+            String blobSha
+    ) {
+
+        String[] p = splitFullName(fullName);
+
+        if (blobSha == null || blobSha.isBlank()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_BLOB_SHA",
+                    "A valid blob SHA is required."
+            );
+        }
+
+        String accessToken = tokenVault.getAccessToken(
+                userId,
+                TokenVault.GITHUB
+        );
+
+        GitHubBlob blob = http.get()
+
+                .uri(
+                        "/repos/{owner}/{repo}/git/blobs/{sha}",
+                        p[0],
+                        p[1],
+                        blobSha
+                )
+
+                .headers(headers ->
+                        headers.setBearerAuth(accessToken)
+                )
+
+                .retrieve()
+
+                .body(GitHubBlob.class);
+
+        if (blob == null
+                || blob.content() == null
+                || !"base64".equals(blob.encoding())) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "GITHUB_ERROR",
+                    "Unexpected blob format"
+            );
+        }
+
+        try {
+            byte[] bytes = Base64.getMimeDecoder()
+                    .decode(blob.content());
+
+            return new String(
+                    bytes,
+                    StandardCharsets.UTF_8
+            );
+
+        } catch (IllegalArgumentException e) {
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "GITHUB_ERROR",
+                    "Could not decode GitHub blob content."
+            );
+        }
+    }
+
+    // ==========================================
+    // HELPER: Validate owner/repository name
+    // ==========================================
+
+    private static String[] splitFullName(String fullName) {
+
+        if (fullName == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_REPO_NAME",
+                    "Invalid repository name."
+            );
+        }
+
+        String[] parts = fullName.split("/", -1);
+
+        if (parts.length != 2
+                || parts[0].isBlank()
+                || parts[1].isBlank()
+                || ".".equals(parts[0])
+                || "..".equals(parts[0])
+                || ".".equals(parts[1])
+                || "..".equals(parts[1])) {
+
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_REPO_NAME",
+                    "Invalid repository name."
+            );
+        }
+
+        return parts;
+    }
+
+    // ==========================================
+    // EXISTING ERROR HANDLER: Map GitHub errors
+    // ==========================================
+
     private static ApiException mapError(
             HttpStatusCode status,
             HttpHeaders headers
@@ -172,7 +397,9 @@ public class GitHubClient {
         }
 
         boolean primaryRateLimit =
-                "0".equals(headers.getFirst("X-RateLimit-Remaining"));
+                "0".equals(
+                        headers.getFirst("X-RateLimit-Remaining")
+                );
 
         boolean retryAfterPresent =
                 headers.getFirst("Retry-After") != null;

@@ -1,0 +1,174 @@
+
+package in.CodeSentinel.CodeSentinel_AI.indexing;
+
+import jakarta.persistence.*;
+
+import java.time.Instant;
+
+@Entity
+@Table(name = "index_jobs")
+public class IndexJob {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "repo_id", nullable = false)
+    private Long repoId;
+
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private IndexJobStatus status = IndexJobStatus.QUEUED;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private IndexPhase phase;
+
+    @Column(name = "commit_sha", length = 40)
+    private String commitSha;
+
+    @Column(name = "total_files", nullable = false)
+    private int totalFiles;
+
+    @Column(name = "processed_files", nullable = false)
+    private int processedFiles;
+
+    @Column(name = "chunks_created", nullable = false)
+    private int chunksCreated;
+
+    @Column(name = "error_message")
+    private String errorMessage;
+
+    @Column(name = "started_at")
+    private Instant startedAt;
+
+    @Column(name = "finished_at")
+    private Instant finishedAt;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Version
+    private Long version;
+
+    protected IndexJob() {
+    }
+
+    public IndexJob(Long repoId, Long userId) {
+        this.repoId = repoId;
+        this.userId = userId;
+    }
+
+    @PrePersist
+    void onCreate() {
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = Instant.now();
+    }
+
+    public boolean isFinished() {
+        return status == IndexJobStatus.DONE
+                || status == IndexJobStatus.FAILED;
+    }
+
+    public void start() {
+        this.status = IndexJobStatus.RUNNING;
+        this.phase = IndexPhase.FETCHING;
+
+        if (this.startedAt == null) {
+            this.startedAt = Instant.now();
+        }
+    }
+
+    public void requeue() {
+        this.status = IndexJobStatus.QUEUED;
+        this.phase = null;
+        this.processedFiles = 0;
+    }
+
+    public void setPlan(int totalFiles, String commitSha) {
+        this.totalFiles = totalFiles;
+        this.commitSha = commitSha;
+    }
+
+    public void progress(int processedFiles) {
+        this.processedFiles = processedFiles;
+    }
+
+    public void phase(IndexPhase phase) {
+        this.phase = phase;
+    }
+
+    public void done(int chunksCreated) {
+        this.status = IndexJobStatus.DONE;
+        this.phase = null;
+        this.chunksCreated = chunksCreated;
+        this.finishedAt = Instant.now();
+    }
+
+    public void fail(String message) {
+        this.status = IndexJobStatus.FAILED;
+        this.errorMessage = message == null ? null
+                : message.substring(0, Math.min(1000, message.length()));
+        this.finishedAt = Instant.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getRepoId() {
+        return repoId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public IndexJobStatus getStatus() {
+        return status;
+    }
+
+    public IndexPhase getPhase() {
+        return phase;
+    }
+
+    public String getCommitSha() {
+        return commitSha;
+    }
+
+    public int getTotalFiles() {
+        return totalFiles;
+    }
+
+    public int getProcessedFiles() {
+        return processedFiles;
+    }
+
+    public int getChunksCreated() {
+        return chunksCreated;
+    }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public Instant getFinishedAt() {
+        return finishedAt;
+    }
+}

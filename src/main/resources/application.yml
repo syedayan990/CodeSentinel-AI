@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: codesentinel
@@ -31,6 +32,23 @@ spring:
               - read:user
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
 
+  # Redis configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD}
+      connect-timeout: 5s
+      timeout: 10s
+
+  # Spring AI OpenAI configuration
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      embedding:
+        model: text-embedding-3-small
+        dimensions: 1536
+
 app:
   jwt:
     secret: ${JWT_SECRET}
@@ -39,10 +57,18 @@ app:
 
   crypto:
     token-key: ${TOKEN_ENC_KEY}
-    key-version: ${TOKEN_ENC_KEY_VERSION:1}
+    key-version: ${TOKEN_ENC_KEY_VERSION:2}
 
   github:
     api-url: https://api.github.com
+
+  # Repository indexing configuration
+  indexing:
+    queue-key: queue:indexing
+    max-files: 500
+    max-file-bytes: 200000
+    embed-batch-size: 64
+    debug-delay-ms: ${INDEXING_DEBUG_DELAY_MS:0}
 
 server:
   port: 8080
@@ -52,9 +78,21 @@ management:
     web:
       exposure:
         include: health,info
+
   endpoint:
     health:
       show-details: always
 
-#       ff9e591b133cc5c083cad7801b2a1b6c3c050c491b48cbe1f2d631329a87b0fe7ed11026d690ed89c8eb10cfd09193b23efc4cacf4bc2601 | df851e1e13fb9ece4aa6ecca
-#  1 | d5fb72cb75b84531bfd1a6d1160ce28311ecde07828bfc74a2278369958e0dfad5fba844e62163219a82c2f8b51d7dcbce42b25664a4a605 | 6ee45dc6f197220ff4c9a68e
+
+
+        #       ff9e591b133cc5c083cad7801b2a1b6c3c050c491b48cbe1f2d631329a87b0fe7ed11026d690ed89c8eb1
+                                 #0cfd09193b23efc4cacf4bc2601 | df851e1e13fb9ece4aa6ecca
+#  1 | d5fb72cb75b84531bfd1a6d1160ce28311ecde07828bfc74a2278369958e0dfad5fba844e62163219a82c
+                                 #2f8b51d7dcbce42b25664a4a605 | 6ee45dc6f197220ff4c9a68e
+
+#   redis password -- b596717f5d25d045cbd61565bc251a052ddcf32290baab6c283d3ca76e9114e3
+
+#  http://localhost:8080/oauth2/authorization/github-- for jwt token
+#  git add .
+#git commit -m "part-4: redis reliable queue + java ast chunking + openai embeddings + pgvector"
+#  git push

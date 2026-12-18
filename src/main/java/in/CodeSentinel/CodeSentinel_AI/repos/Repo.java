@@ -2,7 +2,6 @@
 package in.CodeSentinel.CodeSentinel_AI.repos;
 
 import jakarta.persistence.*;
-
 import java.time.Instant;
 
 @Entity
@@ -77,9 +76,9 @@ public class Repo {
         this.status = RepoStatus.INDEXING;
     }
 
-    public void markReady(String indexedSha) {
+    public void markReady(String commitSha) {
         this.status = RepoStatus.READY;
-        this.lastIndexedSha = indexedSha;
+        this.lastIndexedSha = commitSha;
     }
 
     public void markFailed() {
