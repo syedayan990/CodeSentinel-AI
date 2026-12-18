@@ -8,7 +8,9 @@ import org.springframework.boot.test.context.TestConfiguration;
 import in.CodeSentinel.CodeSentinel_AI.auth.OAuth2LoginSuccessHandler;
 import in.CodeSentinel.CodeSentinel_AI.auth.SecurityConfig;
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
+import in.CodeSentinel.CodeSentinel_AI.common.RateLimitExceededException;
 import in.CodeSentinel.CodeSentinel_AI.rag.RagService;
+import in.CodeSentinel.CodeSentinel_AI.rag.ratelimit.ChatRateLimiter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -37,8 +39,11 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -77,6 +82,7 @@ class ChatControllerSecurityTest {
     @Autowired private JwtEncoder jwtEncoder;
 
     @MockitoBean private RagService ragService;
+    @MockitoBean private ChatRateLimiter rateLimiter;
     @MockitoBean private ClientRegistrationRepository clientRegistrationRepository;
     @MockitoBean private OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
@@ -222,5 +228,43 @@ class ChatControllerSecurityTest {
         perform(get("/api/chat").header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))
                 .andExpect(status().isMethodNotAllowed());
         verifyNoInteractions(ragService);
+    }
+
+    // ---- per-user rate limiting -------------------------------------------------
+
+    @Test
+    void rateLimitedRequestIs429WithSafeBodyAndRetryAfterAndServiceNotCalled() throws Exception {
+        doThrow(new RateLimitExceededException(17)).when(rateLimiter).acquire(987654321L);
+
+        perform(chat(BODY).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("987654321")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "17"))
+                .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                .andExpect(jsonPath("$.retryAfterSeconds").value(17))
+                .andExpect(jsonPath("$.detail").value("Too many requests. Please wait before trying again."))
+                .andExpect(jsonPath("$.answer").doesNotExist())
+                .andExpect(jsonPath("$.citations").doesNotExist())
+                .andExpect(jsonPath("$.userId").doesNotExist())
+                .andExpect(content().string(not(containsString("987654321"))));
+
+        verifyNoInteractions(ragService);
+    }
+
+    @Test
+    void rateLimitIsKeyedByJwtSubjectNotByUserIdInBody() throws Exception {
+        when(ragService.ask(anyLong(), any(), anyString())).thenReturn(answer());
+        String spoofed = "{\"repoId\":1,\"userId\":7,\"question\":\"How are refunds handled?\"}";
+
+        perform(chat(spoofed).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))
+                .andExpect(status().isOk());
+
+        verify(rateLimiter).acquire(42L);
+        verify(rateLimiter, never()).acquire(7L);
+    }
+
+    @Test
+    void unauthenticatedRequestNeverReachesTheRateLimiter() throws Exception {
+        perform(chat(BODY)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(rateLimiter);
     }
 }

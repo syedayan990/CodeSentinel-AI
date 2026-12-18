@@ -84,6 +84,12 @@ app:
     max-distance: 0.80
     max-context-chars: 24000
 
+  # Per-user limit for POST /api/chat (Redis-backed, local fallback)
+  rate-limit:
+    chat:
+      max-requests: 20
+      window: 1m
+
 server:
   port: 8080
 

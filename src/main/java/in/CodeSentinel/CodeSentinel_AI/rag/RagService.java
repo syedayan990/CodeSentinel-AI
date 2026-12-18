@@ -18,17 +18,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 public class RagService {
 
     private static final Logger log =
             LoggerFactory.getLogger(RagService.class);
-
-    private static final Pattern CITATION_MARKER =
-            Pattern.compile("\\[(\\d+(?:\\s*,\\s*\\d+)*)]");
 
     private final PermissionFilter permissionFilter;
     private final EmbeddingModel embeddingModel;
@@ -155,7 +150,8 @@ public class RagService {
                     citationExtractor.extract(rawText, included.size());
 
             // Remove invalid citation references from the displayed answer.
-            answerText = sanitizeCitationMarkers(
+            // Code blocks and subscripts such as arr[0] are left untouched.
+            answerText = citationExtractor.sanitize(
                     rawText,
                     included.size()
             );
@@ -256,41 +252,6 @@ public class RagService {
                     "The AI model is temporarily unavailable. Please try again."
             );
         }
-    }
-
-    private String sanitizeCitationMarkers(
-            String answer,
-            int maxId
-    ) {
-
-        Matcher matcher = CITATION_MARKER.matcher(answer);
-
-        StringBuffer result = new StringBuffer();
-
-        while (matcher.find()) {
-
-            List<Integer> validIds =
-                    citationExtractor.extract(matcher.group(), maxId);
-
-            String replacement = validIds.isEmpty()
-                    ? ""
-                    : validIds.stream()
-                    .map(String::valueOf)
-                    .reduce((a, b) -> a + ", " + b)
-                    .map(ids -> "[" + ids + "]")
-                    .orElse("");
-
-            matcher.appendReplacement(
-                    result,
-                    Matcher.quoteReplacement(replacement)
-            );
-        }
-
-        matcher.appendTail(result);
-
-        return result.toString()
-                .replaceAll("[ \\t]{2,}", " ")
-                .trim();
     }
 
     private static String extractText(ChatResponse response) {

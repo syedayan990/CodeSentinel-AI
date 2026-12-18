@@ -23,6 +23,8 @@ public class PromptBuilder {
             2. Cite every factual claim with its excerpt number in square brackets,
                for example [2] or [1][3].
                Only use numbers that exist in the supplied context.
+               Put a space or punctuation before each citation, never attach it
+               directly to a word, and put code and identifiers in backticks.
 
             3. If the excerpts do not contain the answer, reply with exactly:
                NOT_FOUND_IN_REPO

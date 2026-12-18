@@ -54,8 +54,10 @@ class CitationExtractorEdgeCaseTest {
     }
 
     @Test
-    void codeIndexingInAnswerIsAlsoMatched_knownLimitation() {
-        // An answer containing code such as args[1] is read as citation 1.
-        assertThat(extractor.extract("Use `args[1]` here.", 3)).containsExactly(1);
+    void codeIndexingInAnswerIsNotACitation() {
+        // Fixed (review M1): code such as args[1] is no longer read as citation 1,
+        // whether inside backticks or attached to an identifier in prose.
+        assertThat(extractor.extract("Use `args[1]` here.", 3)).isEmpty();
+        assertThat(extractor.extract("Use args[1] here.", 3)).isEmpty();
     }
 }

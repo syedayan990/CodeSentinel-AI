@@ -3,6 +3,7 @@ package in.CodeSentinel.CodeSentinel_AI.rag.api;
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import in.CodeSentinel.CodeSentinel_AI.common.GlobalExceptionHandler;
 import in.CodeSentinel.CodeSentinel_AI.rag.RagService;
+import in.CodeSentinel.CodeSentinel_AI.rag.ratelimit.ChatRateLimiter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,6 +53,9 @@ class ChatControllerTest {
     @Mock
     private RagService ragService;
 
+    @Mock
+    private ChatRateLimiter rateLimiter;
+
     private MockMvc mvc;
 
     private static ChatAnswer answer() {
@@ -63,7 +67,7 @@ class ChatControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new ChatController(ragService))
+        mvc = MockMvcBuilders.standaloneSetup(new ChatController(ragService, rateLimiter))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();

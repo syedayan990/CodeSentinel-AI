@@ -191,6 +191,22 @@ class RagServiceTest {
     }
 
     @Test
+    void arrayIndexesAndCodeInAnswerAreNotCitationsAndAreNotAltered() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        String raw = "It reads args[1] and buf[7] [2]. Example:\n"
+                + "```java\nint x = items[0];   // [9]\n```\n"
+                + "Also `arr[5]` is checked [1].";
+        llmReturns(response(raw));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.citations()).extracting("id").containsExactly(2, 1);
+        assertThat(a.answer()).isEqualTo(raw);
+    }
+
+    @Test
     void answerWithOnlyInvalidCitationsHasNoCitationsAndStaysUngrounded() {
         permitted();
         embeds();
