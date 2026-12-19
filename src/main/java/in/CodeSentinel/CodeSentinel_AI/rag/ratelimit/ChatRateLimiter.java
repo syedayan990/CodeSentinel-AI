@@ -12,6 +12,7 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -52,9 +53,14 @@ public class ChatRateLimiter {
 
     private static final long DEGRADED_LOG_INTERVAL_MS = 60_000;
 
+    /** After a Redis failure, skip Redis this long (local counts still enforce the limit). */
+    static final Duration DEFAULT_REDIS_COOLDOWN = Duration.ofSeconds(5);
+
     private final StringRedisTemplate redis;
     private final ChatRateLimitProperties props;
     private final Clock clock;
+    private final long redisCooldownMs;
+    private final AtomicLong redisRetryAtMs = new AtomicLong(Long.MIN_VALUE);
 
     private final Map<Long, LocalWindow> localWindows = new ConcurrentHashMap<>();
     private final AtomicLong lastPurgedWindow = new AtomicLong(Long.MIN_VALUE);
@@ -67,9 +73,14 @@ public class ChatRateLimiter {
     }
 
     ChatRateLimiter(StringRedisTemplate redis, ChatRateLimitProperties props, Clock clock) {
+        this(redis, props, clock, DEFAULT_REDIS_COOLDOWN);
+    }
+
+    ChatRateLimiter(StringRedisTemplate redis, ChatRateLimitProperties props, Clock clock, Duration redisCooldown) {
         this.redis = redis;
         this.props = props;
         this.clock = clock;
+        this.redisCooldownMs = redisCooldown.toMillis();
     }
 
     /**
@@ -103,6 +114,11 @@ public class ChatRateLimiter {
     /** Returns the new count, or -1 if Redis could not be used. */
     private long incrementInRedis(long userId, long windowIndex, long windowMs) {
 
+        // Circuit open: avoid paying the Redis timeout on every request during an outage.
+        if (clock.millis() < redisRetryAtMs.get()) {
+            return -1;
+        }
+
         try {
             Long count = redis.execute(
                     INCREMENT_WITH_TTL,
@@ -123,6 +139,7 @@ public class ChatRateLimiter {
             return count;
 
         } catch (RuntimeException e) {
+            redisRetryAtMs.set(clock.millis() + redisCooldownMs);
             reportDegraded(e);
             return -1;
         }

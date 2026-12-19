@@ -116,6 +116,17 @@ class ChatControllerSecurityTest {
     }
 
     @Test
+    void validlySignedTokenWithNonNumericOrNonPositiveSubjectIs401NotA500() throws Exception {
+        for (String subject : List.of("not-a-number", "0", "-5", "9223372036854775808")) {
+            perform(chat(BODY).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken(subject)))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("INVALID_TOKEN"))
+                    .andExpect(content().string(not(containsString(subject.equals("0") ? "\"0\"" : subject))));
+        }
+        verifyNoInteractions(ragService, rateLimiter);
+    }
+
+    @Test
     void noTokenIs401AndServiceNotCalled() throws Exception {
         perform(chat(BODY)).andExpect(status().isUnauthorized());
         verifyNoInteractions(ragService);

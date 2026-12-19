@@ -6,10 +6,12 @@ import java.time.Duration;
 
 /**
  * Per-user limit for POST /api/chat: at most {@code maxRequests} per fixed {@code window}.
+ * Unset values fall back to the defaults; explicit invalid values (including
+ * {@code max-requests: 0}) fail application startup instead of being silently replaced.
  */
 @ConfigurationProperties(prefix = "app.rate-limit.chat")
 public record ChatRateLimitProperties(
-        int maxRequests,
+        Integer maxRequests,
         Duration window
 ) {
 
@@ -17,14 +19,14 @@ public record ChatRateLimitProperties(
     public static final Duration DEFAULT_WINDOW = Duration.ofMinutes(1);
 
     public ChatRateLimitProperties {
-        if (maxRequests == 0) {
+        if (maxRequests == null) {
             maxRequests = DEFAULT_MAX_REQUESTS;
         }
         if (window == null) {
             window = DEFAULT_WINDOW;
         }
-        if (maxRequests < 0) {
-            throw new IllegalArgumentException("app.rate-limit.chat.max-requests must be positive.");
+        if (maxRequests < 1) {
+            throw new IllegalArgumentException("app.rate-limit.chat.max-requests must be at least 1.");
         }
         if (window.toMillis() < 1000) {
             throw new IllegalArgumentException("app.rate-limit.chat.window must be at least 1 second.");

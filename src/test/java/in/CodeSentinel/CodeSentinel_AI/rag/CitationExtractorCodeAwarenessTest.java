@@ -91,6 +91,45 @@ class CitationExtractorCodeAwarenessTest {
         assertThat(extractor.sanitize(answer, 3)).isEqualTo(answer);
     }
 
+    // ---- L5: CommonMark code spans and fences ------------------------------------------
+
+    @Test
+    void fourBacktickFenceContainingATripleFenceIsOneCodeBlock() {
+        String answer = "Example [1]:\n````md\n```\ninner [2] and [9]\n```\n````\nOutside [3].";
+
+        assertThat(extractor.extract(answer, 3)).containsExactly(1, 3);
+        assertThat(extractor.sanitize(answer, 3)).isEqualTo(answer);
+    }
+
+    @Test
+    void doubleBacktickInlineSpanWithABacktickInsideIsCode() {
+        String answer = "Use ``a`b [2]`` then [1].";
+
+        assertThat(extractor.extract(answer, 3)).containsExactly(1);
+        assertThat(extractor.sanitize(answer, 3)).isEqualTo(answer);
+    }
+
+    @Test
+    void indentedFenceUpToThreeSpacesIsRecognised() {
+        String answer = "See [1]\n   ```\n   x = a[2] [3]\n   ```\nDone.";
+
+        assertThat(extractor.extract(answer, 3)).containsExactly(1);
+    }
+
+    @Test
+    void closingFenceMustUseTheSameCharacter() {
+        // A ~~~ line does not close a ``` fence, so everything after stays code.
+        String answer = "A [1]\n```\ncode [2]\n~~~\nstill code [3]";
+
+        assertThat(extractor.extract(answer, 3)).containsExactly(1);
+    }
+
+    @Test
+    void allCitedIdsIncludesOutOfRangeNumbersButIgnoresCode() {
+        assertThat(extractor.allCitedIds("Real [1] and missing [7]; code `x[9]` and arr[4].")).containsExactly(1, 7);
+        assertThat(extractor.allCitedIds(null)).isEmpty();
+    }
+
     // ---- legitimate citations still work ----------------------------------------------
 
     @Test

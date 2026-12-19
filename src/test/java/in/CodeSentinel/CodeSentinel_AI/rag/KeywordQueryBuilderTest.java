@@ -31,4 +31,25 @@ class KeywordQueryBuilderTest {
         String q = builder.build("foo & bar | !baz :* ( ) ' \"");
         assertThat(q).matches("[a-z0-9:* |]+");
     }
+
+    @Test
+    void stopWordPartsOfIdentifiersAreKept() {
+        // "repo"/"repository" are stop words, but here they are part of identifiers.
+        String q = builder.build("How does requireIndexedRepo use RepoRepository?");
+
+        assertThat(q).isEqualTo("require:* | indexed:* | repo:* | use | repository:*");
+        assertThat(q).matches("[a-z0-9:* |]+");
+    }
+
+    @Test
+    void standaloneStopWordsAreStillDropped() {
+        assertThat(builder.build("what is the repo?")).isNull();
+        assertThat(builder.build("Explain the method in this repo")).isNull();
+    }
+
+    @Test
+    void snakeCaseAndDottedIdentifiersAreSplitLikeTheIndex() {
+        assertThat(builder.build("Where is MAX_TERMS used by Foo.bar?"))
+                .isEqualTo("max | terms:* | used:* | foo | bar");
+    }
 }

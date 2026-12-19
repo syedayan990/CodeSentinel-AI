@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -16,8 +15,8 @@ import java.util.regex.Pattern;
  * <p>Extraction and cleanup share one marker definition so they always agree on
  * what counts as a citation. Two kinds of text are never treated as citations:
  * <ul>
- *   <li>Code: fenced blocks (``` or ~~~, an unterminated fence runs to the end)
- *       and inline `code` spans are copied through byte-for-byte.</li>
+ *   <li>Code: fenced blocks and inline code spans, as located by {@link MarkdownCode}
+ *       (variable-length fences, multi-backtick spans), are copied through byte-for-byte.</li>
  *   <li>Subscript expressions: a bracket attached to an identifier or to a
  *       closing bracket/paren/brace, e.g. arr[0], args[1], foo()[2], m[1][2].</li>
  * </ul>
@@ -38,11 +37,6 @@ public class CitationExtractor {
             "\\[(\\d+(?:[ \\t]*,[ \\t]*\\d+)*)]"
     );
 
-    /** Fenced code blocks (terminated or running to end of text) and single-line inline code spans. */
-    private static final Pattern CODE = Pattern.compile(
-            "```[\\s\\S]*?(?:```|\\z)|~~~[\\s\\S]*?(?:~~~|\\z)|`[^`\\r\\n]+`"
-    );
-
     /**
      * Returns valid excerpt numbers (1..maxId) cited outside code,
      * in order of first appearance.
@@ -53,9 +47,27 @@ public class CitationExtractor {
             return List.of();
         }
 
+        return citedIds(answer, maxId);
+    }
+
+    /**
+     * Returns every excerpt number cited outside code, including numbers that do
+     * not exist in the context (used to detect references to missing evidence).
+     */
+    public List<Integer> allCitedIds(String answer) {
+
+        if (answer == null) {
+            return List.of();
+        }
+
+        return citedIds(answer, Integer.MAX_VALUE);
+    }
+
+    private static List<Integer> citedIds(String answer, int maxId) {
+
         Set<Integer> ids = new LinkedHashSet<>();
 
-        forEachProseSegment(answer, prose -> {
+        MarkdownCode.mapProse(answer, prose -> {
             Matcher run = MARKER_RUN.matcher(prose);
             while (run.find()) {
                 ids.addAll(validIds(run.group(), maxId));
@@ -77,7 +89,7 @@ public class CitationExtractor {
             return null;
         }
 
-        return forEachProseSegment(answer, prose -> sanitizeProse(prose, maxId)).trim();
+        return MarkdownCode.mapProse(answer, prose -> sanitizeProse(prose, maxId)).trim();
     }
 
     private static String sanitizeProse(String prose, int maxId) {
@@ -150,23 +162,6 @@ public class CitationExtractor {
         }
 
         return List.copyOf(ids);
-    }
-
-    /** Applies {@code proseFn} to every non-code segment; code segments are copied unchanged. */
-    private static String forEachProseSegment(String text, UnaryOperator<String> proseFn) {
-
-        StringBuilder out = new StringBuilder(text.length());
-        Matcher code = CODE.matcher(text);
-        int last = 0;
-
-        while (code.find()) {
-            out.append(proseFn.apply(text.substring(last, code.start())));
-            out.append(code.group());
-            last = code.end();
-        }
-
-        out.append(proseFn.apply(text.substring(last)));
-        return out.toString();
     }
 
     private static boolean endsWithBlank(CharSequence s) {

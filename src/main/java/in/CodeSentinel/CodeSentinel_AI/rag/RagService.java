@@ -30,6 +30,7 @@ public class RagService {
     private final HybridRetriever retriever;
     private final PromptBuilder promptBuilder;
     private final CitationExtractor citationExtractor;
+    private final GroundingVerifier groundingVerifier;
     private final RagProperties props;
     private final ChatClient chatClient;
 
@@ -39,6 +40,7 @@ public class RagService {
             HybridRetriever retriever,
             PromptBuilder promptBuilder,
             CitationExtractor citationExtractor,
+            GroundingVerifier groundingVerifier,
             RagProperties props,
             ChatClient.Builder chatClientBuilder
     ) {
@@ -47,6 +49,7 @@ public class RagService {
         this.retriever = retriever;
         this.promptBuilder = promptBuilder;
         this.citationExtractor = citationExtractor;
+        this.groundingVerifier = groundingVerifier;
         this.props = props;
         this.chatClient = chatClientBuilder.build();
     }
@@ -71,9 +74,11 @@ public class RagService {
 
         // Pre-LLM not-found gate.
         // maxDistance is provisional and must be calibrated using real evals.
+        // Exact identifier or keyword matches always reach the model.
         boolean nothingRelevant = rr.chunks().isEmpty()
                 || (
                 rr.keywordHits() == 0
+                        && rr.identifierHits() == 0
                         && rr.bestDistance() != null
                         && rr.bestDistance() > props.maxDistance()
         );
@@ -97,7 +102,7 @@ public class RagService {
                     elapsedMs(startNanos)
             );
 
-            logOutcome(userId, repoId, question, answer);
+            logOutcome(userId, repoId, question, answer, rr.identifierHits(), null);
 
             return answer;
         }
@@ -118,11 +123,12 @@ public class RagService {
 
         } catch (RuntimeException e) {
 
+            // Exception types only: provider messages can echo keys or request details.
             log.error(
-                    "LLM call failed for userId={} repoId={}",
+                    "LLM call failed for userId={} repoId={} errorType={}",
                     userId,
                     repoId,
-                    e
+                    errorTypes(e)
             );
 
             throw new ApiException(
@@ -134,20 +140,23 @@ public class RagService {
 
         String rawText = extractText(response);
 
-        // NOT_FOUND_IN_REPO must be the complete response,
-        // not merely a substring inside a longer answer.
-        boolean found = !PromptBuilder.NOT_FOUND_TOKEN.equals(rawText);
+        List<ScoredChunk> included = prompt.included();
+
+        // Extract only citation IDs belonging to supplied excerpts.
+        List<Integer> validIds =
+                citationExtractor.extract(rawText, included.size());
+
+        boolean found = !isNotFound(rawText, !validIds.isEmpty());
 
         List<Citation> citations = List.of();
         String answerText = ChatAnswer.NOT_FOUND_MESSAGE;
+        GroundingVerifier.Outcome grounding = null;
 
         if (found) {
 
-            List<ScoredChunk> included = prompt.included();
-
-            // Extract only citation IDs belonging to supplied excerpts.
-            List<Integer> validIds =
-                    citationExtractor.extract(rawText, included.size());
+            // Claim-level evidence check on the model's raw output
+            // (before invalid citation markers are removed).
+            grounding = groundingVerifier.verify(rawText, included);
 
             // Remove invalid citation references from the displayed answer.
             // Code blocks and subscripts such as arr[0] are left untouched.
@@ -188,15 +197,9 @@ public class RagService {
                 usage.getTotalTokens()
         );
 
-        /*
-         * IMPORTANT:
-         * Having a valid citation does not prove that the cited
-         * excerpt supports every factual claim.
-         *
-         * Until claim-level evidence validation is implemented
-         * and evaluated, grounded remains false.
-         */
-        boolean grounded = false;
+        // Grounded only when every claim cites valid excerpts and every named
+        // identifier / quoted code line exists in that evidence (see GroundingVerifier).
+        boolean grounded = grounding == GroundingVerifier.Outcome.GROUNDED;
 
         ChatAnswer chatAnswer = new ChatAnswer(
                 answerText,
@@ -215,9 +218,32 @@ public class RagService {
                 elapsedMs(startNanos)
         );
 
-        logOutcome(userId, repoId, question, chatAnswer);
+        logOutcome(userId, repoId, question, chatAnswer, rr.identifierHits(), grounding);
 
         return chatAnswer;
+    }
+
+    /**
+     * The model signals "not in this repository" with {@link PromptBuilder#NOT_FOUND_TOKEN}.
+     * Tolerates surrounding whitespace, quotes, backticks, emphasis and trailing
+     * punctuation; a token embedded in a longer answer counts only when the answer
+     * has no valid citations (an uncited answer that also says "not found").
+     */
+    static boolean isNotFound(String rawText, boolean hasValidCitations) {
+
+        if (rawText == null) {
+            return true;
+        }
+
+        String core = rawText.strip()
+                .replaceAll("^[\\s`*_\"'>]+", "")
+                .replaceAll("[\\s`*_\"'.!:]+$", "");
+
+        if (PromptBuilder.NOT_FOUND_TOKEN.equals(core)) {
+            return true;
+        }
+
+        return rawText.contains(PromptBuilder.NOT_FOUND_TOKEN) && !hasValidCitations;
     }
 
     private float[] embedQuestion(String question) {
@@ -244,7 +270,8 @@ public class RagService {
 
         } catch (RuntimeException e) {
 
-            log.error("Question embedding failed", e);
+            // Exception types only: provider messages can echo keys or request details.
+            log.error("Question embedding failed errorType={}", errorTypes(e));
 
             throw new ApiException(
                     HttpStatus.BAD_GATEWAY,
@@ -274,6 +301,19 @@ public class RagService {
                 .trim();
     }
 
+    /** Simple class names along the cause chain (no messages), e.g. "NonTransientAiException<-IOException". */
+    static String errorTypes(Throwable e) {
+        StringBuilder sb = new StringBuilder();
+        int depth = 0;
+        for (Throwable t = e; t != null && depth < 4; t = t.getCause(), depth++) {
+            if (depth > 0) {
+                sb.append("<-");
+            }
+            sb.append(t.getClass().getSimpleName());
+        }
+        return sb.toString();
+    }
+
     private static long elapsedMs(long startNanos) {
 
         return (System.nanoTime() - startNanos) / 1_000_000;
@@ -283,25 +323,29 @@ public class RagService {
             Long userId,
             Long repoId,
             String question,
-            ChatAnswer answer
+            ChatAnswer answer,
+            int identifierHits,
+            GroundingVerifier.Outcome grounding
     ) {
 
         log.info(
                 "RAG userId={} repoId={} questionChars={} "
-                        + "vectorHits={} keywordHits={} excerpts={} "
+                        + "vectorHits={} keywordHits={} identifierHits={} excerpts={} "
                         + "bestDistance={} llmCalled={} found={} "
-                        + "grounded={} citations={} tokens={} latencyMs={}",
+                        + "grounded={} grounding={} citations={} tokens={} latencyMs={}",
 
                 userId,
                 repoId,
                 question.length(),
                 answer.retrieval().vectorHits(),
                 answer.retrieval().keywordHits(),
+                identifierHits,
                 answer.retrieval().excerptsSent(),
                 answer.retrieval().bestDistance(),
                 answer.llmCalled(),
                 answer.found(),
                 answer.grounded(),
+                grounding,
                 answer.citations().size(),
                 answer.usage() == null
                         ? null

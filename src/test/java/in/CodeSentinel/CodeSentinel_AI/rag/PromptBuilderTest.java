@@ -118,8 +118,9 @@ class PromptBuilderTest {
         assertThatThrownBy(() -> pb.build(null, List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> pb.build("  ", List.of())).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> pb.build("q", null)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PromptBuilder(props(0)).build("q", List.of()))
-                .isInstanceOf(IllegalStateException.class);
+        // A zero budget is now rejected when the properties are bound (startup).
+        assertThatThrownBy(() -> props(0))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new PromptBuilder(props(10)).build("q", List.of(scored(chunk(1, "a.java", null, "x")))))
                 .isInstanceOf(IllegalStateException.class);
     }

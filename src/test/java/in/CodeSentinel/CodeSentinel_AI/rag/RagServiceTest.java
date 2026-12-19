@@ -81,7 +81,8 @@ class RagServiceTest {
     void setUp() {
         when(chatClientBuilder.build()).thenReturn(chatClient);
         service = new RagService(permissionFilter, embeddingModel, retriever,
-                new PromptBuilder(props(24000)), new CitationExtractor(), props(24000), chatClientBuilder);
+                new PromptBuilder(props(24000)), new CitationExtractor(),
+                new GroundingVerifier(new CitationExtractor()), props(24000), chatClientBuilder);
 
         repo = repo(REPO, USER, "octo/shop", SHA);
         vector = new float[1536];
@@ -477,5 +478,127 @@ class RagServiceTest {
 
         assertThat(allLogText()).noneMatch(s -> s != null
                 && (s.contains("SECRET-ANSWER-BODY") || s.contains("void apply()") || s.contains("src/Refund.java")));
+    }
+
+    // ---- Phase 1: grounding is computed, not hard-coded ------------------------------
+
+    @Test
+    void supportedAnswerWithValidCitationsIsGrounded() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        llmReturns(response("Refunds are handled by the `apply` method of Refund [1]. "
+                + "The Order class is declared in its own file [2]."));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.found()).isTrue();
+        assertThat(a.grounded()).isTrue();
+        assertThat(a.citations()).extracting("id").containsExactly(1, 2);
+        assertThat(allLogText()).anyMatch(s -> s.contains("grounded=true grounding=GROUNDED"));
+    }
+
+    @Test
+    void answerWithAnUncitedClaimIsNotGrounded() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        llmReturns(response("Refunds are handled by the `apply` method [1]. "
+                + "Every refund is also emailed to the customer immediately."));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.found()).isTrue();
+        assertThat(a.grounded()).isFalse();
+        assertThat(allLogText()).anyMatch(s -> s.contains("grounding=UNCITED_CLAIM"));
+    }
+
+    @Test
+    void answerWithAHallucinatedIdentifierIsNotGrounded() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        llmReturns(response("Refunds are validated by `RefundValidator.check` first [1]."));
+
+        assertThat(service.ask(USER, REPO, QUESTION_MARKER).grounded()).isFalse();
+    }
+
+    @Test
+    void arrayIndexCodeInAnswerDoesNotCreateCitationsAndIsNotGroundedWithoutEvidence() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        llmReturns(response("The handler reads args[1] and then items[2] from the request."));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.citations()).isEmpty();
+        assertThat(a.grounded()).isFalse();
+        assertThat(a.answer()).contains("args[1]", "items[2]");
+    }
+
+    // ---- L3: robust NOT_FOUND_IN_REPO parsing ------------------------------------------
+
+    @Test
+    void notFoundTokenWithFormattingOrPunctuationIsStillNotFound() {
+        for (String raw : List.of("**NOT_FOUND_IN_REPO**", "`NOT_FOUND_IN_REPO`", "NOT_FOUND_IN_REPO.",
+                "\"NOT_FOUND_IN_REPO\"", "> NOT_FOUND_IN_REPO")) {
+            assertThat(RagService.isNotFound(raw, false)).as(raw).isTrue();
+        }
+    }
+
+    @Test
+    void notFoundTokenInsideAnUncitedSentenceIsNotFoundButCitedAnswersAreKept() {
+        assertThat(RagService.isNotFound("Sorry, NOT_FOUND_IN_REPO for this question.", false)).isTrue();
+        assertThat(RagService.isNotFound("Refunds use apply [1]. NOT_FOUND_IN_REPO for emails.", true)).isFalse();
+        assertThat(RagService.isNotFound("Refunds use apply [1].", true)).isFalse();
+    }
+
+    @Test
+    void wrappedNotFoundTokenEndToEndGivesNotFoundAnswer() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(1, 0.2));
+        llmReturns(response("**NOT_FOUND_IN_REPO**"));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.found()).isFalse();
+        assertThat(a.grounded()).isFalse();
+        assertThat(a.citations()).isEmpty();
+        assertThat(a.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
+    }
+
+    // ---- Phase 2: identifier hits bypass the distance gate -------------------------------
+
+    @Test
+    void exactIdentifierHitReachesTheModelEvenWhenVectorsAreFar() {
+        permitted();
+        embeds();
+        RetrievalResult far = new RetrievalResult(
+                twoChunks(0, 0.95).chunks(), 2, 0, 0.95, 1);   // no keyword hits, distance > 0.6
+        retrieves(far);
+        llmReturns(response("Refunds use `apply` [1]."));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.llmCalled()).isTrue();
+        assertThat(allLogText()).anyMatch(s -> s.contains("identifierHits=1"));
+    }
+
+    // ---- L5: provider exceptions are logged by type only ---------------------------------
+
+    @Test
+    void providerExceptionMessagesAndStackTracesNeverReachTheLogs() {
+        permitted();
+        when(embeddingModel.embedForResponse(List.of(QUESTION_MARKER)))
+                .thenThrow(new RuntimeException("401 Incorrect API key provided: " + FAKE_SECRET,
+                        new IllegalStateException("nested " + FAKE_SECRET)));
+
+        catchThrowableOfType(ApiException.class, () -> service.ask(USER, REPO, QUESTION_MARKER));
+
+        assertThat(allLogText()).noneMatch(s -> s != null && s.contains(FAKE_SECRET));
+        assertThat(logs.list).allMatch(e -> e.getThrowableProxy() == null);
+        assertThat(allLogText()).anyMatch(s -> s.contains("errorType=RuntimeException<-IllegalStateException"));
     }
 }

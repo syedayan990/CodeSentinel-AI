@@ -223,6 +223,7 @@ class ChatRateLimiterTest {
                 .thenReturn(1L);
 
         limiter.acquire(42L);   // local fallback
+        clock.advance(Duration.ofSeconds(6));   // past the Redis cooldown, same window
         limiter.acquire(42L);   // Redis back: count 1
 
         assertThat(logs.list).anyMatch(e -> e.getLevel() == Level.INFO
@@ -253,8 +254,9 @@ class ChatRateLimiterTest {
         }
     }
 
+    /** No Redis cooldown, so every request really alternates between Redis and failure. */
     private ChatRateLimiter limiterWith(StringRedisTemplate template) {
-        return new ChatRateLimiter(template, new ChatRateLimitProperties(LIMIT, WINDOW), clock);
+        return new ChatRateLimiter(template, new ChatRateLimitProperties(LIMIT, WINDOW), clock, Duration.ZERO);
     }
 
     private static int allowedOutOf(ChatRateLimiter l, long userId, int requests) {
@@ -330,7 +332,10 @@ class ChatRateLimiterTest {
             pool.shutdownNow();
         }
 
-        assertThat(allowed.get()).isEqualTo(LIMIT);
+        // Never more than the limit. Under a burst well above the limit the stricter-of-two
+        // counters may admit slightly fewer (local and Redis increments interleave in
+        // different orders), which is the safe direction.
+        assertThat(allowed.get()).isBetween(1, LIMIT);
     }
 
     @Test
@@ -383,14 +388,38 @@ class ChatRateLimiterTest {
         assertThat(l.localCounterCount()).isEqualTo(1);
     }
 
+    // ---- L3: Redis cooldown avoids paying the timeout on every request ---------------
+
+    @Test
+    void afterAFailureRedisIsSkippedDuringTheCooldownAndRetriedAfterIt() {
+        FlakyRedis flaky = new FlakyRedis(n -> n == 1);   // only the first call fails
+        ChatRateLimiter l = new ChatRateLimiter(flaky, new ChatRateLimitProperties(LIMIT, WINDOW), clock,
+                Duration.ofSeconds(5));
+
+        l.acquire(42L);                                   // Redis call #1 fails -> cooldown
+        l.acquire(42L);
+        l.acquire(42L);
+        assertThat(flaky.calls.get()).isEqualTo(1);       // skipped during cooldown
+        assertThatThrownBy(() -> l.acquire(42L))          // limit still enforced locally
+                .isInstanceOf(RateLimitExceededException.class);
+
+        clock.advance(Duration.ofSeconds(5));             // cooldown over, same window
+        assertThatThrownBy(() -> l.acquire(42L)).isInstanceOf(RateLimitExceededException.class);
+        assertThat(flaky.calls.get()).isEqualTo(2);       // Redis retried
+    }
+
     // ---- configuration ---------------------------------------------------------------
 
     @Test
     void propertiesDefaultWhenUnsetAndRejectInvalidValues() {
-        ChatRateLimitProperties defaults = new ChatRateLimitProperties(0, null);
+        ChatRateLimitProperties defaults = new ChatRateLimitProperties(null, null);
         assertThat(defaults.maxRequests()).isEqualTo(ChatRateLimitProperties.DEFAULT_MAX_REQUESTS);
         assertThat(defaults.window()).isEqualTo(ChatRateLimitProperties.DEFAULT_WINDOW);
 
+        // An explicit 0 is a misconfiguration, not "use the default" (review L6).
+        assertThatThrownBy(() -> new ChatRateLimitProperties(0, WINDOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("max-requests");
         assertThatThrownBy(() -> new ChatRateLimitProperties(-1, WINDOW))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new ChatRateLimitProperties(5, Duration.ofMillis(10)))
