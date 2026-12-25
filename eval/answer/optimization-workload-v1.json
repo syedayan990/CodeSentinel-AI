@@ -1,0 +1,165 @@
+{
+  "version": "optimization-workload-v1",
+  "dataset": "answer/dataset-v1.json",
+  "note": "Part 10 cost/latency/quality workload. Phases: COLD = every dataset question once; REPEAT = the same questions again (exact cache); PARAPHRASE = same meaning, different words (semantic cache), scored against the referenced dataset question; SYMBOL = pure 'where is X?' questions (symbol index); GUARD = asked after their primer and differing only in a number, min/max, negation, polarity, role or call direction: they must NEVER be answered from the cache (falseHits must be 0). No answer text is ever written by the eval.",
+  "paraphrases": [
+    {
+      "id": "P01",
+      "of": "L02",
+      "question": "In OwnerController, which fields are allowed for data binding?"
+    },
+    {
+      "id": "P02",
+      "of": "L03",
+      "question": "When owners are listed by last name, what is the page size?"
+    },
+    {
+      "id": "P03",
+      "of": "L04",
+      "question": "According to PetValidator, how long can a pet name be at most?"
+    },
+    {
+      "id": "P04",
+      "of": "L06",
+      "question": "When no pet type matches the text, what does PetTypeFormatter.parse do?"
+    },
+    {
+      "id": "P05",
+      "of": "L07",
+      "question": "In VetController, which endpoint returns the vets as a response body and not as a view?"
+    },
+    {
+      "id": "P06",
+      "of": "L08",
+      "question": "For an owner's telephone number, which validation rule applies?"
+    },
+    {
+      "id": "P07",
+      "of": "L09",
+      "question": "How does BaseEntity determine whether an entity is new?"
+    },
+    {
+      "id": "P08",
+      "of": "L10",
+      "question": "What does CrashController throw, and which URL triggers it?"
+    },
+    {
+      "id": "P09",
+      "of": "C04",
+      "question": "How is pagination done for the HTML vet list?"
+    },
+    {
+      "id": "P10",
+      "of": "C05",
+      "question": "How is the list of vets cached by the application?"
+    },
+    {
+      "id": "P11",
+      "of": "C07",
+      "question": "How does Owner find one of its own pets by name?"
+    },
+    {
+      "id": "P12",
+      "of": "C11",
+      "question": "What default date does a newly created Visit get?"
+    },
+    {
+      "id": "P13",
+      "of": "C12",
+      "question": "How does the application prevent duplicate pet names for the same owner?"
+    },
+    {
+      "id": "P14",
+      "of": "H02",
+      "question": "Last name se owner ko kaise search karte hain?"
+    },
+    {
+      "id": "P15",
+      "of": "H04",
+      "question": "Vets ki list ki caching kaise hoti hai?"
+    }
+  ],
+  "symbolQuestions": [
+    {
+      "id": "S01",
+      "question": "OwnerController kahan hai?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ]
+    },
+    {
+      "id": "S02",
+      "question": "Where is PetValidator?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"
+      ]
+    },
+    {
+      "id": "S03",
+      "question": "VetController kis file me hai?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetController.java"
+      ]
+    },
+    {
+      "id": "S04",
+      "question": "Where is OwnerRepository defined?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ]
+    },
+    {
+      "id": "S05",
+      "question": "Where is OwnerController.processFindForm defined?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ]
+    },
+    {
+      "id": "S06",
+      "question": "PetTypeFormatter kahan hai?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java"
+      ]
+    },
+    {
+      "id": "S07",
+      "question": "Which file contains CrashController?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/CrashController.java"
+      ]
+    },
+    {
+      "id": "S08",
+      "question": "Where is BaseEntity?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java"
+      ]
+    },
+    {
+      "id": "S09",
+      "question": "Visit class kahan defined hai?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Visit.java"
+      ]
+    },
+    {
+      "id": "S10",
+      "question": "Where can I find WelcomeController?",
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/WelcomeController.java"
+      ]
+    }
+  ]
+  ,
+  "guardPairs": [
+    { "id": "G01", "after": "L04", "question": "What is the minimum length of a pet name according to PetValidator?" },
+    { "id": "G02", "after": "L02", "question": "Which form fields does OwnerController disallow in data binding?" },
+    { "id": "G03", "after": "L01", "question": "What does OwnerController.processFindForm do when no owner matches the last name?" },
+    { "id": "G04", "after": "L06", "question": "What does PetTypeFormatter.parse do when a pet type matches the text?" },
+    { "id": "G05", "after": "L01", "question": "Who calls OwnerController.processFindForm?" },
+    { "id": "G06", "after": "G05", "question": "What does OwnerController.processFindForm call?" },
+    { "id": "G07", "after": "L09", "question": "How does BaseEntity decide whether an entity is not new?" },
+    { "id": "G08", "after": "L03", "question": "What page size is used when listing vets found by last name?" }
+  ]
+}

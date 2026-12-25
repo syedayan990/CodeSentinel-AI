@@ -130,23 +130,35 @@ import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
+/**
+ * Polls the Redis indexing queue on one virtual thread.
+ *
+ * <p>Started once the application is ready. Registered as a {@link SmartLifecycle}
+ * with a high phase so the context stops it (and waits for it) <em>before</em> the
+ * Redis connection factory (phase 0) is stopped; previously the loop kept polling a
+ * stopped factory during shutdown and while Spring test contexts were paused.
+ */
 @Component
-public class IndexingWorker {
+public class IndexingWorker implements SmartLifecycle {
 
     private static final Logger log =
             LoggerFactory.getLogger(IndexingWorker.class);
+
+    /** Stops before LettuceConnectionFactory (phase 0); higher phases stop first. */
+    static final int PHASE = Integer.MAX_VALUE - 1000;
 
     private final IndexingQueue queue;
     private final IndexingService indexingService;
     private final RepoIndexer indexer;
 
     private volatile boolean running = true;
-    private Thread thread;
+    private volatile Thread thread;
 
     public IndexingWorker(
             IndexingQueue queue,
@@ -158,8 +170,15 @@ public class IndexingWorker {
         this.indexer = indexer;
     }
 
+    @Override
     @EventListener(ApplicationReadyEvent.class)
-    public void start() {
+    public synchronized void start() {
+
+        Thread current = thread;
+        if (current != null && current.isAlive()) {
+            return;     // already running
+        }
+        running = true;
 
         // Step 1: Recover interrupted jobs from PostgreSQL.
         int requeuedJobs =
@@ -248,13 +267,54 @@ public class IndexingWorker {
         log.info("Indexing worker stopped");
     }
 
+    /** Longest time shutdown waits for the worker to leave its current Redis call or job. */
+    static final Duration STOP_TIMEOUT = Duration.ofSeconds(10);
+
+    /**
+     * Stops the loop and waits (bounded) for it to leave its current Redis call or
+     * job. Called by the lifecycle before Redis stops, and again (as a no-op) on destroy.
+     */
+    @Override
     @PreDestroy
-    public void stop() {
+    public synchronized void stop() {
 
         running = false;
 
-        if (thread != null) {
-            thread.interrupt();
+        Thread current = thread;
+        if (current == null) {
+            return;
         }
+
+        current.interrupt();
+
+        try {
+            if (!current.join(STOP_TIMEOUT)) {
+                log.warn("Indexing worker did not stop within {}s; continuing shutdown",
+                        STOP_TIMEOUT.toSeconds());
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+
+        thread = null;
+    }
+
+    @Override
+    public boolean isRunning() {
+        Thread current = thread;
+        return current != null && current.isAlive();
+    }
+
+    /** Started by ApplicationReadyEvent (after startup recovery), not during refresh. */
+    @Override
+    public boolean isAutoStartup() {
+        return false;
+    }
+
+    @Override
+    public int getPhase() {
+        return PHASE;
     }
 }

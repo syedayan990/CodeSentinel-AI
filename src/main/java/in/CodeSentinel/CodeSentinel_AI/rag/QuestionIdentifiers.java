@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * @param symbols       symbol candidates, most specific first
  * @param pathFragments package path fragments
  */
-record QuestionIdentifiers(List<String> symbols, List<String> pathFragments) {
+public record QuestionIdentifiers(List<String> symbols, List<String> pathFragments) {
 
     static final int MAX_SYMBOLS = 8;
     static final int MAX_PATHS = 4;
@@ -46,16 +46,16 @@ record QuestionIdentifiers(List<String> symbols, List<String> pathFragments) {
             "implements", "the", "and", "or", "of", "in", "is", "a", "an", "to", "how", "what", "kya",
             "hai", "kaise", "does", "do", "which", "where", "why");
 
-    QuestionIdentifiers {
+    public QuestionIdentifiers {
         symbols = List.copyOf(symbols);
         pathFragments = List.copyOf(pathFragments);
     }
 
-    boolean isEmpty() {
+    public boolean isEmpty() {
         return symbols.isEmpty() && pathFragments.isEmpty();
     }
 
-    static QuestionIdentifiers parse(String question) {
+    public static QuestionIdentifiers parse(String question) {
 
         if (question == null || question.isBlank()) {
             return new QuestionIdentifiers(List.of(), List.of());

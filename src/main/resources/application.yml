@@ -1,4 +1,3 @@
-
 spring:
   application:
     name: codesentinel
@@ -20,6 +19,11 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+
+    # Applies to every async MVC request.
+    # Stream's own timeout fires first.
+    async:
+      request-timeout: 130s
 
   security:
     oauth2:
@@ -46,13 +50,20 @@ spring:
     openai:
       api-key: ${OPENAI_API_KEY}
 
+      # Embedding configuration
       embedding:
         model: text-embedding-3-small
         dimensions: 1536
+        timeout: 15s
+        max-retries: 1
 
+      # Chat configuration
       chat:
         model: gpt-5.4-mini
         max-completion-tokens: 1000
+        timeout: 125s
+        max-retries: 1
+
 
 app:
   jwt:
@@ -84,14 +95,88 @@ app:
     max-distance: 0.80
     max-context-chars: 24000
 
-  # Per-user limit for POST /api/chat (Redis-backed, local fallback)
+    # Streaming chat - Part 5B
+    stream:
+      idle-timeout: 30s
+      max-duration: 120s
+      heartbeat-interval: 10s
+
+  # Per-user limit for POST /api/chat
   rate-limit:
     chat:
       max-requests: 20
       window: 1m
 
+  # Daily token budget per user - existing Part 10 implementation
+  # Shared across instances in Redis.
+  # Reserved before billable calls and settled after usage.
+  # Resets at 00:00 UTC.
+  budget:
+    enabled: true
+    daily-tokens-per-user: 200000
+
+  # ==========================================
+  # Cost + Latency Optimization - Part 10
+  # ==========================================
+  # Master switch OFF initially.
+  # Individual features also remain disabled.
+  # Enable only after controlled evaluation.
+
+  optimization:
+    enabled: ${APP_OPTIMIZATION_ENABLED:false}
+
+    # Parallel keyword and identifier retrieval
+    parallel-retrieval:
+      enabled: false
+
+    # Exact Redis cache and semantic pgvector cache
+    cache:
+      enabled: false
+      semantic-enabled: false
+      ttl: 24h
+      max-entries-per-repo: 500
+      only-grounded: true
+
+    # Model routing and symbol-index shortcut
+    router:
+      enabled: false
+
+    symbol-index:
+      enabled: false
+
+  # Agent limits - Part 7
+  # hard-max-steps may not exceed 15
+  agent:
+    default-max-steps: 8
+    hard-max-steps: 15
+    max-total-tokens: 60000
+    max-input-tokens-per-call: 20000
+    max-output-tokens-per-call: 1000
+    max-diff-chars: 60000
+    max-file-lines: 300
+    max-file-output-chars: 30000
+    max-search-results: 8
+    max-pr-files: 300
+    max-total-tool-output-chars: 120000
+
+  # Write actions behind human approval - Part 8
+  actions:
+    max-steps: 2
+    max-title-chars: 200
+    max-body-chars: 6000
+    approval-ttl: 24h
+    outbox-poll-interval: 2s
+    outbox-batch-size: 5
+    outbox-max-attempts: 5
+    outbox-lease: 2m
+    outbox-retry-base: 10s
+    expiry-sweep-interval: 1m
+    scope-upgrade-url: "http://localhost:8080/oauth2/authorization/github"
+
+
 server:
   port: 8080
+
 
 management:
   endpoints:
@@ -102,3 +187,6 @@ management:
   endpoint:
     health:
       show-details: always
+
+
+#http://localhost:8080/oauth2/authorization/github

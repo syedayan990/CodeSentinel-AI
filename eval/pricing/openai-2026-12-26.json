@@ -1,0 +1,34 @@
+{
+  "snapshotId": "openai-standard-2026-12-26",
+  "effectiveDate": "2026-12-26",
+  "retrievedDate": "2026-12-26",
+  "tier": "Standard",
+  "currency": "USD",
+  "sourceUrls": [
+    "https://developers.openai.com/api/docs/pricing",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
+    "https://developers.openai.com/api/docs/models/gpt-5.4-nano",
+    "https://developers.openai.com/api/docs/models/text-embedding-3-small"
+  ],
+  "note": "Standard tier; not Batch/Flex/Fast; no regional-processing uplift (the app uses the default api.openai.com endpoint). gpt-5.4-nano was verified on 2026-12-26 from its official model page (https://developers.openai.com/api/docs/models/gpt-5.4-nano): Input $0.20, Cached input $0.02, Output $1.25 per 1M tokens; that page currently marks gpt-5.4-nano as DEPRECATED. The dated snapshot gpt-5.4-nano-2026-03-17 is mapped below as an explicit alias of gpt-5.4-nano; any other dated nano model id is UNPRICED and stops a live run. gpt-5.4-mini ($0.75 / $0.075 cached / $4.50) and text-embedding-3-small ($0.02; output 0 by definition for embeddings) and the alias gpt-5.4-mini-2026-03-17 are carried over unchanged from snapshot openai-standard-2026-12-20 (retrieved 2026-12-20); they were not re-verified on 2026-12-26. Any other response model id is UNPRICED and stops a live run.",
+  "models": {
+    "gpt-5.4-mini": {
+      "inputPerMillion": 0.75,
+      "cachedInputPerMillion": 0.075,
+      "outputPerMillion": 4.50
+    },
+    "gpt-5.4-nano": {
+      "inputPerMillion": 0.20,
+      "cachedInputPerMillion": 0.02,
+      "outputPerMillion": 1.25
+    },
+    "text-embedding-3-small": {
+      "inputPerMillion": 0.02,
+      "outputPerMillion": 0
+    }
+  },
+  "aliases": {
+    "gpt-5.4-mini-2026-03-17": "gpt-5.4-mini",
+    "gpt-5.4-nano-2026-03-17": "gpt-5.4-nano"
+  }
+}

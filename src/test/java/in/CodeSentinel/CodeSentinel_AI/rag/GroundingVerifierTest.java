@@ -75,6 +75,58 @@ class GroundingVerifierTest {
         assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
     }
 
+    // ---- markdown-emphasised lead-ins (regression: trailing ** / * / __ / _ hid the colon) ----
+
+    private static final String CITED_BODY =
+            "\n`requireIndexedRepo` loads the repo with `findById` and filters it by `getUserId` [1].";
+
+    @Test
+    void plainLeadInEndingWithColonIsNotAClaim() {
+        assertThat(verifier.verify("How the repository lookup works:" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void boldLeadInEndingWithColonIsNotAClaim() {
+        assertThat(verifier.verify("**How the repository lookup works:**" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("__How the repository lookup works:__" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void italicAndBoldItalicLeadInsEndingWithColonAreNotClaims() {
+        assertThat(verifier.verify("*How the repository lookup works:*" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("_How the repository lookup works:_" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("***How the repository lookup works:***" + CITED_BODY, EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void emphasisedFactualSentenceWithoutCitationIsStillRejected() {
+        for (String uncited : List.of(
+                "**The filter also writes an audit record for every request.**",
+                "**The filter also writes an audit record for every request**",
+                "*The filter also writes an audit record for every request.*",
+                "**Note:** the filter also writes an audit record for every request.",
+                "**Note:** the filter also writes an audit record for every request")) {
+            assertThat(verifier.verify(uncited + CITED_BODY, EXCERPTS)).as(uncited)
+                    .isEqualTo(Outcome.UNCITED_CLAIM);
+        }
+    }
+
+    @Test
+    void emphasisedLeadInDoesNotHideAnUncitedClaimOrUnsupportedIdentifierThatFollows() {
+        assertThat(verifier.verify("**How the repository lookup works:**\n"
+                + "It also writes an audit record for every request.", EXCERPTS))
+                .isEqualTo(Outcome.NO_CITATIONS);
+        assertThat(verifier.verify("**How the repository lookup works:**\n"
+                + "`requireIndexedRepo` calls `auditLog` for every request [1].", EXCERPTS))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+    }
+
     // ---- not grounded ----------------------------------------------------------------------
 
     @Test

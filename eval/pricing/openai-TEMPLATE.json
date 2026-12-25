@@ -1,0 +1,25 @@
+{
+  "snapshotId": "openai-standard-YYYY-MM-DD",
+  "effectiveDate": "YYYY-MM-DD",
+  "retrievedDate": "YYYY-MM-DD",
+  "tier": "Standard",
+  "currency": "USD",
+  "sourceUrls": [
+    "https://developers.openai.com/api/docs/pricing"
+  ],
+  "note": "TEMPLATE: the FILL_ values are strings on purpose so that this file fails to parse. Copy it, fill exact published prices and dated snapshot ids from the source pages, never estimates.",
+  "models": {
+    "FILL-EXACT-MODEL-ID-FOR-CHAT": {
+      "inputPerMillion": "FILL_FROM_PRICING_PAGE",
+      "cachedInputPerMillion": "FILL_FROM_PRICING_PAGE",
+      "outputPerMillion": "FILL_FROM_PRICING_PAGE"
+    },
+    "text-embedding-3-small": {
+      "inputPerMillion": "FILL_FROM_PRICING_PAGE",
+      "outputPerMillion": 0
+    }
+  },
+  "aliases": {
+    "FILL-DATED-SNAPSHOT-ID": "FILL-EXACT-MODEL-ID-FOR-CHAT"
+  }
+}

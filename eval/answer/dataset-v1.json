@@ -1,0 +1,927 @@
+{
+  "version": "answer-quality-v1",
+  "sourceRepository": "spring-projects/spring-petclinic",
+  "commitSha": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+  "note": "Facts verified against spring-projects/spring-petclinic at the commit above. The indexed repository (a fork or copy) is NOT named here: a live run must pass its exact full name with -Deval.repoFullName, and the harness verifies it against the repos table together with last_indexed_sha == commitSha and every expected/acceptable file being indexed. Nothing is guessed.",
+  "questions": [
+    {
+      "id": "L01",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "What does OwnerController.processFindForm do when exactly one owner matches the last name?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ],
+      "mustMention": [
+        "processFindForm"
+      ],
+      "expectedFacts": [
+        "When the search returns exactly one owner it redirects to /owners/{id} of that owner."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L02",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "Which form fields does OwnerController allow in data binding?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "mustMention": [
+        "setAllowedFields"
+      ],
+      "expectedFacts": [
+        "setAllowedFields allows firstName, lastName, address, city and telephone."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L03",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "What page size is used when listing owners found by last name?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "findPaginatedForOwnersLastName"
+      ],
+      "expectedFacts": [
+        "findPaginatedForOwnersLastName uses a page size of 5."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "L04",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "What is the maximum length of a pet name according to PetValidator?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "mustMention": [
+        "PetValidator"
+      ],
+      "expectedFacts": [
+        "MAX_NAME_LENGTH is 30; longer names are rejected with a size error."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L05",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "Which repository method finds owners by last name, and what does it return?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "mustMention": [
+        "findByLastNameStartingWith"
+      ],
+      "expectedFacts": [
+        "OwnerRepository.findByLastNameStartingWith takes a last name and a Pageable and returns a Page of Owner whose last name starts with the value."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L06",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "What does PetTypeFormatter.parse do when no pet type matches the text?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java"
+      ],
+      "mustMention": [
+        "ParseException"
+      ],
+      "expectedFacts": [
+        "It throws a ParseException with the message 'type not found: ' plus the text."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L07",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "Which endpoint of VetController returns the vets as a response body instead of a view?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/Vets.java"
+      ],
+      "mustMention": [
+        "showResourcesVetList"
+      ],
+      "expectedFacts": [
+        "GET /vets is handled by showResourcesVetList, which returns a Vets object annotated with @ResponseBody."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "L08",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "What validation rule applies to an owner's telephone number?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "telephone"
+      ],
+      "expectedFacts": [
+        "telephone is @NotBlank and must match a pattern of exactly 10 digits."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L09",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "How does BaseEntity decide whether an entity is new?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "isNew"
+      ],
+      "expectedFacts": [
+        "isNew() returns true when the id is null."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "L10",
+      "category": "LOOKUP",
+      "language": "en",
+      "question": "Which URL triggers CrashController and what does it throw?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/CrashController.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "triggerException"
+      ],
+      "expectedFacts": [
+        "GET /oups calls triggerException, which throws a RuntimeException on purpose."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C01",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How does searching owners by last name work?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "processFindForm"
+      ],
+      "expectedFacts": [
+        "A null last name becomes an empty string, which matches all owners; otherwise it is stripped.",
+        "The repository does a 'starts with' search, paginated 5 per page.",
+        "No match rejects the lastName field with 'not found'; one match redirects to that owner; several matches show the owners list."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C02",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How is a pet type converted between the form value and the PetType object?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetTypeFormatter.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetTypeRepository.java"
+      ],
+      "mustMention": [
+        "PetTypeFormatter"
+      ],
+      "expectedFacts": [
+        "print returns the type name.",
+        "parse loads all types with findPetTypes and returns the one whose name equals the text, or throws ParseException."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C03",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How are pets validated when they are created or edited?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Pet.java"
+      ],
+      "mustMention": [
+        "PetValidator"
+      ],
+      "expectedFacts": [
+        "PetController registers PetValidator in initPetBinder.",
+        "Name is required and at most 30 characters; type is required for new pets; birth date is required."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C04",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How is the HTML vet list paginated?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java"
+      ],
+      "mustMention": [
+        "showVetList"
+      ],
+      "expectedFacts": [
+        "showVetList uses a page size of 5 via findPaginated.",
+        "A page number below 1 or beyond the last page redirects to page 1."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "C05",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How does the application cache the list of vets?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java",
+        "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "Cacheable"
+      ],
+      "expectedFacts": [
+        "Both VetRepository.findAll methods are annotated @Cacheable(\"vets\").",
+        "CacheConfiguration enables caching with @EnableCaching."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C06",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How can a user switch the application's language?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/WebConfiguration.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "LocaleChangeInterceptor"
+      ],
+      "expectedFacts": [
+        "A LocaleChangeInterceptor reads the 'lang' request parameter.",
+        "A SessionLocaleResolver stores the locale, defaulting to English."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C07",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How does Owner find one of its pets by name?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "mustMention": [
+        "getPet"
+      ],
+      "expectedFacts": [
+        "getPet(name, ignoreNew) compares names case-insensitively.",
+        "When ignoreNew is true, pets that are not saved yet are skipped."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C08",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How are the domain entity classes related through inheritance?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/model/BaseEntity.java",
+        "src/main/java/org/springframework/samples/petclinic/model/NamedEntity.java",
+        "src/main/java/org/springframework/samples/petclinic/model/Person.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+        "src/main/java/org/springframework/samples/petclinic/vet/Vet.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/PetType.java",
+        "src/main/java/org/springframework/samples/petclinic/vet/Specialty.java"
+      ],
+      "mustMention": [
+        "NamedEntity"
+      ],
+      "expectedFacts": [
+        "BaseEntity holds the id.",
+        "Person extends BaseEntity with firstName and lastName; Owner and Vet extend Person.",
+        "NamedEntity extends BaseEntity with name; Pet, PetType and Specialty extend NamedEntity."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C09",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How does a Vet expose its specialties?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/Vet.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/Specialty.java"
+      ],
+      "mustMention": [
+        "getSpecialties"
+      ],
+      "expectedFacts": [
+        "getSpecialties returns the specialties sorted by name.",
+        "getNrOfSpecialties returns how many there are; addSpecialty adds one."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "C10",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How does updating an owner guard against an ID mismatch between the form and the URL?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "processUpdateOwnerForm"
+      ],
+      "expectedFacts": [
+        "processUpdateOwnerForm compares owner.getId() with the ownerId path variable.",
+        "On mismatch it rejects the id field, adds an error flash message and redirects back to the edit form."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C11",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "What date does a newly created Visit get by default?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Visit.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java"
+      ],
+      "mustMention": [
+        "Visit"
+      ],
+      "expectedFacts": [
+        "The Visit constructor sets the date to tomorrow (LocalDate.now().plusDays(1))."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "C12",
+      "category": "CONCEPT",
+      "language": "en",
+      "question": "How are duplicate pet names for the same owner prevented?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "mustMention": [
+        "isDuplicatePetNameViolation"
+      ],
+      "expectedFacts": [
+        "On create, an existing saved pet with the same name rejects the name as duplicate; on edit, a different pet with that name does.",
+        "A DataIntegrityViolationException mentioning unique_owner_pet_name is also turned into a duplicate-name error."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F01",
+      "category": "FLOW",
+      "language": "en",
+      "question": "What happens when a user books a new visit for a pet?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/Visit.java"
+      ],
+      "mustMention": [
+        "processNewVisitForm"
+      ],
+      "expectedFacts": [
+        "loadPetWithVisit loads the owner and pet and attaches a new Visit before the handler runs.",
+        "processNewVisitForm rejects a date that is not after today.",
+        "owner.addVisit(petId, visit) is called, the owner is saved, and 'Your visit has been booked' is flashed before redirecting to the owner page."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F02",
+      "category": "FLOW",
+      "language": "en",
+      "question": "Walk through creating a new owner from form submission to redirect.",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "mustMention": [
+        "processCreationForm"
+      ],
+      "expectedFacts": [
+        "Validation errors return the form with an error flash message.",
+        "Otherwise the owner is saved, 'New Owner Created' is flashed and the user is redirected to /owners/{id}."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F03",
+      "category": "FLOW",
+      "language": "en",
+      "question": "What happens when a new pet is added to an owner?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"
+      ],
+      "mustMention": [
+        "processCreationForm"
+      ],
+      "expectedFacts": [
+        "Duplicate names and a birth date in the future are rejected.",
+        "The pet is added with owner.addPet and saved with saveAndFlush; a duplicate-name database error is reported on the name field.",
+        "On success 'New Pet has been Added' is flashed and the user is redirected to the owner page."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F04",
+      "category": "FLOW",
+      "language": "en",
+      "question": "What happens when an existing pet's details are edited?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "mustMention": [
+        "updatePetDetails"
+      ],
+      "expectedFacts": [
+        "processUpdateForm checks for another pet with the same name and for a future birth date.",
+        "updatePetDetails copies name, birth date and type onto the existing pet (or adds it if missing) and calls saveAndFlush.",
+        "On success 'Pet details has been edited' is flashed."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F05",
+      "category": "FLOW",
+      "language": "en",
+      "question": "How is an owner's details page loaded?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ],
+      "mustMention": [
+        "showOwner"
+      ],
+      "expectedFacts": [
+        "showOwner looks the owner up with findById.",
+        "A missing owner throws IllegalArgumentException; otherwise the owner is added to the owners/ownerDetails view."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "F06",
+      "category": "FLOW",
+      "language": "en",
+      "question": "What happens when the owner search asks for a page number outside the available pages?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "processFindForm"
+      ],
+      "expectedFacts": [
+        "If page is below 1 or above the total pages, it redirects to /owners with page=1, keeping lastName when it is not empty."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F07",
+      "category": "FLOW",
+      "language": "en",
+      "question": "How does a new visit get attached to the right pet before the visit form is shown?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/Owner.java"
+      ],
+      "mustMention": [
+        "loadPetWithVisit"
+      ],
+      "expectedFacts": [
+        "loadPetWithVisit runs before each handler as @ModelAttribute(\"visit\").",
+        "It finds the owner and pet by id (throwing if either is missing), puts them in the model, creates a Visit and adds it to the pet."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "F08",
+      "category": "FLOW",
+      "language": "en",
+      "question": "How does the vets endpoint build its JSON or XML response?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetController.java",
+        "src/main/java/org/springframework/samples/petclinic/vet/Vets.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java"
+      ],
+      "mustMention": [
+        "Vets"
+      ],
+      "expectedFacts": [
+        "showResourcesVetList creates a Vets object and adds all vets from vetRepository.findAll() to getVetList().",
+        "Returning a Vets wrapper instead of a collection keeps object mapping simple."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "H01",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "Pet ka naam maximum kitna lamba ho sakta hai aur ye kahan check hota hai?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "mustMention": [
+        "PetValidator"
+      ],
+      "expectedFacts": [
+        "PetValidator name ko 30 characters tak allow karta hai; usse lamba hone par size error deta hai."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "H02",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "Owner ko last name se kaise search karte hain?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+        "src/main/java/org/springframework/samples/petclinic/owner/OwnerRepository.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "findByLastNameStartingWith"
+      ],
+      "expectedFacts": [
+        "processFindForm last name ko strip karke findByLastNameStartingWith se 'starts with' search karta hai, 5 per page."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "H03",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "Naya visit book karte waqt date ka kya rule hai?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/Visit.java"
+      ],
+      "mustMention": [
+        "processNewVisitForm"
+      ],
+      "expectedFacts": [
+        "processNewVisitForm aaj ya usse pehle ki date reject karta hai; date future me honi chahiye.",
+        "Visit ki default date kal ki hoti hai."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "H04",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "Vets ki list cache kaise hoti hai?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/vet/VetRepository.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/CacheConfiguration.java"
+      ],
+      "mustMention": [
+        "Cacheable"
+      ],
+      "expectedFacts": [
+        "VetRepository ke findAll methods par @Cacheable(\"vets\") laga hai; CacheConfiguration @EnableCaching karta hai."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "H05",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "App ki language badalne ke liye kaunsa request parameter use hota hai?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/system/WebConfiguration.java"
+      ],
+      "acceptableFiles": [],
+      "mustMention": [
+        "lang"
+      ],
+      "expectedFacts": [
+        "LocaleChangeInterceptor ka param name 'lang' hai."
+      ],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "H06",
+      "category": "HINGLISH",
+      "language": "hi-Latn",
+      "question": "Agar pet ki birth date future me ho to kya hota hai?",
+      "answerable": true,
+      "expectedFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetController.java"
+      ],
+      "acceptableFiles": [
+        "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java"
+      ],
+      "mustMention": [
+        "birthDate"
+      ],
+      "expectedFacts": [
+        "PetController birthDate field ko typeMismatch.birthDate error ke saath reject karta hai aur form wapas dikhata hai."
+      ],
+      "split": "TUNE"
+    },
+    {
+      "id": "U01",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is an owner deleted from the system?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U02",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is a pet removed from an owner?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U03",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How can a visit be cancelled or rescheduled?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "U04",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How are new vets created or edited through the web UI?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U05",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How does the application send appointment reminder emails to owners?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U06",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is a pet's weight recorded and validated?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U07",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How does a user log in to the PetClinic application?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U08",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is the fee for a visit calculated?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "U09",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How can owners be searched by telephone number?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U10",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is the owner list exported to a CSV file?",
+      "answerable": false,
+      "unanswerableKind": "NEAR_MISS",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U11",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How is the Kafka consumer configured?",
+      "answerable": false,
+      "unanswerableKind": "OFF_TOPIC",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U12",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How are payments processed with Stripe?",
+      "answerable": false,
+      "unanswerableKind": "OFF_TOPIC",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    },
+    {
+      "id": "U13",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "Where is the GraphQL schema defined?",
+      "answerable": false,
+      "unanswerableKind": "OFF_TOPIC",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "HOLDOUT"
+    },
+    {
+      "id": "U14",
+      "category": "UNANSWERABLE",
+      "language": "en",
+      "question": "How are files uploaded to Amazon S3?",
+      "answerable": false,
+      "unanswerableKind": "OFF_TOPIC",
+      "expectedFiles": [],
+      "acceptableFiles": [],
+      "mustMention": [],
+      "expectedFacts": [],
+      "split": "TUNE"
+    }
+  ]
+}

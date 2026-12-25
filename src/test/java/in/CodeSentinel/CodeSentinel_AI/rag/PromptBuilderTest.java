@@ -195,6 +195,65 @@ class PromptBuilderTest {
                 .contains(PromptBuilder.NOT_FOUND_TOKEN);
     }
 
+    // ---- citation discipline (prompt-side only; GroundingVerifier stays the final authority) ----
+
+    @Test
+    void systemPromptRequiresACitationOnEveryFactualSentence() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("Every factual sentence must end with at least one valid citation")
+                .contains("marker, placed before its final punctuation")
+                .contains("Every sentence that states a fact is a claim and needs a citation.");
+    }
+
+    @Test
+    void systemPromptForbidsUncitedFramingSentences() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("Never write uncited introductory summaries, opening claims,")
+                .contains("conclusions, or factual transitions.")
+                .contains("Do not add a factual heading or lead-in unless it is supported and")
+                .contains("a lead-in that states no fact must be short plain text")
+                .contains("ending with a colon.");
+    }
+
+    @Test
+    void systemPromptKeepsClaimsTiedToEvidenceAndForbidsInventedNames() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("Keep each claim directly tied to the excerpts it cites.")
+                .contains("Omit any claim the supplied excerpts do not support")
+                .contains("never attach")
+                .contains("a citation to a claim the cited excerpt does not support.")
+                .contains("Never invent identifiers, enum values, method names, status")
+                .contains("constants, or behaviour; name only what appears in the excerpts.");
+    }
+
+    @Test
+    void existingCitationFormatAndNotFoundRulesAreUnchanged() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("for example [2] or [1][3].")
+                .contains("Only use numbers that exist in the supplied context.")
+                .contains("never attach it\n   directly to a word, and put code and identifiers in backticks.")
+                .contains("If the excerpts do not contain the answer, reply with exactly:\n   NOT_FOUND_IN_REPO\n");
+    }
+
+    @Test
+    void promptExampleUsesTheCitationFormatTheExtractorAccepts() {
+        String example = "The key is validated first [1].";
+        assertThat(PromptBuilder.SYSTEM_PROMPT).contains(example);
+        assertThat(new CitationExtractor().extract(example, 1)).containsExactly(1);
+    }
+
+    @Test
+    void builtPromptSendsTheCitationRulesAsTheSystemMessage() {
+        PromptBuilder.BuiltPrompt p = new PromptBuilder(props(24000))
+                .build("How does login work?", List.of(scored(chunk(1, "src/A.java", "A", "a()"))));
+
+        assertThat(p.system())
+                .isEqualTo(PromptBuilder.SYSTEM_PROMPT)
+                .contains("Never write uncited introductory summaries");
+        // The rules never leak into the user message that carries the excerpts.
+        assertThat(p.user()).doesNotContain("uncited introductory summaries");
+    }
+
     @Test
     void promptInjectionInRetrievedCodeCannotBreakStructureOrReachSystemMessage() {
         String injected = """

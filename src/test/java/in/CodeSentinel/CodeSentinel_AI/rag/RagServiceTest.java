@@ -290,14 +290,82 @@ class RagServiceTest {
         verifyNoInteractions(chatClient);
     }
 
+    /** Repository-scoped counts for the gate's R3/R4 (fixed numbers instead of SQL). */
+    private static NotFoundGate.EvidenceSource evidence(int total, int literalFreq, int wordFreq, int coverage) {
+        return new NotFoundGate.EvidenceSource() {
+            @Override public int totalChunks() { return total; }
+            @Override public int literalFrequency(QueryTerms.Literal l) { return literalFreq; }
+            @Override public int wordFrequency(QueryTerms.ContentWord w) { return wordFreq; }
+            @Override public int bestChunkCoverage(List<QueryTerms.ContentWord> words) { return coverage; }
+        };
+    }
+
+    // Replaces distanceGateDoesNotFireWhenKeywordHitsExist, which pinned the old rule that any
+    // keyword hit (an OR-of-prefix query matching e.g. "service:*") bypassed the distance gate.
     @Test
-    void distanceGateDoesNotFireWhenKeywordHitsExist() {
+    void keywordHitsWithoutStrongEvidenceDoNotBypassTheGate() {
         permitted();
         embeds();
-        retrieves(twoChunks(1, 0.95));
+        retrieves(twoChunks(20, 0.95));          // many keyword hits, vectors too far
+        when(retriever.evidenceSource(USER, REPO)).thenReturn(evidence(1000, 0, 0, 0));
+
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.llmCalled()).isFalse();
+        assertThat(a.found()).isFalse();
+        assertThat(a.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
+        verify(retriever).evidenceSource(USER, REPO);   // looked up although keyword hits exist
+        verifyNoInteractions(chatClient);
+        assertThat(allLogText()).anyMatch(s -> s.contains("gate=NO_STRONG_EVIDENCE"))
+                .noneMatch(s -> s.contains(QUESTION_MARKER));
+    }
+
+    @Test
+    void rareLiteralInTheQuestionReachesTheModelWhenVectorsAreFar() {
+        permitted();
+        embeds();
+        retrieves(twoChunks(0, 0.95));
+        // QUESTION_MARKER contains the literal "Q-MARKER-7f3a": 3 of 1000 chunks contain all its parts.
+        when(retriever.evidenceSource(USER, REPO)).thenReturn(evidence(1000, 3, 0, 0));
         llmReturns(response("answer [1]"));
 
+        ChatAnswer a = service.ask(USER, REPO, QUESTION_MARKER);
+
+        assertThat(a.llmCalled()).isTrue();
+        assertThat(allLogText()).anyMatch(s -> s.contains("gate=LITERAL"));
+    }
+
+    @Test
+    void contentWordCoverageReachesTheModelWhenVectorsAreFar() {
+        String question = "How are refunds reconciled against ledger entries?";
+        permitted();
+        when(embeddingModel.embedForResponse(List.of(question)))
+                .thenReturn(new EmbeddingResponse(List.of(new Embedding(vector, 0))));
+        when(retriever.retrieve(USER, REPO, question, vector)).thenReturn(twoChunks(0, 0.95));
+        // 4 content words, each in 5 of 1000 chunks; 3 of them occur together in one chunk.
+        when(retriever.evidenceSource(USER, REPO)).thenReturn(evidence(1000, 0, 5, 3));
+        llmReturns(response("answer [1]"));
+
+        ChatAnswer a = service.ask(USER, REPO, question);
+
+        assertThat(a.llmCalled()).isTrue();
+        assertThat(allLogText()).anyMatch(s -> s.contains("gate=COVERAGE"));
+    }
+
+    @Test
+    void identifierAndVectorEvidenceDecideWithoutTheEvidenceLookup() {
+        permitted();
+        embeds();
+        retrieves(new RetrievalResult(twoChunks(0, 0.95).chunks(), 2, 0, 0.95, 1));   // identifier hit
+        llmReturns(response("answer [1]"));
         assertThat(service.ask(USER, REPO, QUESTION_MARKER).llmCalled()).isTrue();
+
+        retrieves(twoChunks(0, 0.5));                                                  // vector within distance
+        assertThat(service.ask(USER, REPO, QUESTION_MARKER).llmCalled()).isTrue();
+
+        verify(retriever, org.mockito.Mockito.never()).evidenceSource(any(), any());
+        assertThat(allLogText()).anyMatch(s -> s.contains("gate=IDENTIFIER"))
+                .anyMatch(s -> s.contains("gate=VECTOR"));
     }
 
     @Test

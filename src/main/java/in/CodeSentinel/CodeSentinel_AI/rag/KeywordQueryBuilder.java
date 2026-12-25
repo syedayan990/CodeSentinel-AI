@@ -19,7 +19,8 @@ public class KeywordQueryBuilder {
     private static final Pattern IDENTIFIER_TOKEN =
             Pattern.compile("[A-Za-z_$][\\w$]*(?:[.#][A-Za-z_$][\\w$]*)*(?:\\(\\))?");
 
-    private static final Set<String> STOP_WORDS = Set.of(
+    /** Also read by {@link QueryTerms} (not-found gate) so both use one stop-word list. */
+    static final Set<String> STOP_WORDS = Set.of(
             // English
             "a", "an", "the", "is", "are", "was", "were", "be", "to", "of", "in", "on", "for",
             "and", "or", "what", "how", "why", "where", "which", "who", "does", "do", "did",

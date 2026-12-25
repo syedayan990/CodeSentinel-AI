@@ -2,6 +2,7 @@
 package in.CodeSentinel.CodeSentinel_AI.rag;
 
 import in.CodeSentinel.CodeSentinel_AI.indexing.ChunkEmbedder;
+import in.CodeSentinel.CodeSentinel_AI.optimize.ParallelRetrieval;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -123,61 +124,91 @@ public class HybridRetriever {
             String question,
             float[] questionVector
     ) {
-        // Same constant the indexer enforces for stored embeddings (vector(1536) in V3).
-        if (questionVector == null || questionVector.length != ChunkEmbedder.DIMENSIONS) {
-            throw new IllegalArgumentException(
-                    "Question embedding must contain exactly "
-                            + ChunkEmbedder.DIMENSIONS + " dimensions."
-            );
-        }
-
-        for (float value : questionVector) {
-            if (!Float.isFinite(value)) {
-                throw new IllegalArgumentException(
-                        "Question embedding contains a non-finite value."
-                );
-            }
-        }
-
-        String vector = VectorLiteral.of(questionVector);
+        requireValidVector(questionVector);
 
         // Explicitly use relaxed-order iterative HNSW scanning
         // within this transaction only.
         jdbc.execute("SET LOCAL hnsw.iterative_scan = relaxed_order");
 
-        List<Hit> vectorHits = new ArrayList<>(
-                jdbc.query(
-                        VECTOR_SQL,
-                        HIT_MAPPER,
-                        vector,
-                        repoId,
-                        userId,
-                        vector,
-                        props.vectorTopK()
-                )
-        );
-
-        // Restore exact distance ordering for RRF rank assignment.
-        vectorHits.sort(Comparator.comparingDouble(Hit::score));
-
-        String tsQuery = keywordQueryBuilder.build(question);
-
-        List<Hit> keywordHits = tsQuery == null
-                ? List.of()
-                : jdbc.query(
-                KEYWORD_SQL,
-                HIT_MAPPER,
-                tsQuery,
-                repoId,
-                userId,
-                props.keywordTopK()
-        );
+        List<Hit> vectorHits = vectorCandidates(userId, repoId, questionVector);
+        List<Hit> keywordHits = keywordCandidates(userId, repoId, question);
 
         QuestionIdentifiers identifiers = QuestionIdentifiers.parse(question);
 
         List<IdentifierHit> identifierHits = identifiers.isEmpty()
                 ? List.of()
                 : queryIdentifiers(identifiers, repoId, userId);
+
+        return fuse(vectorHits, keywordHits, identifierHits);
+    }
+
+    // ---- Part 10: safe parallel retrieval ----
+
+    /**
+     * The keyword and identifier queries of one question, started before the embedding call (they need only the
+     * question text). Each runs on a bounded slot of {@link ParallelRetrieval}; a query that gets no slot runs on the
+     * request thread in {@link #awaitLexical}. Same SQL and the same repository / owner filters as {@link #retrieve}.
+     */
+    public LexicalPrefetch startLexical(ParallelRetrieval parallel, Long userId, Long repoId, String question) {
+        QuestionIdentifiers identifiers = QuestionIdentifiers.parse(question);
+        return new LexicalPrefetch(
+                parallel.start(() -> keywordCandidates(userId, repoId, question)),
+                identifiers.isEmpty()
+                        ? ParallelRetrieval.Prefetch.done(List.of())
+                        : parallel.start(() -> queryIdentifiers(identifiers, repoId, userId)));
+    }
+
+    /**
+     * Waits for the prefetched lexical results. Called OUTSIDE any transaction, so the request thread never holds a
+     * pooled connection while background queries wait for one: no pool starvation, whatever the load.
+     */
+    public LexicalResults awaitLexical(LexicalPrefetch prefetch) {
+        return new LexicalResults(prefetch.keyword.await(), prefetch.identifiers.await());
+    }
+
+    /**
+     * {@link #retrieve(Long, Long, String, float[])} with the lexical half already done: only the vector query runs
+     * here (same transaction-scoped HNSW setting), then everything is fused exactly as {@code retrieve} fuses it.
+     */
+    @Transactional(readOnly = true)
+    public RetrievalResult retrieveWithLexical(Long userId, Long repoId, float[] questionVector,
+                                               LexicalResults lexical) {
+        requireValidVector(questionVector);
+        jdbc.execute("SET LOCAL hnsw.iterative_scan = relaxed_order");
+        List<Hit> vectorHits = vectorCandidates(userId, repoId, questionVector);
+        return fuse(vectorHits, lexical.keyword, lexical.identifiers);
+    }
+
+    /** Lexical queries in flight; {@link #cancel()} when the answer came from elsewhere (a cache hit). */
+    public static final class LexicalPrefetch {
+        private final ParallelRetrieval.Prefetch<List<Hit>> keyword;
+        private final ParallelRetrieval.Prefetch<List<IdentifierHit>> identifiers;
+
+        private LexicalPrefetch(ParallelRetrieval.Prefetch<List<Hit>> keyword,
+                                ParallelRetrieval.Prefetch<List<IdentifierHit>> identifiers) {
+            this.keyword = keyword;
+            this.identifiers = identifiers;
+        }
+
+        public void cancel() {
+            keyword.cancel();
+            identifiers.cancel();
+        }
+    }
+
+    /** Finished lexical results, ready for {@link #retrieveWithLexical}. */
+    public static final class LexicalResults {
+        private final List<Hit> keyword;
+        private final List<IdentifierHit> identifiers;
+
+        private LexicalResults(List<Hit> keyword, List<IdentifierHit> identifiers) {
+            this.keyword = keyword;
+            this.identifiers = identifiers;
+        }
+    }
+
+    /** Reciprocal-rank fusion of the three ranked lists (shared by both retrieve paths, unchanged logic). */
+    private RetrievalResult fuse(List<Hit> vectorHits, List<Hit> keywordHits, List<IdentifierHit> identifierHits) {
 
         Map<Long, Fused> fused = new LinkedHashMap<>();
 
@@ -251,6 +282,177 @@ public class HybridRetriever {
                 bestDistance,
                 identifierChunks.size()
         );
+    }
+
+    // ---- single-signal paths (production SQL; used by retrieve and by the benchmark) ----
+
+    private static void requireValidVector(float[] questionVector) {
+        // Same constant the indexer enforces for stored embeddings (vector(1536) in V3).
+        if (questionVector == null || questionVector.length != ChunkEmbedder.DIMENSIONS) {
+            throw new IllegalArgumentException(
+                    "Question embedding must contain exactly "
+                            + ChunkEmbedder.DIMENSIONS + " dimensions."
+            );
+        }
+
+        for (float value : questionVector) {
+            if (!Float.isFinite(value)) {
+                throw new IllegalArgumentException(
+                        "Question embedding contains a non-finite value."
+                );
+            }
+        }
+    }
+
+    /** Vector candidates, ordered by exact distance (the RRF rank order). */
+    private List<Hit> vectorCandidates(Long userId, Long repoId, float[] questionVector) {
+
+        String vector = VectorLiteral.of(questionVector);
+
+        List<Hit> vectorHits = new ArrayList<>(
+                jdbc.query(
+                        VECTOR_SQL,
+                        HIT_MAPPER,
+                        vector,
+                        repoId,
+                        userId,
+                        vector,
+                        props.vectorTopK()
+                )
+        );
+
+        // Restore exact distance ordering for RRF rank assignment.
+        vectorHits.sort(Comparator.comparingDouble(Hit::score));
+        return vectorHits;
+    }
+
+    /** Keyword candidates in ts_rank_cd order; empty when the question has no usable terms. */
+    private List<Hit> keywordCandidates(Long userId, Long repoId, String question) {
+
+        String tsQuery = keywordQueryBuilder.build(question);
+
+        return tsQuery == null
+                ? List.of()
+                : jdbc.query(
+                KEYWORD_SQL,
+                HIT_MAPPER,
+                tsQuery,
+                repoId,
+                userId,
+                props.keywordTopK()
+        );
+    }
+
+    /**
+     * Vector search alone (benchmark comparison): the production vector query, its
+     * repository/owner filters and its top-k, without keyword/identifier fusion.
+     * Score = cosine distance.
+     */
+    @Transactional(readOnly = true)
+    List<ScoredChunk> vectorOnly(Long userId, Long repoId, float[] questionVector) {
+        requireValidVector(questionVector);
+        jdbc.execute("SET LOCAL hnsw.iterative_scan = relaxed_order");
+        return vectorCandidates(userId, repoId, questionVector).stream()
+                .map(h -> new ScoredChunk(h.chunk(), 0.0, h.score(), null))
+                .toList();
+    }
+
+    /**
+     * Keyword search alone (benchmark comparison): the production keyword query, its
+     * repository/owner filters and its top-k. keywordRank = 1-based position.
+     */
+    @Transactional(readOnly = true)
+    List<ScoredChunk> keywordOnly(Long userId, Long repoId, String question) {
+        List<Hit> hits = keywordCandidates(userId, repoId, question);
+        List<ScoredChunk> out = new ArrayList<>(hits.size());
+        for (int i = 0; i < hits.size(); i++) {
+            out.add(new ScoredChunk(hits.get(i).chunk(), 0.0, null, (double) (i + 1)));
+        }
+        return out;
+    }
+
+    // ---- repository-scoped evidence for the not-found gate (R3/R4) ----------------------
+
+    static final String EVIDENCE_TOTAL_SQL = """
+            SELECT count(*)
+            FROM code_chunks c
+            JOIN repos r ON r.id = c.repo_id
+            WHERE c.repo_id = ? AND r.user_id = ?
+            """;
+
+    static final String EVIDENCE_FREQUENCY_SQL = """
+            SELECT count(*)
+            FROM code_chunks c
+            JOIN repos r ON r.id = c.repo_id
+            WHERE c.repo_id = ? AND r.user_id = ?
+              AND c.search_tsv @@ to_tsquery('simple', ?)
+            """;
+
+    static final String EVIDENCE_COVERAGE_SQL = """
+            SELECT coalesce(max(x.n), 0)
+            FROM (
+                SELECT c.id, count(*) AS n
+                FROM code_chunks c
+                JOIN repos r ON r.id = c.repo_id
+                CROSS JOIN unnest(?::text[]) AS w(q)
+                WHERE c.repo_id = ? AND r.user_id = ?
+                  AND c.search_tsv @@ to_tsquery('simple', w.q)
+                GROUP BY c.id
+            ) AS x
+            """;
+
+    /**
+     * Counts for {@link NotFoundGate} R3/R4, restricted to the authorized repository and
+     * owner (same filters as retrieval). Queries run lazily, only for what the gate asks;
+     * tsquery terms come from {@link QueryTerms} (lower-case alphanumerics only) and are
+     * always bound as parameters.
+     */
+    NotFoundGate.EvidenceSource evidenceSource(Long userId, Long repoId) {
+        return new NotFoundGate.EvidenceSource() {
+
+            private Integer total;
+
+            @Override
+            public int totalChunks() {
+                if (total == null) {
+                    Integer n = jdbc.queryForObject(EVIDENCE_TOTAL_SQL, Integer.class, repoId, userId);
+                    total = n == null ? 0 : n;
+                }
+                return total;
+            }
+
+            @Override
+            public int literalFrequency(QueryTerms.Literal literal) {
+                return frequency(literal.tsQuery());
+            }
+
+            @Override
+            public int wordFrequency(QueryTerms.ContentWord word) {
+                return frequency(word.tsQuery());
+            }
+
+            @Override
+            public int bestChunkCoverage(List<QueryTerms.ContentWord> words) {
+                if (words.isEmpty()) {
+                    return 0;
+                }
+                Integer n = jdbc.query(EVIDENCE_COVERAGE_SQL, ps -> {
+                    ps.setArray(1, ps.getConnection().createArrayOf("text",
+                            words.stream().map(QueryTerms.ContentWord::tsQuery).toArray()));
+                    ps.setLong(2, repoId);
+                    ps.setLong(3, userId);
+                }, rs -> rs.next() ? rs.getInt(1) : 0);
+                return n == null ? 0 : n;
+            }
+
+            private int frequency(String tsQuery) {
+                if (tsQuery == null || tsQuery.isBlank()) {
+                    return 0;
+                }
+                Integer n = jdbc.queryForObject(EVIDENCE_FREQUENCY_SQL, Integer.class, repoId, userId, tsQuery);
+                return n == null ? 0 : n;
+            }
+        };
     }
 
     private List<IdentifierHit> queryIdentifiers(

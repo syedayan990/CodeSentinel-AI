@@ -47,6 +47,8 @@ public class GroundingVerifier {
     private static final Pattern SENTENCE_BREAK = Pattern.compile("(?<=[.!?])\\s+");
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}]+");
     private static final Pattern CITATION_ONLY = Pattern.compile("^(?:\\[[\\d ,]+]\\s*)+[.!?]?$");
+    /** Closing Markdown emphasis at the end of a sentence (** __ * _ and combinations). */
+    private static final Pattern TRAILING_EMPHASIS = Pattern.compile("[*_]+$");
     private static final Pattern LIST_OR_HEADING_PREFIX = Pattern.compile("^(?:[-*+>]\\s+|\\d+[.)]\\s+|#{1,6}\\s+)+");
 
     /** Identifier-shaped tokens in prose: dotted, camelCase, PascalCase with an inner capital, snake_case, calls. */
@@ -160,7 +162,8 @@ public class GroundingVerifier {
 
         String withoutMarkers = CitationExtractor.MARKER_RUN.matcher(sentence).replaceAll(" ").strip();
 
-        if (withoutMarkers.endsWith(":")) {
+        // "**Lead-in:**" / "*Lead-in:*" are lead-ins too: ignore closing emphasis when looking for the colon.
+        if (TRAILING_EMPHASIS.matcher(withoutMarkers).replaceFirst("").endsWith(":")) {
             return false;
         }
 

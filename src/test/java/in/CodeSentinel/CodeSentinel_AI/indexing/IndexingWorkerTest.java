@@ -129,6 +129,55 @@ class IndexingWorkerTest {
         verify(queue, never()).ack(anyLong());
     }
 
+    /**
+     * Regression: stop() used to return while the worker thread was still inside a
+     * Redis call, so that call (and the next loop step) could run after Spring had
+     * already stopped the Redis connection factory.
+     */
+    @Test
+    void stopWaitsForTheWorkerToLeaveAnInProgressQueueCall() throws Exception {
+        java.util.concurrent.CountDownLatch inTake = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean takeFinished = new java.util.concurrent.atomic.AtomicBoolean();
+        when(queue.take(any(Duration.class))).thenAnswer(inv -> {
+            inTake.countDown();
+            long end = System.nanoTime() + Duration.ofMillis(300).toNanos();
+            while (System.nanoTime() < end) {
+                try {
+                    Thread.sleep(10);
+                } catch (InterruptedException ignored) {
+                    // Like a blocking Redis call that does not react to interrupts.
+                }
+            }
+            takeFinished.set(true);
+            return Optional.empty();
+        });
+        worker.start();
+        inTake.await(2, java.util.concurrent.TimeUnit.SECONDS);
+
+        worker.stop();
+
+        org.assertj.core.api.Assertions.assertThat(takeFinished).isTrue();
+    }
+
+    @Test
+    void lifecycleStopsTheWorkerBeforeRedisAndAllowsARestart() {
+        org.assertj.core.api.Assertions.assertThat(worker.getPhase()).isGreaterThan(0);   // Lettuce is phase 0
+        org.assertj.core.api.Assertions.assertThat(worker.isAutoStartup()).isFalse();
+        org.assertj.core.api.Assertions.assertThat(worker.isRunning()).isFalse();
+
+        worker.start();
+        worker.start();                                   // second start is a no-op
+        org.assertj.core.api.Assertions.assertThat(worker.isRunning()).isTrue();
+        verify(indexingService, timeout(2000).times(1)).requeueInterruptedJobs();
+
+        worker.stop();
+        org.assertj.core.api.Assertions.assertThat(worker.isRunning()).isFalse();
+
+        worker.start();                                   // e.g. a paused context being resumed
+        org.assertj.core.api.Assertions.assertThat(worker.isRunning()).isTrue();
+        verify(queue, timeout(2000).atLeastOnce()).take(any(Duration.class));
+    }
+
     @Test
     void stopBeforeStartIsSafe() {
         // tearDown calls stop() on a worker whose thread was never created.
