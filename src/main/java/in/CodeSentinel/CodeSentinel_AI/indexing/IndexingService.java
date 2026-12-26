@@ -264,6 +264,100 @@ public class IndexingService {
         return job;
     }
 
+    /**
+     * Part 11: queues an incremental re-index for a push. Unlike {@link #startIndexing}, the repository stays
+     * READY: chat keeps using the current index until the new files replace the old ones in one transaction.
+     *
+     * @return the queued job, or empty when an index job is already queued or running for this repository
+     *         (the caller defers the push; the next job diffs from the indexed commit to the latest head anyway)
+     */
+    public Optional<IndexJob> startIncremental(Repo repo) {
+
+        IndexJob job;
+
+        try {
+            job = jobRepository.saveAndFlush(
+                    IndexJob.incremental(repo.getId(), repo.getUserId(), repo.getLastIndexedSha())
+            );
+
+        } catch (DataIntegrityViolationException e) {
+
+            // Only the one-active-job-per-repository index means "busy, defer the push".
+            // Anything else (e.g. the repository was deleted meanwhile) is a real failure.
+            if (isActiveJobConflict(e)) {
+                return Optional.empty();
+            }
+
+            throw e;
+        }
+
+        try {
+            queue.enqueue(job.getId());
+
+        } catch (RuntimeException e) {
+
+            log.error("Failed to enqueue incremental index job {}", job.getId(), e);
+
+            markJobFailedKeepRepo(job.getId(), "Queue unavailable");
+
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "QUEUE_UNAVAILABLE",
+                    "Indexing queue is unavailable. Please try again later."
+            );
+        }
+
+        return Optional.of(job);
+    }
+
+    /** V3 partial unique index: at most one QUEUED or RUNNING job per repository. */
+    static final String ACTIVE_JOB_INDEX = "uq_index_jobs_one_active_per_repo";
+
+    /** True when the violation is the active-job unique index (matched by name, not by SQL state alone). */
+    static boolean isActiveJobConflict(Throwable e) {
+
+        for (Throwable t = e; t != null; t = t.getCause()) {
+
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && cve.getConstraintName() != null
+                    && cve.getConstraintName().toLowerCase(java.util.Locale.ROOT).contains(ACTIVE_JOB_INDEX)) {
+                return true;
+            }
+
+            if (t.getMessage() != null && t.getMessage().contains(ACTIVE_JOB_INDEX)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Part 11: an incremental job could not use the diff and re-indexes the whole repository instead. */
+    @Transactional
+    public void switchToFull(Long jobId) {
+
+        jobRepository.findById(jobId).ifPresent(IndexJob::switchToFull);
+    }
+
+    @Transactional
+    public void setRemovedFiles(Long jobId, int removedFiles) {
+
+        jobRepository.findById(jobId).ifPresent(j -> j.setRemovedFiles(removedFiles));
+    }
+
+    /**
+     * Part 11: fails only the job. A webhook job started from a READY repository whose previous index is intact,
+     * so the repository must not become FAILED (chat would stop working for a transient GitHub error).
+     */
+    @Transactional
+    public void markJobFailedKeepRepo(Long jobId, String message) {
+
+        jobRepository.findById(jobId).ifPresent(j -> {
+            j.fail(message);
+            jobRepository.save(j);
+        });
+    }
+
     @Transactional(readOnly = true)
     public IndexJob getJob(Long userId, Long jobId) {
 

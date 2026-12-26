@@ -57,12 +57,76 @@ public class IndexJob {
     @Version
     private Long version;
 
+    // ---- Part 11 (V10): incremental re-index from webhooks ----
+
+    /** FULL = whole repository; INCREMENTAL = only files changed since {@link #baseSha}. */
+    @Column(nullable = false, length = 20)
+    private String mode = MODE_FULL;
+
+    /** MANUAL = POST /api/repos/{id}/index; WEBHOOK = a GitHub push. */
+    @Column(name = "trigger_source", nullable = false, length = 20)
+    private String triggerSource = TRIGGER_MANUAL;
+
+    @Column(name = "base_sha", length = 40)
+    private String baseSha;
+
+    @Column(name = "removed_files", nullable = false)
+    private int removedFiles;
+
+    public static final String MODE_FULL = "FULL";
+    public static final String MODE_INCREMENTAL = "INCREMENTAL";
+    public static final String TRIGGER_MANUAL = "MANUAL";
+    public static final String TRIGGER_WEBHOOK = "WEBHOOK";
+
     protected IndexJob() {
     }
 
     public IndexJob(Long repoId, Long userId) {
         this.repoId = repoId;
         this.userId = userId;
+    }
+
+    /** Part 11: a webhook job that re-indexes only what changed since {@code baseSha}. */
+    public static IndexJob incremental(Long repoId, Long userId, String baseSha) {
+        IndexJob j = new IndexJob(repoId, userId);
+        j.mode = MODE_INCREMENTAL;
+        j.triggerSource = TRIGGER_WEBHOOK;
+        j.baseSha = baseSha;
+        return j;
+    }
+
+    public boolean isIncremental() {
+        return MODE_INCREMENTAL.equals(mode);
+    }
+
+    /** Started by a webhook: the repository keeps serving its previous index, so a failure must not mark it FAILED. */
+    public boolean isWebhookTriggered() {
+        return TRIGGER_WEBHOOK.equals(triggerSource);
+    }
+
+    /** The diff could not be used (force push, too many files, no base): this job re-indexes everything. */
+    public void switchToFull() {
+        this.mode = MODE_FULL;
+    }
+
+    public void setRemovedFiles(int removedFiles) {
+        this.removedFiles = Math.max(0, removedFiles);
+    }
+
+    public String getMode() {
+        return mode;
+    }
+
+    public String getTriggerSource() {
+        return triggerSource;
+    }
+
+    public String getBaseSha() {
+        return baseSha;
+    }
+
+    public int getRemovedFiles() {
+        return removedFiles;
     }
 
     @PrePersist

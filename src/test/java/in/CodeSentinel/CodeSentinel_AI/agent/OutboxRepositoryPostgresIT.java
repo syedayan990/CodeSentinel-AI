@@ -153,9 +153,9 @@ class OutboxRepositoryPostgresIT {
     }
 
     @Test
-    void v1ToV9Applied() {
+    void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(9);
+        assertThat(migration.migrationsExecuted).isEqualTo(10);
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

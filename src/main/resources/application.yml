@@ -115,6 +115,14 @@ app:
     enabled: true
     daily-tokens-per-user: 200000
 
+  # GitHub webhooks + incremental re-index - Part 11 (validated by WebhookProperties).
+  # The secret must equal the one set on the GitHub webhook; empty = endpoint answers 503.
+  webhook:
+    secret: ${GITHUB_WEBHOOK_SECRET:}
+    max-payload-bytes: 10000000
+    deferred-retry-interval: 30s
+    retention: 30d
+
   # ==========================================
   # Cost + Latency Optimization - Part 10
   # ==========================================

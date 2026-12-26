@@ -215,9 +215,9 @@ class AgentRunRepositoryPostgresIT {
     // ------------------------------------------------------------------ setup sanity
 
     @Test
-    void v1ToV9WereAppliedToTheDisposableDatabase() {
+    void v1ToV10WereAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(9);
+        assertThat(migration.migrationsExecuted).isEqualTo(10);
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

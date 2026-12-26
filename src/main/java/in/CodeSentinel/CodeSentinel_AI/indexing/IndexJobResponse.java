@@ -15,7 +15,12 @@ public record IndexJobResponse(
         String commitSha,
         String errorMessage,
         Instant startedAt,
-        Instant finishedAt
+        Instant finishedAt,
+        /* Part 11: FULL or INCREMENTAL, MANUAL or WEBHOOK, the diff base, and indexed files removed */
+        String mode,
+        String triggerSource,
+        String baseSha,
+        int removedFiles
 ) {
 
     public static IndexJobResponse from(IndexJob j) {
@@ -37,7 +42,11 @@ public record IndexJobResponse(
                 j.getCommitSha(),
                 j.getErrorMessage(),
                 j.getStartedAt(),
-                j.getFinishedAt()
+                j.getFinishedAt(),
+                j.getMode(),
+                j.getTriggerSource(),
+                j.getBaseSha(),
+                j.getRemovedFiles()
         );
     }
 }

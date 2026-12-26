@@ -21,4 +21,9 @@ public interface RepoRepository extends JpaRepository<Repo, Long> {
     List<Repo> findAllByUserIdOrderByCreatedAtDesc(
             Long userId
     );
+
+    /** Part 11: every user's row for one GitHub repository (a push names the GitHub repository id). */
+    List<Repo> findAllByGithubRepoId(
+            Long githubRepoId
+    );
 }

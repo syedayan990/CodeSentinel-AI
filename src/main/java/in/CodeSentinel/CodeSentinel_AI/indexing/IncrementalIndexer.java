@@ -1,0 +1,477 @@
+package in.CodeSentinel.CodeSentinel_AI.indexing;
+
+import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
+import in.CodeSentinel.CodeSentinel_AI.github.GitHubClient;
+import in.CodeSentinel.CodeSentinel_AI.github.GitHubCompare;
+import in.CodeSentinel.CodeSentinel_AI.github.GitHubCompareFile;
+import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.ChunkResult;
+import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.CodeChunk;
+import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.EmbeddedChunk;
+import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.JavaAstChunker;
+import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.SymbolEntry;
+import in.CodeSentinel.CodeSentinel_AI.repos.Repo;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Part 11: Re-indexes only Java files changed between the indexed commit
+ * and the current branch head.
+ * <p>
+ * The diff is calculated from the actual indexed commit rather than
+ * relying on the commits included in a push webhook payload.
+ * <p>
+ * If the diff is incomplete, unsafe or exceeds configured limits,
+ * the caller must perform a full repository re-index.
+ */
+@Component
+public class IncrementalIndexer {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(IncrementalIndexer.class);
+
+    private final IndexingService indexingService;
+    private final GitHubClient gitHub;
+    private final JavaAstChunker chunker;
+    private final ChunkEmbedder embedder;
+    private final ChunkStore chunkStore;
+    private final IndexingProperties props;
+    private final String embeddingModelName;
+
+    public IncrementalIndexer(
+            IndexingService indexingService,
+            GitHubClient gitHub,
+            JavaAstChunker chunker,
+            ChunkEmbedder embedder,
+            ChunkStore chunkStore,
+            IndexingProperties props,
+            @Value("${spring.ai.openai.embedding.model}") String embeddingModelName
+    ) {
+        this.indexingService = indexingService;
+        this.gitHub = gitHub;
+        this.chunker = chunker;
+        this.embedder = embedder;
+        this.chunkStore = chunkStore;
+        this.props = props;
+        this.embeddingModelName = embeddingModelName;
+    }
+
+    /**
+     * What a GitHub compare response means for the index.
+     */
+    record Plan(
+            List<GitHubCompareFile> toIndex,
+            List<String> touchedPaths
+    ) {
+    }
+
+    /**
+     * @return true when incremental indexing succeeds;
+     * false when a full re-index must run instead.
+     */
+    public boolean run(IndexJob job, Repo repo) {
+
+        Long jobId = job.getId();
+        Long userId = job.getUserId();
+
+        String fullName = repo.getFullName();
+        long started = System.currentTimeMillis();
+
+        // Read the commit that is currently indexed.
+        String base = repo.getLastIndexedSha();
+
+        if (base == null || base.isBlank()) {
+            log.info(
+                    "Job {}: no indexed commit found; full index required",
+                    jobId
+            );
+            return false;
+        }
+
+        // Get the latest branch head.
+        String head = gitHub.getBranchHeadSha(
+                userId,
+                fullName,
+                repo.getDefaultBranch()
+        );
+
+        if (head == null || head.isBlank()) {
+            log.info(
+                    "Job {}: branch head unavailable; full index required",
+                    jobId
+            );
+            return false;
+        }
+
+        // Nothing changed.
+        if (head.equalsIgnoreCase(base)) {
+
+            indexingService.setPlan(jobId, 0, head);
+            indexingService.markDone(jobId, 0, head);
+
+            log.info(
+                    "Job {}: {} already indexed at {}; nothing to do",
+                    jobId,
+                    fullName,
+                    head
+            );
+
+            return true;
+        }
+
+        // Compare the indexed commit with the current branch head.
+        GitHubCompare compare;
+
+        try {
+
+            compare = gitHub.compareCommits(
+                    userId,
+                    fullName,
+                    base,
+                    head
+            );
+
+        } catch (ApiException e) {
+
+            // Error classification will be refined after reviewing ApiException.
+            log.info(
+                    "Job {}: GitHub compare failed ({}); full index required",
+                    jobId,
+                    e.getCode()
+            );
+
+            return false;
+        }
+
+        if (compare == null || !"ahead".equals(compare.status())) {
+
+            log.info(
+                    "Job {}: unsafe or non-ahead history; full index required",
+                    jobId
+            );
+
+            return false;
+        }
+
+        // GitHub Compare API may truncate the changed-file list at 300.
+        if (compare.files().size() >= GitHubCompare.MAX_FILES) {
+
+            log.info(
+                    "Job {}: compare returned {} or more files; full index required",
+                    jobId,
+                    GitHubCompare.MAX_FILES
+            );
+
+            return false;
+        }
+
+        // Build a safe indexing plan.
+        Plan plan;
+
+        try {
+
+            plan = plan(compare.files());
+
+        } catch (IllegalArgumentException e) {
+
+            log.info(
+                    "Job {}: incomplete or unsupported compare response; full index required",
+                    jobId
+            );
+
+            return false;
+        }
+
+        /*
+         * Correct max-files calculation:
+         *
+         * Existing indexed files
+         * - Existing files being replaced/deleted
+         * + Files that may be indexed by this diff
+         *
+         * This is a conservative upper bound because some changed files
+         * may later be skipped by the max-file-bytes filter.
+         */
+        int existingFiles =
+                chunkStore.countIndexedFiles(repo.getId());
+
+        int existingTouchedFiles =
+                chunkStore.countIndexedFiles(
+                        repo.getId(),
+                        plan.touchedPaths()
+                );
+
+        long projectedFileCount =
+                (long) existingFiles
+                        - existingTouchedFiles
+                        + plan.toIndex().size();
+
+        if (projectedFileCount > props.maxFiles()) {
+
+            log.info(
+                    "Job {}: projected file count {} exceeds max-files {}; full index required",
+                    jobId,
+                    projectedFileCount,
+                    props.maxFiles()
+            );
+
+            return false;
+        }
+
+        indexingService.setPlan(
+                jobId,
+                plan.toIndex().size(),
+                head
+        );
+
+        log.info(
+                "Job {}: incremental {}@{}..{}: {} file(s) to process, {} path(s) touched",
+                jobId,
+                fullName,
+                abbrev(base),
+                abbrev(head),
+                plan.toIndex().size(),
+                plan.touchedPaths().size()
+        );
+
+        List<CodeChunk> chunks = new ArrayList<>();
+        List<SymbolEntry> symbols = new ArrayList<>();
+
+        Set<String> indexedPaths = new LinkedHashSet<>();
+
+        int processed = 0;
+
+        // Fetch and process changed Java files.
+        for (GitHubCompareFile file : plan.toIndex()) {
+
+            String source = gitHub.getBlobText(
+                    userId,
+                    fullName,
+                    file.sha()
+            );
+
+            int sourceBytes =
+                    source.getBytes(StandardCharsets.UTF_8).length;
+
+            if (sourceBytes <= props.maxFileBytes()) {
+
+                ChunkResult result = chunker.chunk(
+                        file.filename(),
+                        source
+                );
+
+                chunks.addAll(result.chunks());
+                symbols.addAll(result.symbols());
+
+                indexedPaths.add(file.filename());
+
+            }
+
+            // Oversized files are not retained in the index.
+            processed++;
+
+            indexingService.updateProgress(
+                    jobId,
+                    processed
+            );
+        }
+
+        // Do not call the embedding provider for an empty chunk list.
+        List<EmbeddedChunk> embedded = List.of();
+
+        if (!chunks.isEmpty()) {
+
+            indexingService.setPhase(
+                    jobId,
+                    IndexPhase.EMBEDDING
+            );
+
+            embedded = embedder.embedAll(chunks);
+        }
+
+        indexingService.setPhase(
+                jobId,
+                IndexPhase.SAVING
+        );
+
+        /*
+         * Replace only touched paths.
+         *
+         * Unchanged chunks are retained and their commit SHA is
+         * advanced by ChunkStore.replaceFiles().
+         */
+        chunkStore.replaceFiles(
+                repo.getId(),
+                head,
+                embeddingModelName,
+                plan.touchedPaths(),
+                embedded,
+                symbols
+        );
+
+        // Count touched paths that do not remain indexed.
+        int removed = (int) plan.touchedPaths()
+                .stream()
+                .filter(path -> !indexedPaths.contains(path))
+                .count();
+
+        indexingService.setRemovedFiles(
+                jobId,
+                removed
+        );
+
+        indexingService.markDone(
+                jobId,
+                embedded.size(),
+                head
+        );
+
+        log.info(
+                "Job {} done (incremental): {} file(s) indexed, {} removed, {} chunks in {} ms",
+                jobId,
+                indexedPaths.size(),
+                removed,
+                embedded.size(),
+                System.currentTimeMillis() - started
+        );
+
+        return true;
+    }
+
+    /**
+     * Creates the incremental indexing plan.
+     * <p>
+     * Changed, added and copied Java files are indexed.
+     * Removed Java files are deleted from the index.
+     * Renamed Java files remove the old path and index the new path.
+     * <p>
+     * Unknown or incomplete statuses are rejected so that the caller
+     * can safely perform a full re-index.
+     */
+    static Plan plan(List<GitHubCompareFile> files) {
+
+        if (files == null) {
+            throw new IllegalArgumentException(
+                    "Compare file list is null"
+            );
+        }
+
+        List<GitHubCompareFile> toIndex = new ArrayList<>();
+
+        Set<String> indexPaths = new LinkedHashSet<>();
+        Set<String> touchedPaths = new LinkedHashSet<>();
+
+        for (GitHubCompareFile file : files) {
+
+            if (file == null || file.status() == null) {
+                throw new IllegalArgumentException(
+                        "Invalid changed-file entry"
+                );
+            }
+
+            String status = file.status();
+            String filename = file.filename();
+
+            if ("unchanged".equals(status)) {
+                continue;
+            }
+
+            if (filename == null || filename.isBlank()) {
+                throw new IllegalArgumentException(
+                        "Changed file has no filename"
+                );
+            }
+
+            switch (status) {
+
+                case "removed" -> {
+
+                    if (isJava(filename)) {
+                        touchedPaths.add(filename);
+                    }
+                }
+
+                case "renamed" -> {
+
+                    String previousFilename =
+                            file.previousFilename();
+
+                    if (previousFilename == null
+                            || previousFilename.isBlank()) {
+
+                        throw new IllegalArgumentException(
+                                "Rename has no previous filename"
+                        );
+                    }
+
+                    // Remove the old Java path.
+                    if (isJava(previousFilename)) {
+                        touchedPaths.add(previousFilename);
+                    }
+
+                    // Index the new Java path.
+                    if (isJava(filename)) {
+
+                        requireSha(file);
+
+                        touchedPaths.add(filename);
+
+                        if (indexPaths.add(filename)) {
+                            toIndex.add(file);
+                        }
+                    }
+                }
+
+                case "added", "modified", "changed", "copied" -> {
+
+                    if (isJava(filename)) {
+
+                        requireSha(file);
+
+                        touchedPaths.add(filename);
+
+                        if (indexPaths.add(filename)) {
+                            toIndex.add(file);
+                        }
+                    }
+                }
+
+                default -> throw new IllegalArgumentException(
+                        "Unsupported GitHub file status"
+                );
+            }
+        }
+
+        return new Plan(
+                List.copyOf(toIndex),
+                List.copyOf(touchedPaths)
+        );
+    }
+
+    private static void requireSha(GitHubCompareFile file) {
+
+        if (file.sha() == null || file.sha().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Changed Java file has no blob SHA"
+            );
+        }
+    }
+
+    static boolean isJava(String path) {
+        return path != null && path.endsWith(".java");
+    }
+
+    private static String abbrev(String sha) {
+        return sha.length() > 7
+                ? sha.substring(0, 7)
+                : sha;
+    }
+}

@@ -336,6 +336,76 @@ public class GitHubClient {
     }
 
     // ==========================================
+    // Part 11: Compare two commits (changed files)
+    // ==========================================
+
+    private static final java.util.regex.Pattern COMMIT_SHA =
+            java.util.regex.Pattern.compile("^[0-9a-fA-F]{7,40}$");
+
+    /**
+     * Files changed between {@code baseSha} and {@code headSha}. Both must be commit SHAs (no branch names), so the
+     * diff always describes exactly the commits that were indexed and the commit about to be indexed.
+     */
+    public GitHubCompare compareCommits(
+            Long userId,
+            String fullName,
+            String baseSha,
+            String headSha
+    ) {
+
+        String[] p = splitFullName(fullName);
+
+        if (baseSha == null || headSha == null
+                || !COMMIT_SHA.matcher(baseSha).matches()
+                || !COMMIT_SHA.matcher(headSha).matches()) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    "INVALID_COMMIT_SHA",
+                    "Valid commit SHAs are required."
+            );
+        }
+
+        String accessToken = tokenVault.getAccessToken(
+                userId,
+                TokenVault.GITHUB
+        );
+
+        GitHubCompare compare = http.get()
+
+                .uri(
+                        "/repos/{owner}/{repo}/compare/{base}...{head}",
+                        p[0],
+                        p[1],
+                        baseSha,
+                        headSha
+                )
+
+                .headers(headers ->
+                        headers.setBearerAuth(accessToken)
+                )
+
+                .retrieve()
+
+                .body(GitHubCompare.class);
+
+        // Every field GitHub always sends must be present; anything else is a malformed response.
+        if (compare == null
+                || compare.status() == null
+                || compare.status().isBlank()
+                || compare.aheadBy() == null
+                || compare.behindBy() == null
+                || compare.totalCommits() == null) {
+            throw new ApiException(
+                    HttpStatus.BAD_GATEWAY,
+                    "GITHUB_ERROR",
+                    "Could not compare commits"
+            );
+        }
+
+        return compare;
+    }
+
+    // ==========================================
     // HELPER: Validate owner/repository name
     // ==========================================
 

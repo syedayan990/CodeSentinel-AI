@@ -231,9 +231,9 @@ class OptimizationPostgresIT {
     // ------------------------------------------------------------------ Step 2: V9 verification
 
     @Test
-    void v1ToV9AreAppliedAndV9HasEverythingTheCacheNeeds() {
-        assertThat(migration.migrationsExecuted).isEqualTo(9);
-        assertThat(migration.targetSchemaVersion).isEqualTo("9");
+    void v1ToV10AreAppliedAndV9HasEverythingTheCacheNeeds() {
+        assertThat(migration.migrationsExecuted).isEqualTo(10);
+        assertThat(migration.targetSchemaVersion).isEqualTo("10");
 
         Map<String, String> types = new java.util.HashMap<>();
         jdbc.query("""

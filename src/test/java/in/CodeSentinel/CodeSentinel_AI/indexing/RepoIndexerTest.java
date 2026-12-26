@@ -232,4 +232,105 @@ class RepoIndexerTest {
         verify(gitHub, never()).getBlobText(USER, "owner/name", "s2");
         verify(indexingService).markDone(JOB, 0, SHA);
     }
+
+    // ------------------------------------------------------------------ Part 11: incremental route
+
+    @Mock private IncrementalIndexer incremental;
+
+    private RepoIndexer indexerWithIncremental() {
+        return new RepoIndexer(indexingService, repoRepository, gitHub, chunker, embedder, chunkStore,
+                new IndexingProperties("q", 500, 1000, 64, 0), MODEL, incremental);
+    }
+
+    private IndexJob webhookJobIsRunnable() {
+        IndexJob job = IndexJob.incremental(REPO, USER, SHA);
+        ReflectionTestUtils.setField(job, "id", JOB);
+        job.start();
+        when(indexingService.markRunning(JOB)).thenReturn(Optional.of(job));
+        when(repoRepository.findById(REPO)).thenReturn(Optional.of(repo));
+        return job;
+    }
+
+    @Test
+    void aSuccessfulIncrementalRunSkipsTheFullPipeline() {
+        IndexJob job = webhookJobIsRunnable();
+        when(incremental.run(job, repo)).thenReturn(true);
+
+        indexerWithIncremental().index(JOB);
+
+        verify(incremental).run(job, repo);
+        verify(indexingService, never()).switchToFull(anyLong());
+        verifyNoInteractions(gitHub, chunker, embedder, chunkStore);
+        // Completion is IncrementalIndexer's job (mocked here), so RepoIndexer itself records nothing.
+        verify(indexingService, never()).markDone(anyLong(), anyInt(), any());
+        verify(indexingService, never()).markFailed(anyLong(), any());
+        verify(indexingService, never()).markJobFailedKeepRepo(anyLong(), any());
+    }
+
+    @Test
+    void anUnusableDiffSwitchesTheJobToFullAndRunsTheNormalPipeline() {
+        IndexJob job = webhookJobIsRunnable();
+        when(incremental.run(job, repo)).thenReturn(false);
+        String head = "c".repeat(40);
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(head);
+        when(gitHub.getTree(USER, "owner/name", head)).thenReturn(new GitHubTree(head, List.of(
+                new GitHubTreeEntry("src/A.java", "blob", "s1", 100L)), false));
+        when(gitHub.getBlobText(USER, "owner/name", "s1")).thenReturn("class A{}");
+        CodeChunk ca = chunk("src/A.java");
+        when(chunker.chunk("src/A.java", "class A{}")).thenReturn(new ChunkResult(List.of(ca), List.of()));
+        List<EmbeddedChunk> embedded = List.of(new EmbeddedChunk(ca, "h1", new float[ChunkEmbedder.DIMENSIONS]));
+        when(embedder.embedAll(List.of(ca))).thenReturn(embedded);
+
+        indexerWithIncremental().index(JOB);
+
+        InOrder order = inOrder(incremental, indexingService, gitHub, chunkStore);
+        order.verify(incremental).run(job, repo);
+        order.verify(indexingService).switchToFull(JOB);
+        order.verify(gitHub).getTree(USER, "owner/name", head);
+        order.verify(chunkStore).replaceRepoIndex(REPO, head, MODEL, embedded, List.of());
+        order.verify(indexingService).markDone(JOB, 1, head);
+        verify(chunkStore, never()).replaceFiles(anyLong(), anyString(), anyString(), anyList(), anyList(), anyList());
+        verify(indexingService, never()).markJobFailedKeepRepo(anyLong(), any());
+    }
+
+    @Test
+    void aManualJobNeverAsksTheIncrementalIndexer() {
+        jobIsRunnable();
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(SHA);
+        when(gitHub.getTree(USER, "owner/name", SHA)).thenReturn(new GitHubTree(SHA, List.of(), false));
+
+        indexerWithIncremental().index(JOB);
+
+        verifyNoInteractions(incremental);
+        verify(indexingService, never()).switchToFull(anyLong());
+        verify(indexingService).markDone(JOB, 0, SHA);
+    }
+
+    @Test
+    void aFailedWebhookJobKeepsTheRepositoryReady() {
+        IndexJob job = webhookJobIsRunnable();
+        when(incremental.run(job, repo)).thenThrow(
+                new ApiException(HttpStatus.TOO_MANY_REQUESTS, "GITHUB_RATE_LIMITED", "slow down"));
+
+        indexerWithIncremental().index(JOB);
+
+        verify(indexingService).markJobFailedKeepRepo(JOB, "GITHUB_RATE_LIMITED: slow down");
+        verify(indexingService, never()).markFailed(anyLong(), any());
+    }
+
+    @Test
+    void aWebhookJobThatFailsAfterFallingBackAlsoKeepsTheRepositoryReady() {
+        IndexJob job = webhookJobIsRunnable();
+        when(incremental.run(job, repo)).thenReturn(false);
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(SHA);
+        when(gitHub.getTree(USER, "owner/name", SHA)).thenReturn(new GitHubTree(SHA, List.of(
+                new GitHubTreeEntry("src/A.java", "blob", "s1", 100L)), true));
+
+        indexerWithIncremental().index(JOB);
+
+        verify(indexingService).switchToFull(JOB);
+        verify(indexingService).markJobFailedKeepRepo(JOB, "IllegalStateException (see server logs for details)");
+        verify(indexingService, never()).markFailed(anyLong(), any());
+        verifyNoInteractions(chunkStore, embedder);
+    }
 }

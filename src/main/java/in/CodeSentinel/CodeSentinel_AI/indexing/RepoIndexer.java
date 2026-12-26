@@ -11,6 +11,7 @@ import in.CodeSentinel.CodeSentinel_AI.repos.RepoRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,8 @@ public class RepoIndexer {
     private final ChunkStore chunkStore;
     private final IndexingProperties props;
     private final String embeddingModelName;
+    /** Part 11: webhook jobs re-index only changed files (null = always full). */
+    private final IncrementalIndexer incremental;
 
     public RepoIndexer(
             IndexingService indexingService,
@@ -42,6 +45,22 @@ public class RepoIndexer {
             IndexingProperties props,
             @Value("${spring.ai.openai.embedding.model}") String embeddingModelName
     ) {
+        this(indexingService, repoRepository, gitHub, chunker, embedder, chunkStore, props, embeddingModelName, null);
+    }
+
+    @Autowired
+    public RepoIndexer(
+            IndexingService indexingService,
+            RepoRepository repoRepository,
+            GitHubClient gitHub,
+            JavaAstChunker chunker,
+            ChunkEmbedder embedder,
+            ChunkStore chunkStore,
+            IndexingProperties props,
+            @Value("${spring.ai.openai.embedding.model}") String embeddingModelName,
+            IncrementalIndexer incremental
+    ) {
+        this.incremental = incremental;
         this.indexingService = indexingService;
         this.repoRepository = repoRepository;
         this.gitHub = gitHub;
@@ -75,6 +94,15 @@ public class RepoIndexer {
                                     "Repo not found for job " + jobId
                             )
                     );
+
+            // Part 11: a webhook job first tries to re-index only the changed files.
+            if (job.isIncremental() && incremental != null) {
+                if (incremental.run(job, repo)) {
+                    return;
+                }
+                indexingService.switchToFull(jobId);
+                log.info("Job {}: diff not usable; re-indexing all files", jobId);
+            }
 
             Long userId = job.getUserId();
             String fullName = repo.getFullName();
@@ -199,10 +227,15 @@ public class RepoIndexer {
 
             log.error("Job {} failed", jobId, e);
 
-            indexingService.markFailed(
-                    jobId,
-                    safeMessage(e)
-            );
+            if (job.isWebhookTriggered()) {
+                // Part 11: the previous index is intact; keep the repository READY.
+                indexingService.markJobFailedKeepRepo(jobId, safeMessage(e));
+            } else {
+                indexingService.markFailed(
+                        jobId,
+                        safeMessage(e)
+                );
+            }
         }
     }
 

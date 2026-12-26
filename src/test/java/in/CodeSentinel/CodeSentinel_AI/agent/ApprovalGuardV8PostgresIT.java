@@ -279,12 +279,12 @@ class ApprovalGuardV8PostgresIT {
     // ------------------------------------------------------------------ A. migration and catalog
 
     @Test
-    void v1ToV9AppliedToTheDisposableDatabase() {
+    void v1ToV10AppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(9);
-        assertThat(migration.targetSchemaVersion).isEqualTo("9");
+        assertThat(migration.migrationsExecuted).isEqualTo(10);
+        assertThat(migration.targetSchemaVersion).isEqualTo("10");
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                String.class)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

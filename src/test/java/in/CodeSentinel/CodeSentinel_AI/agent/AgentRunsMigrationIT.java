@@ -504,12 +504,12 @@ class AgentRunsMigrationIT {
         // -------------------------------------------------------------- migration
 
         @Test
-        void v1ToV9AppliedToTheEmptyDatabase() throws SQLException {
+        void v1ToV10AppliedToTheEmptyDatabase() throws SQLException {
             assertThat(migration.success).isTrue();
-            assertThat(migration.migrationsExecuted).isEqualTo(9);
-            assertThat(migration.targetSchemaVersion).isEqualTo("9");
+            assertThat(migration.migrationsExecuted).isEqualTo(10);
+            assertThat(migration.targetSchemaVersion).isEqualTo("10");
             assertThat(strings("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank"))
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
             assertThat(strings("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
                     + " AND tablename IN ('agent_runs', 'agent_steps') ORDER BY 1"))
                     .containsExactly("agent_runs", "agent_steps");
@@ -526,7 +526,7 @@ class AgentRunsMigrationIT {
             }
             MigrationInfo[] applied = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().info().applied();
-            assertThat(applied).hasSize(9);
+            assertThat(applied).hasSize(10);
         }
 
         @Test

@@ -323,4 +323,158 @@ class IndexingServiceTest {
         assertThatThrownBy(() -> apiError(() -> { }))
                 .isInstanceOf(AssertionError.class);
     }
+
+    // ------------------------------------------------- Part 11: startIncremental
+
+    private static final String INDEXED = "a".repeat(40);
+
+    private static Repo readyRepo() {
+        Repo r = repo(1L, OWNER);
+        r.markReady(INDEXED);
+        return r;
+    }
+
+    /** The PostgreSQL error as Spring reports it for the V3 one-active-job index. */
+    private static DataIntegrityViolationException activeJobViolation() {
+        java.sql.SQLException sql = new java.sql.SQLException(
+                "ERROR: duplicate key value violates unique constraint", "23505");
+        return new DataIntegrityViolationException("could not execute statement",
+                new org.hibernate.exception.ConstraintViolationException(
+                        "could not execute statement", sql, IndexingService.ACTIVE_JOB_INDEX));
+    }
+
+    @Test
+    void startIncrementalQueuesAWebhookJobFromTheIndexedCommitAndLeavesTheRepoReady() {
+        Repo r = readyRepo();
+        when(jobRepository.saveAndFlush(any(IndexJob.class))).thenAnswer(inv -> {
+            IndexJob j = inv.getArgument(0);
+            ReflectionTestUtils.setField(j, "id", 10L);
+            return j;
+        });
+
+        Optional<IndexJob> started = service.startIncremental(r);
+
+        assertThat(started).isPresent();
+        IndexJob j = started.get();
+        assertThat(j.isIncremental()).isTrue();
+        assertThat(j.isWebhookTriggered()).isTrue();
+        assertThat(j.getBaseSha()).isEqualTo(INDEXED);
+        assertThat(j.getRepoId()).isEqualTo(1L);
+        assertThat(j.getUserId()).isEqualTo(OWNER);
+        verify(queue).enqueue(10L);
+        // Chat keeps using the current index: the repository is not switched to INDEXING.
+        assertThat(r.getStatus()).isEqualTo(RepoStatus.READY);
+        verifyNoInteractions(repoRepository);
+    }
+
+    @Test
+    void startIncrementalWhileAJobIsActiveReturnsEmptyAndQueuesNothing() {
+        when(jobRepository.saveAndFlush(any(IndexJob.class))).thenThrow(activeJobViolation());
+
+        assertThat(service.startIncremental(readyRepo())).isEmpty();
+
+        verifyNoInteractions(queue, repoRepository);
+    }
+
+    @Test
+    void theActiveJobIndexIsAlsoRecognisedFromTheDriverMessage() {
+        when(jobRepository.saveAndFlush(any(IndexJob.class))).thenThrow(new DataIntegrityViolationException(
+                "duplicate key value violates unique constraint \"uq_index_jobs_one_active_per_repo\""));
+
+        assertThat(service.startIncremental(readyRepo())).isEmpty();
+
+        verifyNoInteractions(queue);
+    }
+
+    @Test
+    void anyOtherIntegrityViolationIsAFailureNotABusyRepository() {
+        // e.g. the repository was deleted between the lookup and the insert.
+        DataIntegrityViolationException fk = new DataIntegrityViolationException("fk",
+                new org.hibernate.exception.ConstraintViolationException("fk",
+                        new java.sql.SQLException("violates foreign key constraint", "23503"),
+                        "index_jobs_repo_id_fkey"));
+        when(jobRepository.saveAndFlush(any(IndexJob.class))).thenThrow(fk);
+
+        assertThatThrownBy(() -> service.startIncremental(readyRepo())).isSameAs(fk);
+
+        verifyNoInteractions(queue);
+    }
+
+    @Test
+    void theActiveJobCheckMatchesOnlyTheNamedIndex() {
+        assertThat(IndexingService.isActiveJobConflict(activeJobViolation())).isTrue();
+        assertThat(IndexingService.isActiveJobConflict(new DataIntegrityViolationException("uq active job"))).isFalse();
+        assertThat(IndexingService.isActiveJobConflict(new DataIntegrityViolationException("x",
+                new org.hibernate.exception.ConstraintViolationException("x", null, "chk_index_jobs_mode")))).isFalse();
+        assertThat(IndexingService.isActiveJobConflict(new RuntimeException((String) null))).isFalse();
+    }
+
+    @Test
+    void startIncrementalQueueFailureFailsOnlyTheJobAndReturns503() {
+        Repo r = readyRepo();
+        IndexJob saved = IndexJob.incremental(1L, OWNER, INDEXED);
+        ReflectionTestUtils.setField(saved, "id", 10L);
+        when(jobRepository.saveAndFlush(any(IndexJob.class))).thenReturn(saved);
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(saved));
+        doThrow(new RedisConnectionFailureException("down")).when(queue).enqueue(10L);
+
+        ApiException e = apiError(() -> service.startIncremental(r));
+
+        assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(e.getCode()).isEqualTo("QUEUE_UNAVAILABLE");
+        assertThat(saved.getStatus()).isEqualTo(IndexJobStatus.FAILED);
+        assertThat(saved.getErrorMessage()).isEqualTo("Queue unavailable");
+        assertThat(r.getStatus()).isEqualTo(RepoStatus.READY);
+        assertThat(r.getLastIndexedSha()).isEqualTo(INDEXED);
+        verify(jobRepository).save(saved);
+        verifyNoInteractions(repoRepository);
+    }
+
+    @Test
+    void switchToFullKeepsTheBaseAndTheWebhookOrigin() {
+        IndexJob j = IndexJob.incremental(1L, OWNER, INDEXED);
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(j));
+
+        service.switchToFull(10L);
+
+        assertThat(j.isIncremental()).isFalse();
+        assertThat(j.isWebhookTriggered()).isTrue();
+        assertThat(j.getBaseSha()).isEqualTo(INDEXED);
+    }
+
+    @Test
+    void setRemovedFilesIsStoredAndNeverNegative() {
+        IndexJob j = IndexJob.incremental(1L, OWNER, INDEXED);
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(j));
+
+        service.setRemovedFiles(10L, 3);
+        assertThat(j.getRemovedFiles()).isEqualTo(3);
+        service.setRemovedFiles(10L, -1);
+        assertThat(j.getRemovedFiles()).isZero();
+    }
+
+    @Test
+    void markJobFailedKeepRepoNeverTouchesTheRepository() {
+        IndexJob j = IndexJob.incremental(1L, OWNER, INDEXED);
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(j));
+
+        service.markJobFailedKeepRepo(10L, "GITHUB_RATE_LIMITED: slow down");
+
+        assertThat(j.getStatus()).isEqualTo(IndexJobStatus.FAILED);
+        assertThat(j.getErrorMessage()).isEqualTo("GITHUB_RATE_LIMITED: slow down");
+        verify(jobRepository).save(j);
+        verifyNoInteractions(repoRepository);
+    }
+
+    @Test
+    void part11HelpersIgnoreAMissingJob() {
+        when(jobRepository.findById(anyLong())).thenReturn(Optional.empty());
+
+        service.switchToFull(1L);
+        service.setRemovedFiles(1L, 2);
+        service.markJobFailedKeepRepo(1L, "x");
+
+        verify(jobRepository, never()).save(any());
+        verifyNoInteractions(repoRepository);
+    }
 }

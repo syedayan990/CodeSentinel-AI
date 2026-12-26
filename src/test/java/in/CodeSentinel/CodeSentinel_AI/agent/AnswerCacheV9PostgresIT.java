@@ -249,12 +249,12 @@ class AnswerCacheV9PostgresIT {
     // ------------------------------------------------------------------ migration
 
     @Test
-    void cleanV1ToV9MigrationSucceeds() {
+    void cleanV1ToV10MigrationSucceeds() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(9);
-        assertThat(migration.targetSchemaVersion).isEqualTo("9");
+        assertThat(migration.migrationsExecuted).isEqualTo(10);
+        assertThat(migration.targetSchemaVersion).isEqualTo("10");
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                String.class)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
 
         assertThat(jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'answer_cache'::regclass"

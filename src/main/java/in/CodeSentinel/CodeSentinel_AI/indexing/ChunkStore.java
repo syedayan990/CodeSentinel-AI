@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Repository
 public class ChunkStore {
@@ -82,6 +83,157 @@ public class ChunkStore {
             ps.setInt(6, s.lineNumber());
             ps.setString(7, s.signature());
         });
+    }
+
+    /**
+     * Part 11: Incremental update in ONE transaction.
+     * <p>
+     * Chunks and symbols of touchedPaths (changed, renamed or deleted files)
+     * are removed. New chunks and symbols are inserted.
+     * <p>
+     * Unchanged files retain their existing chunks, but their commit SHA
+     * is advanced to the new commit.
+     * <p>
+     * Readers see either the old index or the new index, never a partial mix.
+     */
+    @Transactional
+    public void replaceFiles(
+            Long repoId,
+            String commitSha,
+            String embeddingModel,
+            List<String> touchedPaths,
+            List<EmbeddedChunk> chunks,
+            List<SymbolEntry> symbols
+    ) {
+
+        // Null is treated as "nothing" so a caller cannot fail halfway through the transaction.
+        touchedPaths = touchedPaths == null ? List.of() : touchedPaths;
+        chunks = chunks == null ? List.of() : chunks;
+        symbols = symbols == null ? List.of() : symbols;
+
+        if (!touchedPaths.isEmpty()) {
+
+            String[] paths = touchedPaths.toArray(String[]::new);
+
+            jdbc.update(
+                    "DELETE FROM code_chunks WHERE repo_id = ? AND file_path = ANY(?)",
+                    ps -> {
+                        ps.setLong(1, repoId);
+                        ps.setArray(
+                                2,
+                                ps.getConnection().createArrayOf("text", paths)
+                        );
+                    }
+            );
+
+            jdbc.update(
+                    "DELETE FROM symbols WHERE repo_id = ? AND file_path = ANY(?)",
+                    ps -> {
+                        ps.setLong(1, repoId);
+                        ps.setArray(
+                                2,
+                                ps.getConnection().createArrayOf("text", paths)
+                        );
+                    }
+            );
+        }
+
+        // Insert replacement chunks.
+        jdbc.batchUpdate(INSERT_CHUNK, chunks, 200, (ps, ec) -> {
+
+            CodeChunk c = ec.chunk();
+
+            ps.setLong(1, repoId);
+            ps.setString(2, c.filePath());
+            ps.setString(3, c.language());
+            ps.setString(4, c.chunkType());
+            ps.setString(5, c.symbolName());
+            ps.setInt(6, c.startLine());
+            ps.setInt(7, c.endLine());
+            ps.setString(8, c.content());
+            ps.setString(9, ec.contentHash());
+            ps.setString(10, commitSha);
+            ps.setString(11, embeddingModel);
+            ps.setString(12, toVectorLiteral(ec.embedding()));
+        });
+
+        // Insert replacement symbols.
+        jdbc.batchUpdate(INSERT_SYMBOL, symbols, 500, (ps, s) -> {
+
+            ps.setLong(1, repoId);
+            ps.setString(2, s.name());
+            ps.setString(3, s.kind());
+            ps.setString(4, s.parentName());
+            ps.setString(5, s.filePath());
+            ps.setInt(6, s.lineNumber());
+            ps.setString(7, s.signature());
+        });
+
+        // Advance unchanged chunks to the new commit.
+        jdbc.update(
+                """
+                        UPDATE code_chunks
+                        SET commit_sha = ?
+                        WHERE repo_id = ? AND commit_sha <> ?
+                        """,
+                commitSha,
+                repoId,
+                commitSha
+        );
+    }
+
+    /**
+     * Total number of distinct indexed files in a repository.
+     */
+    public int countIndexedFiles(Long repoId) {
+
+        Integer count = jdbc.queryForObject(
+                "SELECT count(DISTINCT file_path) FROM code_chunks WHERE repo_id = ?",
+                Integer.class,
+                repoId
+        );
+
+        return count == null ? 0 : count;
+    }
+
+    /**
+     * Number of already-indexed files among the supplied paths.
+     * <p>
+     * Used by incremental indexing to calculate the final file count
+     * without counting modified files twice.
+     */
+    public int countIndexedFiles(Long repoId, List<String> filePaths) {
+
+        if (filePaths == null || filePaths.isEmpty()) {
+            return 0;
+        }
+
+        String[] paths = filePaths.stream()
+                .filter(Objects::nonNull)
+                .distinct()
+                .toArray(String[]::new);
+
+        if (paths.length == 0) {
+            return 0;
+        }
+
+        Integer count = jdbc.query(
+                """
+                        SELECT count(DISTINCT file_path)
+                        FROM code_chunks
+                        WHERE repo_id = ? AND file_path = ANY(?)
+                        """,
+                ps -> {
+                    ps.setLong(1, repoId);
+                    ps.setArray(
+                            2,
+                            ps.getConnection().createArrayOf("text", paths)
+                    );
+                },
+                rs -> rs.next() ? rs.getInt(1) : 0
+        );
+
+        return count == null ? 0 : count;
     }
 
     static String toVectorLiteral(float[] v) {
