@@ -72,7 +72,10 @@ class AnsweredByTest {
 
         List<String> expected = new ArrayList<>(PRE_PART10_CHAT_FIELDS);
         expected.add("answeredBy");
+        expected.add("truncated");      // answer-policy fix issue 7: the only other additive field
+        expected.add("suggestions");    // Phase H: follow-up suggestions (additive)
         assertThat(fields(node)).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(node.get("truncated").asBoolean()).isFalse();
         assertThat(node.get("answeredBy").asString()).isEqualTo("llm");
         assertThat(node.get("answer").asString()).isEqualTo("Refunds use apply [1].");
         assertThat(node.get("llmCalled").asBoolean()).isTrue();
@@ -92,6 +95,7 @@ class AnsweredByTest {
         ChatAnswer read = json.readValue(preJson, ChatAnswer.class);
         assertThat(read.answeredBy()).isEqualTo("not_found_gate");
         assertThat(read.latencyMs()).isEqualTo(7);
+        assertThat(read.truncated()).as("JSON from before issue 7 reads as not truncated").isFalse();
 
         ChatAnswer original = legacy(true);
         assertThat(json.readValue(json.writeValueAsString(original), ChatAnswer.class)).isEqualTo(original);
@@ -124,7 +128,10 @@ class AnsweredByTest {
         JsonNode node = json.readTree(json.writeValueAsString(RagStreamEvent.Done.of(legacy(false))));
         List<String> expected = new ArrayList<>(PRE_PART10_DONE_FIELDS);
         expected.add("answeredBy");
+        expected.add("truncated");      // answer-policy fix issue 7: the only other additive field
+        expected.add("suggestions");    // Phase H: follow-up suggestions (additive)
         assertThat(fields(node)).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(node.get("truncated").asBoolean()).isFalse();
         assertThat(node.get("answeredBy").asString()).isEqualTo("not_found_gate");
         assertThat(node.get("found").asBoolean()).isTrue();
         assertThat(node.get("answer").asString()).isEqualTo("Refunds use apply [1].");

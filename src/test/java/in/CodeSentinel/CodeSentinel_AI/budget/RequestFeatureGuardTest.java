@@ -91,6 +91,28 @@ class RequestFeatureGuardTest {
                 .doesNotThrowAnyException();
     }
 
+    @Test
+    void reasoningEffortIsAllowedAndTheRagAnswerCapIsAcceptedWhenReserved() {
+        // answer-policy fix issue 7: reasoning_effort is not billable content (reasoning tokens are completion
+        // tokens and are capped by max_completion_tokens, which the reservation counts)
+        for (String effort : List.of("minimal", "low", "medium", "high")) {
+            assertThat(refusal(List.of(new SystemMessage("s"), new UserMessage("q")),
+                    OpenAiChatOptions.builder().model("gpt-5.4-mini").maxCompletionTokens(1000)
+                            .reasoningEffort(effort).build(), List.of())).as(effort).isEmpty();
+        }
+        assertThatCode(() -> RequestFeatureGuard.requireAccountable("chat",
+                List.of(new SystemMessage("s"), new UserMessage("q")),
+                OpenAiChatOptions.builder().model("gpt-5.4-mini").maxCompletionTokens(2500).reasoningEffort("low").build(),
+                2500, List.of())).doesNotThrowAnyException();
+        // everything refused before is still refused alongside it
+        assertThat(refusal(conversation(toolCallReply()), agentOptions().n(2).reasoningEffort("low").build(), TOOLS))
+                .containsExactly("n=2");
+        assertThat(refusal(List.of(new SystemMessage("s"), new UserMessage("q")),
+                OpenAiChatOptions.builder().maxCompletionTokens(2500).reasoningEffort("low").build(), List.of()))
+                .as("a cap above the reservation (1000 here) is still refused")
+                .containsExactly("output limit 2500 > reserved 1000");
+    }
+
     // ------------------------------------------------------------------ options
 
     @Test

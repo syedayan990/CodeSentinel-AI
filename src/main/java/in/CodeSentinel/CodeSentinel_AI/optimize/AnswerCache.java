@@ -1,6 +1,7 @@
 package in.CodeSentinel.CodeSentinel_AI.optimize;
 
 import in.CodeSentinel.CodeSentinel_AI.guard.OutputGuard;
+import in.CodeSentinel.CodeSentinel_AI.rag.PromptBuilder;
 import in.CodeSentinel.CodeSentinel_AI.rag.VectorLiteral;
 import in.CodeSentinel.CodeSentinel_AI.rag.api.ChatAnswer;
 import in.CodeSentinel.CodeSentinel_AI.rag.api.Citation;
@@ -50,8 +51,13 @@ public class  AnswerCache {
     private static final Logger log = LoggerFactory.getLogger(AnswerCache.class);
 
     /** Bump when the cached payload or the answer pipeline changes so that old entries must not be served. */
-    static final String VERSION = "v1";
-    static final String KEY_PREFIX = "codesentinel:cache:answer:" + VERSION + ":";
+    static final String VERSION = "v2";   // Phase H: the payload gained suggestions
+    /**
+     * Answer-policy fix issues 1 and 10: the prompt version is part of every key (exact) and guard hash (semantic),
+     * so answers produced under another system prompt are unreachable and never served. The index fingerprint is
+     * the repository's indexed commit SHA, already part of both.
+     */
+    static final String KEY_PREFIX = "codesentinel:cache:answer:" + VERSION + ":" + PromptBuilder.PROMPT_VERSION + ":";
     private static final Pattern SHA1 = Pattern.compile("^[0-9a-f]{40}$");
     private static final long WARN_INTERVAL_MS = 60_000;
 
@@ -85,13 +91,19 @@ public class  AnswerCache {
 
     /** What is stored: the final, sanitized answer and its citations; never the question. */
     public record CachedAnswer(String answer, boolean found, boolean grounded, List<Citation> citations,
-                               String model) {
+                               String model, List<String> suggestions) {
         public CachedAnswer {
             citations = citations == null ? List.of() : List.copyOf(citations);
+            suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);   // null: written before v2
+        }
+
+        /** Without suggestions (payloads and callers that predate Phase H). */
+        public CachedAnswer(String answer, boolean found, boolean grounded, List<Citation> citations, String model) {
+            this(answer, found, grounded, citations, model, List.of());
         }
 
         static CachedAnswer of(ChatAnswer a) {
-            return new CachedAnswer(a.answer(), a.found(), a.grounded(), a.citations(), a.model());
+            return new CachedAnswer(a.answer(), a.found(), a.grounded(), a.citations(), a.model(), a.suggestions());
         }
     }
 
@@ -148,7 +160,7 @@ public class  AnswerCache {
         try {
             String literal = VectorLiteral.of(vector);
             List<Map<String, Object>> rows = jdbc.queryForList(SEMANTIC_LOOKUP, literal, repo.getId(), userId,
-                    repo.getLastIndexedSha(), QuestionKey.guardHash(question), literal);
+                    repo.getLastIndexedSha(), semanticGuard(question), literal);
             if (rows.isEmpty()) {
                 return Optional.empty();
             }
@@ -191,7 +203,7 @@ public class  AnswerCache {
         try {
             jdbc.update(SEMANTIC_PRUNE, repo.getId(), repo.getLastIndexedSha());
             jdbc.update(SEMANTIC_STORE, repo.getId(), repo.getLastIndexedSha(), QuestionKey.exactHash(question),
-                    QuestionKey.guardHash(question), VectorLiteral.of(vector), json.writeValueAsString(cached),
+                    semanticGuard(question), VectorLiteral.of(vector), json.writeValueAsString(cached),
                     blankToNull(cached.model()), (double) props.cache().ttl().toSeconds());
             jdbc.update(SEMANTIC_CAP, repo.getId(), props.cache().maxEntriesPerRepo());
         } catch (RuntimeException e) {
@@ -226,13 +238,22 @@ public class  AnswerCache {
         }
         String prefix = "https://github.com/" + repo.getFullName() + "/blob/" + repo.getLastIndexedSha() + "/";
         Set<Integer> ids = new HashSet<>();
+        boolean realFile = false;
         for (Citation c : a.citations()) {
-            if (c == null || c.id() < 1 || !ids.add(c.id()) || c.url() == null || !c.url().startsWith(prefix)
-                    || c.filePath() == null || c.filePath().isBlank()) {
+            if (c == null || c.id() < 1 || !ids.add(c.id())) {
                 return false;
             }
+            // Answer-policy fix issue 4: the generated repository map has no URL; it is allowed, but an answer is
+            // only cached when it also cites at least one real file of this repository at this commit.
+            if (Citation.isRepositoryMap(c)) {
+                continue;
+            }
+            if (c.url() == null || !c.url().startsWith(prefix) || c.filePath() == null || c.filePath().isBlank()) {
+                return false;
+            }
+            realFile = true;
         }
-        return true;
+        return realFile;
     }
 
     private static boolean keyable(Repo repo, String question) {
@@ -243,6 +264,11 @@ public class  AnswerCache {
     /** V9 stores lower-case 40-hex SHA-1 commit ids only; anything else is never cached. */
     static boolean validSha(String sha) {
         return sha != null && SHA1.matcher(sha).matches();
+    }
+
+    /** The semantic cache's guard hash, bound to the prompt version (rows of another prompt never match). */
+    static String semanticGuard(String question) {
+        return QuestionKey.sha256(PromptBuilder.PROMPT_VERSION + "|" + QuestionKey.guardHash(question));
     }
 
     static String exactKey(long repoId, String commitSha, String question) {

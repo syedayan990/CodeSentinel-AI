@@ -72,6 +72,41 @@ public interface RagTrace {
     /** Marks the end of the request; total time is measured from trace creation. */
     void finish();
 
+    // ---- Milestone 1 (development tracing of real requests). Defaults are no-ops, so NOOP and the
+    // ---- evaluation harness are unchanged; only a recording trace stores anything.
+
+    /** Correlation id of this traced request; null when nothing is recorded (NOOP). */
+    default String traceId() {
+        return null;
+    }
+
+    /** Repository being queried and the commit its index was built from. */
+    default void repository(Long repoId, String indexedCommit) {
+    }
+
+    /**
+     * Candidates of one retrieval channel BEFORE fusion, in that channel's own order (1-based rank).
+     * {@link CandidateRef#score()} keeps the channel's meaning (see {@link TraceTypes.Channel}).
+     */
+    default void channelCandidates(TraceTypes.Channel channel, List<CandidateRef> candidates) {
+    }
+
+    /** Candidate counts per channel and the best (lowest) vector distance, or null when unknown. */
+    default void retrievalCounts(int vectorHits, int keywordHits, int identifierHits, Double bestDistance) {
+    }
+
+    /** Retrieval limits in force for this request. */
+    default void retrievalLimits(int vectorTopK, int keywordTopK, int finalTopK, double maxDistance) {
+    }
+
+    /**
+     * The request is completely over (sync answer returned or thrown, stream closed). Implies {@link #finish()}.
+     * A recording trace emits its single diagnostic event here, at most once however often this is called.
+     */
+    default void complete() {
+        finish();
+    }
+
     enum NoopRagTrace implements RagTrace {
         INSTANCE;
 

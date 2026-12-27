@@ -1,0 +1,264 @@
+{
+  "uid": "codesentinel-ai",
+  "title": "CodeSentinel AI",
+  "description": "Requests, latency, answer cache, LLM cost and MCP tools (Part 12). Metric names verified against the Micrometer Prometheus registry.",
+  "tags": ["codesentinel"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "templating": { "list": [] },
+  "annotations": { "list": [] },
+  "panels": [
+    { "id": 1, "type": "row", "title": "Requests", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }, "panels": [] },
+    {
+      "id": 2, "type": "timeseries", "title": "Request rate by URI and status",
+      "description": "HTTP requests per second (actuator excluded).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 1 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "options": { "legend": { "displayMode": "table", "placement": "right", "calcs": ["mean", "max"] } },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{uri}} {{status}}",
+          "expr": "sum by (uri, status) (rate(http_server_requests_seconds_count{application=\"codesentinel\",uri!~\"/actuator.*\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Server errors (5xx) by URI",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 1 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{uri}}",
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{application=\"codesentinel\",uri!~\"/actuator.*\",status=~\"5..\"}[$__rate_interval]))" }
+      ]
+    },
+
+    { "id": 4, "type": "row", "title": "Latency", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 }, "panels": [] },
+    {
+      "id": 5, "type": "timeseries", "title": "Latency p50 / p95 / p99 (all URIs)",
+      "description": "From the http.server.requests histogram (percentiles-histogram enabled).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "p50",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"codesentinel\",uri!~\"/actuator.*\"}[$__rate_interval])))" },
+        { "refId": "B", "legendFormat": "p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"codesentinel\",uri!~\"/actuator.*\"}[$__rate_interval])))" },
+        { "refId": "C", "legendFormat": "p99",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"codesentinel\",uri!~\"/actuator.*\"}[$__rate_interval])))" }
+      ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "p95 latency by URI",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{uri}}",
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{application=\"codesentinel\",uri!~\"/actuator.*\"}[$__rate_interval])))" }
+      ]
+    },
+
+    { "id": 7, "type": "row", "title": "Answer cache", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 }, "panels": [] },
+    {
+      "id": 8, "type": "stat", "title": "Cache hit rate",
+      "description": "Share of answered chats served by the exact (cache) or semantic (semantic_cache) answer cache.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 19 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "min": 0, "max": 1 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area" },
+      "targets": [
+        { "refId": "A",
+          "expr": "sum(rate(codesentinel_chat_answers_total{application=\"codesentinel\",answered_by=~\"cache|semantic_cache\"}[$__rate_interval])) / sum(rate(codesentinel_chat_answers_total{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 9, "type": "stat", "title": "Answered without an LLM call",
+      "description": "Share answered by cache, semantic_cache, symbol_index or the not-found gate (no chat model call).",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 19 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "decimals": 1, "min": 0, "max": 1 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area" },
+      "targets": [
+        { "refId": "A",
+          "expr": "sum(rate(codesentinel_chat_answers_total{application=\"codesentinel\",answered_by!=\"llm\"}[$__rate_interval])) / sum(rate(codesentinel_chat_answers_total{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Answers by route (answered_by)",
+      "description": "llm, cache, semantic_cache, symbol_index (LLM avoided), not_found_gate; channel sync or stream.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "fieldConfig": { "defaults": { "unit": "reqps", "custom": { "stacking": { "mode": "normal" }, "fillOpacity": 30 } }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{answered_by}}",
+          "expr": "sum by (answered_by) (rate(codesentinel_chat_answers_total{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+
+    { "id": 11, "type": "row", "title": "LLM cost and tokens", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 }, "panels": [] },
+    {
+      "id": 12, "type": "bargauge", "title": "Cost per user, increase over 24h (may undercount after restart)",
+      "description": "increase() of the estimated USD counter over the last 24 hours, by numeric internal user id (later users are grouped as 'other'). LIMITATION: the first priced call of each user/model series after an application restart is not counted, because Prometheus cannot see the jump from 'series absent' to its first value; with low traffic this can show much less than was spent. Compare with the cumulative panel. RAG chat cost requires app.budget.enabled=true. Indexing embeddings are not included.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 }, "overrides": [] },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        { "refId": "A", "legendFormat": "user {{user}}", "instant": true,
+          "expr": "sum by (user) (increase(codesentinel_llm_cost_usd_total{application=\"codesentinel\"}[24h]))" }
+      ]
+    },
+    {
+      "id": 13, "type": "bargauge", "title": "Cost by model, increase over 24h (may undercount after restart)",
+      "description": "increase() of the estimated USD counter over the last 24 hours, by model. Same limitation as the per-user 24h panel: the first priced call of each series after an application restart is not counted. Compare with the cumulative panel.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 6, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 }, "overrides": [] },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{model}}", "instant": true,
+          "expr": "sum by (model) (increase(codesentinel_llm_cost_usd_total{application=\"codesentinel\"}[24h]))" }
+      ]
+    },
+    {
+      "id": 26, "type": "bargauge", "title": "Cost per user, cumulative since application start",
+      "description": "Current value of the estimated USD counter by user: everything recorded since the application last started (it restarts from 0 on every restart). This is NOT a 24-hour value. It includes the first call after a restart that the increase() panels miss.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 12, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 }, "overrides": [] },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        { "refId": "A", "legendFormat": "user {{user}}", "instant": true,
+          "expr": "sum by (user) (codesentinel_llm_cost_usd_total{application=\"codesentinel\"})" }
+      ]
+    },
+    {
+      "id": 27, "type": "bargauge", "title": "Cost by model, cumulative since application start",
+      "description": "Current value of the estimated USD counter by model since the application last started (restarts from 0). NOT a 24-hour value.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 18, "y": 28 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 }, "overrides": [] },
+      "options": { "orientation": "horizontal", "displayMode": "gradient", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false } },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{model}}", "instant": true,
+          "expr": "sum by (model) (codesentinel_llm_cost_usd_total{application=\"codesentinel\"})" }
+      ]
+    },
+    {
+      "id": 14, "type": "timeseries", "title": "Cost rate by model (USD per hour)",
+      "description": "rate() of the estimated USD counter, scaled to an hour. Like increase(), it cannot see the first increment of a new series after a restart.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 4 }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{model}}",
+          "expr": "sum by (model) (rate(codesentinel_llm_cost_usd_total{application=\"codesentinel\"}[$__rate_interval])) * 3600" }
+      ]
+    },
+    {
+      "id": 15, "type": "timeseries", "title": "Tokens per second by model and type",
+      "description": "type: input, output, or total (provider reported only a total: no cost computed). rate() cannot see the first increment of a new series after a restart.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{model}} {{type}}",
+          "expr": "sum by (model, type) (rate(codesentinel_llm_tokens_total{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 16, "type": "timeseries", "title": "Tokens per second by operation",
+      "description": "chat, review, action_draft, embedding. rate() cannot see the first increment of a new series after a restart.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 36 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{operation}}",
+          "expr": "sum by (operation) (rate(codesentinel_llm_tokens_total{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+
+    { "id": 17, "type": "row", "title": "MCP tools", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 44 }, "panels": [] },
+    {
+      "id": 18, "type": "timeseries", "title": "MCP tool calls per second by tool and outcome",
+      "description": "Empty until the MCP server (Part 12 Phase C) is in use.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 10, "x": 0, "y": 45 },
+      "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{tool}} {{outcome}}",
+          "expr": "sum by (tool, outcome) (rate(codesentinel_mcp_tool_seconds_count{application=\"codesentinel\"}[$__rate_interval]))" }
+      ]
+    },
+    {
+      "id": 19, "type": "timeseries", "title": "MCP p95 latency by tool",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 9, "x": 10, "y": 45 },
+      "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "{{tool}}",
+          "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(codesentinel_mcp_tool_seconds_bucket{application=\"codesentinel\"}[$__rate_interval])))" }
+      ]
+    },
+    {
+      "id": 20, "type": "stat", "title": "MCP calls denied (time range)",
+      "description": "Calls refused for ownership, rate limit or invalid input.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 5, "x": 19, "y": 45 },
+      "fieldConfig": { "defaults": { "unit": "short", "decimals": 0 }, "overrides": [] },
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none" },
+      "targets": [
+        { "refId": "A", "instant": true,
+          "expr": "sum(increase(codesentinel_mcp_tool_seconds_count{application=\"codesentinel\",outcome=\"denied\"}[$__range]))" }
+      ]
+    },
+
+    { "id": 21, "type": "row", "title": "JVM and runtime", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 53 }, "panels": [] },
+    {
+      "id": 22, "type": "timeseries", "title": "Heap used / max",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 54 },
+      "fieldConfig": { "defaults": { "unit": "bytes" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "used",
+          "expr": "sum(jvm_memory_used_bytes{application=\"codesentinel\",area=\"heap\"})" },
+        { "refId": "B", "legendFormat": "max",
+          "expr": "sum(jvm_memory_max_bytes{application=\"codesentinel\",area=\"heap\"})" }
+      ]
+    },
+    {
+      "id": 23, "type": "timeseries", "title": "Live threads",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 5, "x": 8, "y": 54 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "live", "expr": "jvm_threads_live_threads{application=\"codesentinel\"}" }
+      ]
+    },
+    {
+      "id": 24, "type": "timeseries", "title": "Hikari connections (active / pending)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 6, "x": 13, "y": 54 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "active {{pool}}", "expr": "hikaricp_connections_active{application=\"codesentinel\"}" },
+        { "refId": "B", "legendFormat": "pending {{pool}}", "expr": "hikaricp_connections_pending{application=\"codesentinel\"}" }
+      ]
+    },
+    {
+      "id": 25, "type": "timeseries", "title": "Active chat streams",
+      "description": "Existing Part 5 meter codesentinel.chat.stream.active.",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "h": 8, "w": 5, "x": 19, "y": 54 },
+      "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+      "targets": [
+        { "refId": "A", "legendFormat": "active", "expr": "codesentinel_chat_stream_active{application=\"codesentinel\"}" }
+      ]
+    }
+  ]
+}

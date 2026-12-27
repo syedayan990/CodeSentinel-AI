@@ -158,5 +158,22 @@ class IndexJobTest {
         assertThat(r.chunksCreated()).isEqualTo(1020);
         assertThat(r.commitSha()).isEqualTo("abc123");
         assertThat(r.repoId()).isEqualTo(1L);
+        assertThat(r.skippedFiles()).isZero();
+        assertThat(r.limitReached()).isFalse();
+    }
+
+    @Test
+    void skippedFilesAreReportedAndSetLimitReached() {
+        IndexJob job = new IndexJob(1L, 7L);
+        job.setSkippedFiles(42);
+        assertThat(job.getSkippedFiles()).isEqualTo(42);
+        assertThat(job.isLimitReached()).isTrue();
+        IndexJobResponse r = IndexJobResponse.from(job);
+        assertThat(r.skippedFiles()).isEqualTo(42);
+        assertThat(r.limitReached()).isTrue();
+
+        job.setSkippedFiles(-1);   // a later run under the cap clears it; never negative
+        assertThat(job.getSkippedFiles()).isZero();
+        assertThat(job.isLimitReached()).isFalse();
     }
 }

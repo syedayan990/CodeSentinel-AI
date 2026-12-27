@@ -15,6 +15,19 @@ public record Citation(
         String url
 ) {
 
+    /** Path of the synthetic repository-map excerpt (answer-policy fix issue 4); see {@code rag.RepoMapBuilder}. */
+    public static final String REPOSITORY_MAP = "repository-map";
+
+    /** Citation of the repository map: no file, no lines, no URL (it is generated, not a file in the repository). */
+    public static Citation repositoryMap(int id) {
+        return new Citation(id, REPOSITORY_MAP, 0, 0, null, null);
+    }
+
+    /** True for a {@link #repositoryMap} citation (static so it never becomes a JSON property). */
+    public static boolean isRepositoryMap(Citation c) {
+        return c != null && REPOSITORY_MAP.equals(c.filePath()) && c.url() == null;
+    }
+
     public static Citation of(
             int id,
             String repoFullName,

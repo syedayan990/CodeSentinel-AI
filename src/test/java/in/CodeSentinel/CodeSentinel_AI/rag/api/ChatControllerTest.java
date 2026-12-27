@@ -25,6 +25,7 @@ import java.util.List;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -149,7 +150,7 @@ class ChatControllerTest {
 
     @Test
     void validRequestIs200AndUsesAuthenticatedSubjectAsUserId() throws Exception {
-        when(ragService.ask(42L, 1L, "How are refunds handled?")).thenReturn(answer());
+        when(ragService.ask(42L, 1L, "How are refunds handled?", List.of())).thenReturn(answer());
 
         postChat("{\"repoId\":1,\"question\":\"How are refunds handled?\"}")
                 .andExpect(status().isOk())
@@ -158,12 +159,12 @@ class ChatControllerTest {
                 .andExpect(jsonPath("$.citations[0].id").value(1))
                 .andExpect(jsonPath("$.citations[0].url").value(containsString("/blob/0123456789abcdef")));
 
-        verify(ragService).ask(42L, 1L, "How are refunds handled?");
+        verify(ragService).ask(42L, 1L, "How are refunds handled?", List.of());
     }
 
     @Test
     void boundaryLengthsAreAccepted() throws Exception {
-        when(ragService.ask(anyLong(), anyLong(), anyString())).thenReturn(answer());
+        when(ragService.ask(anyLong(), anyLong(), anyString(), anyList())).thenReturn(answer());
 
         postChat("{\"repoId\":1,\"question\":\"abc\"}").andExpect(status().isOk());
         postChat("{\"repoId\":1,\"question\":\"" + "x".repeat(2000) + "\"}").andExpect(status().isOk());
@@ -173,7 +174,7 @@ class ChatControllerTest {
 
     @Test
     void repoNotFoundMapsTo404() throws Exception {
-        when(ragService.ask(any(), any(), any())).thenThrow(
+        when(ragService.ask(any(), any(), any(), any())).thenThrow(
                 new ApiException(HttpStatus.NOT_FOUND, "REPO_NOT_FOUND", "Repository not found."));
 
         postChat("{\"repoId\":99,\"question\":\"How are refunds handled?\"}")
@@ -183,7 +184,7 @@ class ChatControllerTest {
 
     @Test
     void repoNotIndexedMapsTo409() throws Exception {
-        when(ragService.ask(any(), any(), any())).thenThrow(
+        when(ragService.ask(any(), any(), any(), any())).thenThrow(
                 new ApiException(HttpStatus.CONFLICT, "REPO_NOT_INDEXED", "not indexed"));
 
         postChat("{\"repoId\":1,\"question\":\"How are refunds handled?\"}")
@@ -193,7 +194,7 @@ class ChatControllerTest {
 
     @Test
     void llmUnavailableMapsTo502WithGenericBody() throws Exception {
-        when(ragService.ask(any(), any(), any())).thenThrow(new ApiException(
+        when(ragService.ask(any(), any(), any(), any())).thenThrow(new ApiException(
                 HttpStatus.BAD_GATEWAY, "LLM_UNAVAILABLE",
                 "The AI model is temporarily unavailable. Please try again."));
 
@@ -206,7 +207,7 @@ class ChatControllerTest {
 
     @Test
     void unexpectedErrorIsGeneric500WithoutInternalMessage() throws Exception {
-        when(ragService.ask(any(), any(), any())).thenThrow(
+        when(ragService.ask(any(), any(), any(), any())).thenThrow(
                 new IllegalArgumentException("Question embedding must contain exactly 1536 dimensions."));
 
         postChat("{\"repoId\":1,\"question\":\"How are refunds handled?\"}")

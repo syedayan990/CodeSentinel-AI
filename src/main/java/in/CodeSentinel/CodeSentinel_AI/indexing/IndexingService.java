@@ -345,6 +345,13 @@ public class IndexingService {
         jobRepository.findById(jobId).ifPresent(j -> j.setRemovedFiles(removedFiles));
     }
 
+    /** V11: eligible files skipped by the max-files cap (also sets {@code limit_reached}). */
+    @Transactional
+    public void setSkippedFiles(Long jobId, int skippedFiles) {
+
+        jobRepository.findById(jobId).ifPresent(j -> j.setSkippedFiles(skippedFiles));
+    }
+
     /**
      * Part 11: fails only the job. A webhook job started from a READY repository whose previous index is intact,
      * so the repository must not become FAILED (chat would stop working for a transient GitHub error).

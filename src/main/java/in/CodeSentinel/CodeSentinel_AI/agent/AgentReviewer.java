@@ -5,6 +5,7 @@ import in.CodeSentinel.CodeSentinel_AI.budget.DailyBudgetExceededException;
 import in.CodeSentinel.CodeSentinel_AI.budget.DailyTokenLedger;
 import in.CodeSentinel.CodeSentinel_AI.budget.RequestFeatureGuard;
 import in.CodeSentinel.CodeSentinel_AI.budget.TokenEstimates;
+import in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Objects;
 import java.util.UUID;
@@ -178,6 +179,8 @@ public class AgentReviewer {
     private final AgentProperties props;
     /** Part 10: the owner's shared daily budget; every model call reserves here before it is made. */
     private final DailyTokenLedger ledger;
+    /** Part 12: provider-reported tokens and cost of each review call (never fails a call). */
+    private final CodeSentinelMetrics metrics;
 
     /** Without daily accounting (unit tests that do not exercise it). */
     public AgentReviewer(ChatModel chatModel, GitHubPrClient github, AgentRunRepository runs, IndexedCodeSearch search,
@@ -185,10 +188,18 @@ public class AgentReviewer {
         this(chatModel, github, runs, search, keywords, json, props, DailyTokenLedger.DISABLED);
     }
 
-    @Autowired
+    /** Without Part 12 metrics. */
     public AgentReviewer(ChatModel chatModel, GitHubPrClient github, AgentRunRepository runs, IndexedCodeSearch search,
                          KeywordQueryBuilder keywords, JsonMapper json, AgentProperties props,
                          DailyTokenLedger ledger) {
+        this(chatModel, github, runs, search, keywords, json, props, ledger, CodeSentinelMetrics.NOOP);
+    }
+
+    @Autowired
+    public AgentReviewer(ChatModel chatModel, GitHubPrClient github, AgentRunRepository runs, IndexedCodeSearch search,
+                         KeywordQueryBuilder keywords, JsonMapper json, AgentProperties props,
+                         DailyTokenLedger ledger, CodeSentinelMetrics metrics) {
+        this.metrics = metrics == null ? CodeSentinelMetrics.NOOP : metrics;
         this.chatModel = chatModel;
         this.github = github;
         this.runs = runs;
@@ -408,6 +419,9 @@ public class AgentReviewer {
             }
             Usage usage = response == null || response.getMetadata() == null ? null : response.getMetadata().getUsage();
             tokens.settle(reservation.get(), usage);
+            // Part 12: provider-reported tokens and cost (records nothing if usage is not reported)
+            metrics.llmUsage(meter.userId(), response == null || response.getMetadata() == null ? null
+                    : response.getMetadata().getModel(), usage, CodeSentinelMetrics.OP_REVIEW);
             // reported usage when reliable; otherwise the full daily reservation (never treated as zero)
             dailyCharged = TokenEstimates.chargedTokens(usage, dailyAmount);
             return Optional.ofNullable(response);

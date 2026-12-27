@@ -38,6 +38,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -100,6 +102,7 @@ class RagStreamServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(requestSpec.call()).thenReturn(callSpec);
 
@@ -271,7 +274,12 @@ class RagStreamServiceTest {
             assertThat(done.found()).as(raw).isEqualTo(sync.found());
             assertThat(done.grounded()).as(raw).isEqualTo(sync.grounded());
             assertThat(done.citations()).as(raw).isEqualTo(sync.citations());
-            assertThat(sink.tokens()).as(raw).isEqualTo(sync.found() ? sync.answer() : "");
+            if (sync.found()) {
+                assertThat(sink.tokens()).as(raw).isEqualTo(sync.answer());
+            } else {
+                // Phase I: a not-found reply may have shown text before it was known (retracted by done.answer)
+                assertThat(done.answer()).as(raw).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
+            }
         }
     }
 
@@ -295,17 +303,20 @@ class RagStreamServiceTest {
 
     // ---- gate behaviour through the stream ----------------------------------------------
 
+    // Phase I: text is released before the first citation (only text that could still be NOT_FOUND_IN_REPO and an
+    // unfinished marker are held); the earlier "nothing before the first valid citation" tests changed accordingly.
+
     @Test
-    void nothingIsReleasedBeforeTheFirstValidCitationCompletes() {
+    void textIsReleasedBeforeTheFirstCitationButNeverAnUnfinishedMarker() {
         Sinks.Many<ChatResponse> p = Sinks.many().unicast().onBackpressureBuffer();
         provider(p.asFlux());
         start();
 
         p.tryEmitNext(text("The refund logic is unverified so far "));
-        assertThat(sink.tokenEvents()).isZero();
+        assertThat(sink.tokens()).isEqualTo("The refund logic is unverified so far");
         p.tryEmitNext(text("["));
         p.tryEmitNext(text("1"));
-        assertThat(sink.tokenEvents()).isZero();
+        assertThat(sink.tokens()).doesNotContain("[");                 // "[1" is held until it is complete
         p.tryEmitNext(text("] and more"));
         assertThat(sink.tokens()).isEqualTo("The refund logic is unverified so far [1] and more");
         p.tryEmitComplete();
@@ -314,14 +325,14 @@ class RagStreamServiceTest {
     }
 
     @Test
-    void invalidCitationsNeverOpenTheGateAndAreRemovedFromTheFinalAnswer() {
+    void invalidCitationsAreNeverShownAndAreRemovedFromTheFinalAnswer() {
         Sinks.Many<ChatResponse> p = Sinks.many().unicast().onBackpressureBuffer();
         provider(p.asFlux());
         start();
 
         p.tryEmitNext(text("Made up [7]. Also "));
         p.tryEmitNext(text("[3, 4]. More text\n"));
-        assertThat(sink.tokenEvents()).isZero();
+        assertThat(sink.tokens()).doesNotContain("[7]").doesNotContain("[3");
         p.tryEmitComplete();
 
         assertThat(sink.done().answer()).isEqualTo("Made up . Also . More text");
@@ -330,13 +341,13 @@ class RagStreamServiceTest {
     }
 
     @Test
-    void citationInsideCodeDoesNotOpenTheGate() {
+    void codeIsStreamedAsCodeAndACitationInsideItIsKept() {
         Sinks.Many<ChatResponse> p = Sinks.many().unicast().onBackpressureBuffer();
         provider(p.asFlux());
         start();
 
         p.tryEmitNext(text("Use `x[1]` and\n```java\nint a = b; // [1]\n"));
-        assertThat(sink.tokenEvents()).isZero();
+        assertThat(sink.tokens()).startsWith("Use `x[1]` and");
         p.tryEmitNext(text("```\nDone [2]."));
         assertThat(sink.tokens()).startsWith("Use `x[1]` and\n```java");
         p.tryEmitComplete();
@@ -408,6 +419,23 @@ class RagStreamServiceTest {
         RagStreamEvent.Failure f = sink.failure();
         assertThat(f.code()).isEqualTo("LLM_UNAVAILABLE");
         assertThat(f.message()).doesNotContain(FAKE_SECRET).doesNotContain("sk-").doesNotContain("Exception");
+        assertSingleTerminalLastAndCompletedOnce();
+        assertThat(logs.list).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(m -> m.contains(FAKE_SECRET) || m.contains(QUESTION));
+    }
+
+    @Test
+    void aRejectedApiKeyIsAClearConfigurationErrorNotARetryHint() {
+        com.openai.errors.UnauthorizedException unauthorized =
+                org.mockito.Mockito.mock(com.openai.errors.UnauthorizedException.class);
+        provider(Flux.error(new RuntimeException("wrapped " + FAKE_SECRET, unauthorized)));
+
+        start();
+
+        assertThat(sink.tokenEvents()).isZero();
+        RagStreamEvent.Failure f = sink.failure();
+        assertThat(f.code()).isEqualTo("AI_NOT_CONFIGURED");
+        assertThat(f.message()).contains("OPENAI_API_KEY").doesNotContain(FAKE_SECRET).doesNotContain("Exception");
         assertSingleTerminalLastAndCompletedOnce();
         assertThat(logs.list).extracting(ILoggingEvent::getFormattedMessage)
                 .noneMatch(m -> m.contains(FAKE_SECRET) || m.contains(QUESTION));
@@ -520,7 +548,9 @@ class RagStreamServiceTest {
         assertThat(sink.terminals()).isZero();
         assertThat(streams.activeStreams()).isZero();
         time.advanceTimeBy(Duration.ofSeconds(200));
-        assertThat(sink.events).hasSize(1);             // only meta
+        // only meta and the Phase I thinking step (no thinking heartbeat after the cancel)
+        assertThat(sink.events).hasSize(2);
+        assertThat(sink.events.get(1)).isInstanceOf(RagStreamEvent.Status.class);
     }
 
     @Test

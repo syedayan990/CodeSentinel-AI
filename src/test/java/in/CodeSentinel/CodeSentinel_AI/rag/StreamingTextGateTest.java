@@ -144,27 +144,32 @@ class StreamingTextGateTest {
             emitted.append(delta);
             String e = emitted.toString();
 
-            if (!exp.found()) {
-                assertEquals("", e, () -> describe("emitted text although result is not found", raw, partition, e));
-            } else {
+            if (exp.found()) {
                 assertTrue(exp.answer().startsWith(e),
                         () -> describe("emitted text is not a prefix of the final answer", raw, partition, e));
             }
+            // Phase I: a not-found answer may show text once it can no longer be the token; it is retracted at done
             assertTrue(noSplitSurrogate(e), () -> describe("split surrogate pair", raw, partition, e));
 
             if (!e.isEmpty()) {
                 String soFar = leadTrim(seen.toString());
-                assertFalse(EXTRACTOR.extract(soFar, maxId).isEmpty(),
-                        () -> describe("emitted before a valid citation was received", raw, partition, e));
                 assertFalse(StreamingTextGate.letters(TOKEN).startsWith(StreamingTextGate.letters(soFar)),
                         () -> describe("emitted while text could still be the not-found token", raw, partition, e));
             }
         }
 
+        String beforeFinish = emitted.toString();
         emitted.append(gate.finish(exp.found(), exp.answer()));
 
-        assertEquals(exp.found() ? exp.answer() : "", emitted.toString(),
-                () -> describe("final emitted text differs from the 5A answer", raw, partition, emitted.toString()));
+        if (exp.found()) {
+            assertEquals(exp.answer(), emitted.toString(),
+                    () -> describe("final emitted text differs from the 5A answer", raw, partition, emitted.toString()));
+            assertFalse(gate.retracted());
+        } else {
+            assertEquals(beforeFinish, emitted.toString(), "nothing more is emitted for a not-found answer");
+            assertEquals(!beforeFinish.isEmpty(), gate.retracted(),
+                    () -> describe("retraction flag wrong", raw, partition, beforeFinish));
+        }
         assertTrue(gate.consistent(), () -> describe("gate reported an inconsistency", raw, partition, emitted.toString()));
         assertEquals(raw, gate.rawText(), "raw text must be kept unmodified");
     }
@@ -397,58 +402,85 @@ class StreamingTextGateTest {
 
     // ---- commit-on-certainty ------------------------------------------------------------
 
+    // Phase I: the gate no longer waits for the first valid citation (that delayed every answer by its first
+    // sentence); it waits only while the text could still be the not-found token.
+
     @Test
-    void nothingIsEmittedBeforeTheFirstValidCitationIsComplete() {
+    void textIsEmittedBeforeTheFirstCitationOnceItCannotBeTheToken() {
         String raw = "The refund flow starts in `Refund.apply` and continues [1]. More text [2].";
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
-        String closing = "continues [1]";
-        int commitPoint = raw.indexOf(closing) + closing.length();
         StringBuilder emitted = new StringBuilder();
-
-        for (int i = 0; i < raw.length(); i++) {
-            emitted.append(gate.accept(String.valueOf(raw.charAt(i))));
-            if (i + 1 < commitPoint) {
-                assertEquals("", emitted.toString(), "no output before [1] is complete (i=" + i + ")");
-                assertFalse(gate.committed());
-            }
+        for (String c : oneCharChunks(raw)) {
+            emitted.append(gate.accept(c));
         }
-        assertTrue(gate.committed());
-        assertTrue(emitted.toString().startsWith("The refund flow starts in `Refund.apply` and continues [1]"));
+        // "T" alone could not start "NOT_FOUND_IN_REPO": the first word is out long before [1]
+        StreamingTextGate early = new StreamingTextGate(EXTRACTOR, 3);
+        assertEquals("The refund", early.accept("The refund "));      // a trailing blank waits for the next word
+        assertTrue(early.committed());
+        emitted.append(gate.finish(true, expected(raw, 3).answer()));
+        assertEquals(expected(raw, 3).answer(), emitted.toString());
     }
 
     @Test
-    void uncitedAnswerIsReleasedOnlyAtFinish() {
+    void textThatCouldStillBeTheTokenIsHeld() {
+        StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
+        assertEquals("", gate.accept("NOT_FOU"));
+        assertEquals("", gate.accept("ND_IN_REPO"));
+        assertFalse(gate.committed());
+        assertEquals("NOT_FOUND_IN_REPOS", gate.accept("S "));        // no longer the token
+        assertTrue(gate.committed());
+    }
+
+    @Test
+    void uncitedAnswerIsStreamedProgressively() {
         String raw = "Refunds are processed by the apply method.";
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
+        StringBuilder emitted = new StringBuilder();
         for (String c : oneCharChunks(raw)) {
-            assertEquals("", gate.accept(c));
+            emitted.append(gate.accept(c));
         }
+        assertEquals(raw, emitted.toString(), "shown as it arrives, not only at finish");
         Expected exp = expected(raw, 3);
         assertTrue(exp.found(), "5A treats an uncited answer as found");
-        assertEquals(raw, gate.finish(true, exp.answer()));
-        assertFalse(gate.committed());
+        assertEquals("", gate.finish(true, exp.answer()));
+        assertTrue(gate.committed());
     }
 
     @Test
-    void invalidOnlyCitationsNeverCommit() {
+    void invalidOnlyCitationsAreStreamedWithoutTheInvalidMarkers() {
         // Same input as RagServiceTest#answerWithOnlyInvalidCitations... (two excerpts).
         String raw = "It is in [5] and [3, 4].";
+        replay(raw, 2, oneCharChunks(raw), "one char");
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 2);
+        StringBuilder emitted = new StringBuilder();
         for (String c : oneCharChunks(raw)) {
-            assertEquals("", gate.accept(c));
+            emitted.append(gate.accept(c));
+            assertFalse(emitted.toString().contains("[5"), "an invalid marker is never shown");
         }
-        assertFalse(gate.committed());
-        assertEquals("It is in and .", gate.finish(true, expected(raw, 2).answer()));
+        emitted.append(gate.finish(true, expected(raw, 2).answer()));
+        assertEquals("It is in and .", emitted.toString());
     }
 
     @Test
-    void citationInsideCodeDoesNotCommit() {
+    void aCitationInsideCodeIsShownAsCode() {
         String raw = "Code `x [1]` and\n```\ny [2]\n```\nthen plain words.";
+        replay(raw, 3, oneCharChunks(raw), "one char");
+    }
+
+    @Test
+    void aNotFoundAnswerThatAlreadyShowedTextIsRetracted() {
+        String raw = "Sorry, " + TOKEN + " for this question.";
+        Expected exp = expected(raw, 3);
+        assertFalse(exp.found());
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
+        StringBuilder emitted = new StringBuilder();
         for (String c : oneCharChunks(raw)) {
-            assertEquals("", gate.accept(c));
+            emitted.append(gate.accept(c));
         }
-        assertFalse(gate.committed());
+        assertTrue(emitted.toString().startsWith("Sorry, "), "shown while streaming");
+        assertEquals("", gate.finish(false, null));
+        assertTrue(gate.retracted(), "the done event replaces the shown text");
+        assertTrue(gate.consistent(), "a retraction is expected, not an inconsistency");
     }
 
     // ---- liveness: code is streamed without waiting for the line to end ------------------
@@ -492,12 +524,13 @@ class StreamingTextGateTest {
         assertTrue(exp.found(), "5A: token with a valid citation is found");
 
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
-        int commitPoint = raw.indexOf("[1]") + 3;
+        // Phase I: held while it could still be the bare token, i.e. through "NOT_FOUND_IN_REPO" and the blank
+        int commitPoint = (TOKEN + " f").length();
         StringBuilder emitted = new StringBuilder();
         for (int i = 0; i < raw.length(); i++) {
             emitted.append(gate.accept(String.valueOf(raw.charAt(i))));
             if (i + 1 < commitPoint) {
-                assertEquals("", emitted.toString(), "held until the citation (i=" + i + ")");
+                assertEquals("", emitted.toString(), "held while it could be the token (i=" + i + ")");
             }
         }
         emitted.append(gate.finish(true, exp.answer()));
@@ -546,6 +579,28 @@ class StreamingTextGateTest {
     // ---- robustness -------------------------------------------------------------------
 
     @Test
+    void theGapLineIsStreamedAfterACitedAnswer() {
+        // answer-policy fix issue 1: the final uncited gap line is part of the streamed answer
+        String raw = "Refunds go through `refundService.process` [1].\n"
+                + "Not shown in the indexed code: how `RefundAudit` stores history.";
+        replay(raw, 3, oneCharChunks(raw), "one char");
+        replay(raw, 3, List.of(raw), "single chunk");
+        for (int i = 1; i < raw.length(); i++) {
+            replay(raw, 3, List.of(raw.substring(0, i), raw.substring(i)), "2-way @" + i);
+        }
+        assertTrue(expected(raw, 3).found());
+        assertEquals(raw, expected(raw, 3).answer());
+    }
+
+    @Test
+    void anAnswerThatIsOnlyTheGapLineStreamsNothing() {
+        String raw = "Not shown in the indexed code: how refunds are audited.";
+        assertFalse(expected(raw, 3).found());
+        replay(raw, 3, oneCharChunks(raw), "one char");
+        replay(raw, 3, List.of(raw), "single chunk");
+    }
+
+    @Test
     void nullChunksAreIgnored() {
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
         assertEquals("", gate.accept(null));
@@ -585,10 +640,13 @@ class StreamingTextGateTest {
         assertEquals("", gate.finish(true, "Something else entirely"));
         assertFalse(gate.consistent());
 
+        // Phase I: shown text followed by a not-found result is an expected retraction (the done event replaces the
+        // text), no longer reported as an inconsistency
         StreamingTextGate gate2 = new StreamingTextGate(EXTRACTOR, 3);
         gate2.accept("Refunds use apply [1]. More");
         assertEquals("", gate2.finish(false, null));
-        assertFalse(gate2.consistent());
+        assertTrue(gate2.consistent());
+        assertTrue(gate2.retracted());
     }
 
     @Test

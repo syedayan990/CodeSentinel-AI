@@ -11,6 +11,7 @@ import in.CodeSentinel.CodeSentinel_AI.budget.DailyBudgetExceededException;
 import in.CodeSentinel.CodeSentinel_AI.budget.DailyTokenLedger;
 import in.CodeSentinel.CodeSentinel_AI.budget.RequestFeatureGuard;
 import in.CodeSentinel.CodeSentinel_AI.budget.TokenEstimates;
+import in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
 import in.CodeSentinel.CodeSentinel_AI.agent.StepBudget;
 import in.CodeSentinel.CodeSentinel_AI.agent.TokenBudget;
@@ -169,6 +170,8 @@ public class AgentActionDrafter {
     private final JsonMapper json;
     private final AgentProperties agentProps;
     private final ActionProperties props;
+    /** Part 12: provider-reported tokens and cost of each drafting call (never fails a call). */
+    private final CodeSentinelMetrics metrics;
 
     // ------------------------------------------------------------------
     // Constructor
@@ -186,8 +189,7 @@ public class AgentActionDrafter {
         this(chatModel, runs, approvals, json, agentProps, props, DailyTokenLedger.DISABLED);
     }
 
-    /** Part 10: every drafting model call reserves on the owner's shared daily budget before it is made. */
-    @Autowired
+    /** Part 10: every drafting model call reserves on the owner's shared daily budget; without Part 12 metrics. */
     public AgentActionDrafter(
             ChatModel chatModel,
             AgentRunRepository runs,
@@ -197,7 +199,23 @@ public class AgentActionDrafter {
             ActionProperties props,
             DailyTokenLedger ledger
     ) {
+        this(chatModel, runs, approvals, json, agentProps, props, ledger, CodeSentinelMetrics.NOOP);
+    }
 
+    /** Part 10 daily budget and Part 12 metrics. */
+    @Autowired
+    public AgentActionDrafter(
+            ChatModel chatModel,
+            AgentRunRepository runs,
+            ApprovalService approvals,
+            JsonMapper json,
+            AgentProperties agentProps,
+            ActionProperties props,
+            DailyTokenLedger ledger,
+            CodeSentinelMetrics metrics
+    ) {
+
+        this.metrics = metrics == null ? CodeSentinelMetrics.NOOP : metrics;
         this.ledger = Objects.requireNonNull(ledger, "ledger");
         this.chatModel = Objects.requireNonNull(chatModel, "chatModel");
         this.runs = Objects.requireNonNull(runs, "runs");
@@ -844,6 +862,10 @@ public class AgentActionDrafter {
                     reservation.get(),
                     usage
             );
+
+            // Part 12: provider-reported tokens and cost (records nothing if usage is not reported)
+            metrics.llmUsage(run.userId(), response.getMetadata() == null ? null : response.getMetadata().getModel(),
+                    usage, CodeSentinelMetrics.OP_ACTION_DRAFT);
 
             // reported usage when reliable; otherwise the full daily reservation (never treated as zero)
             dailyCharged = TokenEstimates.chargedTokens(usage, dailyAmount);

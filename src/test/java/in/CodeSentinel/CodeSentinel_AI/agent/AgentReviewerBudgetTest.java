@@ -220,6 +220,8 @@ class AgentReviewerBudgetTest {
         for (int i = 0; i < 2; i++) {
             Prompt sent = prompts.get(i);
             OpenAiChatOptions options = (OpenAiChatOptions) sent.getOptions();
+            // answer-policy fix, Phase D item 1: the reviewer reserves its OWN per-call cap (1000), not the RAG 2500
+            assertThat(options.getMaxCompletionTokens()).isEqualTo(AgentProperties.DEFAULT_MAX_OUTPUT_TOKENS_PER_CALL);
             long upper = TokenEstimates.upperBoundForCallbacks(sent.getInstructions(), options.getToolCallbacks(),
                     options.getMaxCompletionTokens());
             // messages with roles, tool calls and tool responses, the three tool definitions, the output cap

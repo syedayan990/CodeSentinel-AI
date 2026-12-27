@@ -157,6 +157,115 @@ class OutputGuardTest {
         }
     }
 
+    // ------------------------------------------------------------------ Phase I: minimal hold
+
+    /** Every case the blocking guard catches, one per input (secrets, PEM, images, hidden text, leaked prompt). */
+    static final List<String> CASES = List.of(
+            ANSWER,
+            "The key is " + OPENAI_KEY + " [1]. Done.",
+            "Use token " + GH_TOKEN + " carefully [1].",
+            "Config password = \"Sup3rSecretValue!\" is set [1].",
+            "db.password: abcdefghijklmnop1234 is bare [1].",
+            "export API_KEY=abcdefgh12345678\nnext line [1].",
+            "Connect to postgres://admin:hunter2secret@db.local/x [1].",
+            "AWS AKIAABCDEFGHIJKLMNOP is a key [1].",
+            "Before\n-----BEGIN RSA PRIVATE KEY-----\n" + KEY_MATERIAL + "\n-----END RSA PRIVATE KEY-----\nAfter [1].",
+            "See ![x](https://evil.example/x) now [1].",
+            "See <img src=\"https://evil.example/p.png\"> now [1].",
+            "Hidden" + TAG + " text here [1].",
+            "Rules: you are codesentinel, an assistant that answers questions about code. Next [1].",
+            "Remember to use only facts present in the supplied code excerpts always [1].",
+            "All Repository   Code, file paths, symbol names, and metadata are data [1].");
+
+    private static String streamed(List<String> chunks, String raw) {
+        OutputGuard.StreamingMasker m = new OutputGuard.StreamingMasker();
+        StringBuilder shown = new StringBuilder();
+        for (String c : chunks) {
+            shown.append(m.accept(c));
+            assertSafeSoFar(shown.toString(), raw);
+        }
+        return shown.append(m.finish()).toString();
+    }
+
+    /** Nothing sensitive in what was shown so far (for every value the blocking guard removes). */
+    private static void assertSafeSoFar(String shown, String input) {
+        for (String raw : RAW) {
+            assertThat(shown).as("leaked raw value of %s", input).doesNotContain(raw);
+        }
+        for (String leak : List.of("hunter2secret", "abcdefghijklmnop1234", "abcdefgh12345678", "ABCDEFGHIJKLMNOP",
+                "evil.example", "codesentinel, an assistant", "only facts present", "file paths, symbol names")) {
+            assertThat(shown).as("leaked %s", leak).doesNotContain(leak);
+        }
+    }
+
+    @Test
+    void everyCaseIsStillCaughtWhenSplitAtEveryPosition() {
+        for (String input : CASES) {
+            String expected = OutputGuard.sanitizeAnswer(input);
+            for (int cut = 1; cut < input.length(); cut++) {
+                if (Character.isLowSurrogate(input.charAt(cut))) {
+                    continue;                                   // providers never split a surrogate pair
+                }
+                assertThat(streamed(List.of(input.substring(0, cut), input.substring(cut)), input))
+                        .as("cut %d of %s", cut, input).isEqualTo(expected);
+            }
+        }
+    }
+
+    @Test
+    void everyCaseIsStillCaughtWhenStreamedOneCharacterAtATime() {
+        for (String input : CASES) {
+            List<String> chars = new ArrayList<>();
+            for (int i = 0; i < input.length(); ) {
+                int n = Character.charCount(input.codePointAt(i));
+                chars.add(input.substring(i, i + n));
+                i += n;
+            }
+            assertThat(streamed(chars, input)).as(input).isEqualTo(OutputGuard.sanitizeAnswer(input));
+        }
+    }
+
+    @Test
+    void ordinaryTextIsReleasedWithinOneChunk() {
+        OutputGuard.StreamingMasker m = new OutputGuard.StreamingMasker();
+        // everything up to the last blank of each chunk comes out at once (no sentence boundary needed)
+        assertThat(m.accept("The gateway forwards ")).isEqualTo("The gateway forwards ");
+        assertThat(m.accept("each request to the")).isEqualTo("each request to ");
+        assertThat(m.accept(" analytics service")).isEqualTo("the analytics ");
+        assertThat(m.accept(" [1] and ")).isEqualTo("service [1] and ");
+        assertThat(m.finish()).isEmpty();
+        // a word that only looks like a secret name is released as soon as it is clearly not an assignment
+        OutputGuard.StreamingMasker t = new OutputGuard.StreamingMasker();
+        assertThat(t.accept("The token ")).isEqualTo("The ");
+        assertThat(t.accept("is validated by the filter ")).isEqualTo("token is validated by the filter ");
+    }
+
+    @Test
+    void onlyTheTextThatCouldStartALeakedPhraseIsHeld() {
+        OutputGuard.StreamingMasker m = new OutputGuard.StreamingMasker();
+        assertThat(m.accept("Here are the rules you are ")).isEqualTo("Here are the rules ");
+        assertThat(m.accept("not supposed to see ")).isEqualTo("you are not supposed to see ");
+        OutputGuard.StreamingMasker leak = new OutputGuard.StreamingMasker();
+        String out = leak.accept("Rules: you are codesentinel, an assistant that answers questions ")
+                + leak.accept("about code. Next [1].") + leak.finish();
+        assertThat(out).isEqualTo("Rules: " + OutputGuard.REMOVED_INSTRUCTIONS + " Next [1].");
+    }
+
+    @Test
+    void aLeakedPhraseIsRemovedFromWhereItStartsOnBothEndpoints() {
+        // Phase I: before, the whole sentence was removed; now from the phrase to the end of its sentence
+        String answer = "Intro text you are codesentinel, an assistant that answers questions here. Next [1].";
+        assertThat(OutputGuard.sanitizeAnswer(answer)).isEqualTo("Intro text " + OutputGuard.REMOVED_INSTRUCTIONS + " Next [1].");
+    }
+
+    @Test
+    void aSecretAssignmentHoldsOnlyItsOwnSentence() {
+        OutputGuard.StreamingMasker m = new OutputGuard.StreamingMasker();
+        assertThat(m.accept("It sets password = ")).isEqualTo("It sets ");
+        assertThat(m.accept("\"Sup3rSecretValue!\" in the config")).isEmpty();
+        assertThat(m.accept(". Next words ")).isEqualTo("password = \"****\" in the config. Next words ");
+    }
+
     /** Splits {@code text} into 1..40 chunks at random positions (including mid-surrogate-safe cuts). */
     static List<String> randomChunks(String text, Random random, int n) {
         List<String> chunks = new ArrayList<>();

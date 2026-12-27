@@ -45,6 +45,49 @@ class SymbolIndexToolTest {
     }
 
     @Test
+    void overviewQuestionsAreNeverSymbolLookups() {
+        // answer-policy fix issue 4/10: the shortcut must not catch overview or Hinglish "explain" questions
+        for (String q : List.of("explain this repo", "find the project structure", "where is the setup?",
+                "project kya karta hai", "architecture samjhao", "where are the REST endpoints?",
+                "locate the dependencies")) {
+            assertThat(SymbolIndexTool.target(q)).as(q).isEmpty();
+        }
+    }
+
+    @Test
+    void aTypesCitationRangeIsItsExtentNotOnlyTheHeaderOfItsTypeChunk() {
+        // TYPE chunks are header-only since the answer-policy fix (issue 5). The type's end line comes from the TYPE
+        // header chunk that contains the declaration line OR the last member chunk ("Type." + member) of that file.
+        for (String sql : List.of(SymbolIndexTool.LOOKUP, SymbolIndexTool.LOOKUP_IGNORE_CASE)) {
+            assertThat(sql)
+                    .contains("SELECT max(c.end_line)")
+                    .contains("c.start_line <= s.line_number")
+                    .contains("c.end_line >= s.line_number")
+                    .contains("left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'")
+                    .contains("s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')")
+                    .contains("WHERE c.repo_id = s.repo_id")
+                    .doesNotContain("c.start_line = s.line_number");
+        }
+    }
+
+    @Test
+    void aTypeCitationSpansFromItsDeclarationToTheReportedExtent() {
+        ScriptedJdbc jdbc = new ScriptedJdbc();
+        // OwnerController declared at line 40 (first annotation); header chunk ends at 44, last method chunk at 210
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP, List.of(new SymbolIndexTool.Row("OwnerController", "CLASS", null,
+                "src/main/java/o/OwnerController.java", 40, 210)));
+
+        Optional<SymbolIndexTool.Answer> a = new SymbolIndexTool(jdbc).answer(7L, repo(),
+                new SymbolIndexTool.SymbolTarget("OwnerController", null));
+
+        assertThat(a).isPresent();
+        Citation c = a.get().citations().get(0);
+        assertThat(c.startLine()).isEqualTo(40);
+        assertThat(c.endLine()).isEqualTo(210);
+        assertThat(c.url()).endsWith("#L40-L210");
+    }
+
+    @Test
     void overloadsCountOnceAndATypesConstructorIsDropped() {
         List<SymbolIndexTool.Row> rows = List.of(
                 new SymbolIndexTool.Row("OwnerController", "CLASS", null, "src/OwnerController.java", 10, 120),

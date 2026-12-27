@@ -87,11 +87,15 @@ public class GitHubClient {
                 TokenVault.GITHUB
         );
 
+        // Private repositories are listed only when the person granted GitHub's "repo" scope (an OAuth App has
+        // no narrower private-read scope). Otherwise only public repositories, as before.
+        String visibility = canReadPrivateRepos(userId) ? "all" : "public";
+
         List<GitHubRepo> repos = http.get()
 
                 .uri(uri -> uri
                         .path("/user/repos")
-                        .queryParam("visibility", "public")
+                        .queryParam("visibility", visibility)
                         .queryParam("per_page", 50)
                         .queryParam("page", page)
                         .queryParam("sort", "updated")
@@ -110,6 +114,11 @@ public class GitHubClient {
                 );
 
         return repos != null ? repos : List.of();
+    }
+
+    /** True when the stored GitHub token carries the "repo" scope, which GitHub requires for private repositories. */
+    public boolean canReadPrivateRepos(Long userId) {
+        return tokenVault.getScopes(userId, TokenVault.GITHUB).contains("repo");
     }
 
     // ==========================================

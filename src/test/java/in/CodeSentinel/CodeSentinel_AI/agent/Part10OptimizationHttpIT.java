@@ -126,6 +126,8 @@ class Part10OptimizationHttpIT {
         String jwtSecret = random(48);
         String tokenKey = random(32);
         r.add("server.port", () -> PORT);
+        // Part 12: actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
+        r.add("management.server.port", () -> PORT);
         r.add("spring.datasource.url", () -> url);
         r.add("spring.datasource.username", () -> user);
         r.add("spring.datasource.password", () -> password == null ? "" : password);
@@ -298,7 +300,8 @@ class Part10OptimizationHttpIT {
         assertThat(openAi.chatCalls.size()).isEqualTo(chats + 1);
         assertThat(openAi.embeddingCalls.get()).isEqualTo(embeds + 1);
         assertThat(usedToday()).as("a cache hit charges nothing").isEqualTo(usedAfterFirst);
-        assertThat(redis.keys("codesentinel:cache:answer:v1:" + repoId + ":*")).hasSize(1);
+        // answer-policy fix: keys carry the prompt version
+        assertThat(redis.keys("codesentinel:cache:answer:v2:answer-policy-v5:" + repoId + ":*")).hasSize(1);
         evidence.add("Exact cache: first ask answeredBy=llm (routed to " + CHEAP_MODEL + "), repeat answeredBy=cache, "
                 + "model calls +0, embeddings +0, budget used +0");
     }

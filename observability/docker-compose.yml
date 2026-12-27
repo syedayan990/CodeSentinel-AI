@@ -1,0 +1,50 @@
+# CodeSentinel AI - local Prometheus + Grafana (Part 12). Development only.
+# Start:  docker compose -f observability/docker-compose.yml up -d
+# Stop:   docker compose -f observability/docker-compose.yml down
+# See observability/README.md first (scrape_password file and GRAFANA_ADMIN_PASSWORD are required).
+name: codesentinel-observability
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    container_name: codesentinel-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    ports:
+      # bound to the loopback interface only: not reachable from the LAN
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # local, git-ignored file holding PROMETHEUS_SCRAPE_PASSWORD (create it before the first start)
+      - ./prometheus/scrape_password:/etc/prometheus/scrape_password:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      # lets the container reach the app's management port on the Windows host
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    container_name: codesentinel-grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      # required; compose refuses to start when it is not set (no default password)
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD before starting}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+
+volumes:
+  prometheus-data: {}
+  grafana-data: {}

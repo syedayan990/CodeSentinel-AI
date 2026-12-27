@@ -1,0 +1,537 @@
+/* Stats, tables, charts, activity feeds, the welcome screen */
+
+/*
+ * A stat strip is one surface split by rules, not a row of separate cards.
+ * Columns follow the width of the content area (#main, container "content"), not the viewport, so the
+ * sidebar expanding or collapsing is taken into account. Rows are always balanced:
+ *   4 cells (default):   4  ->  2 + 2  ->  1
+ *   5 cells (--5):       5  ->  3 + 2 (on a 6-track grid)  ->  2 + 2 + 1 (last one full width)  ->  1
+ * Each cell draws its own right and bottom rule and the strip hides the outermost ones (overflow on the
+ * panel), so the rules are right for any arrangement.
+ */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 -1px -1px 0;
+}
+
+.stat-strip--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@container content (max-width: 999px) {
+  .stat-strip--5 {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .stat-strip--5 > .stat {
+    grid-column: span 2;
+  }
+
+  .stat-strip--5 > .stat:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+@container content (max-width: 819px) {
+  .stat-strip:not(.stat-strip--5) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container content (max-width: 479px) {
+  .stat-strip--5 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-strip--5 > .stat,
+  .stat-strip--5 > .stat:nth-child(n + 4) {
+    grid-column: auto;
+  }
+
+  .stat-strip--5 > .stat:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container content (max-width: 339px) {
+  .stat-strip,
+  .stat-strip--5 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-strip--5 > .stat:last-child {
+    grid-column: auto;
+  }
+}
+
+.panel:has(> .stat-strip) {
+  overflow: hidden;
+}
+
+.stat {
+  padding: 16px 18px;
+  min-width: 0;
+  box-shadow:
+    inset -1px 0 0 var(--line-faint),
+    inset 0 -1px 0 var(--line-faint);
+}
+
+/* value + sparkline: the value never pushes the cell wider; the sparkline drops below when tight */
+.stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.stat-row > .stat-value {
+  min-width: 0;
+}
+
+.stat-row > .sparkline {
+  flex: none;
+}
+
+.stat-label,
+.stat-foot {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.stat-value {
+  margin-top: 6px;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-value small {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+
+.stat-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.delta-up {
+  color: var(--ok);
+}
+
+.delta-down {
+  color: var(--danger);
+}
+
+/* ---------------------------------------------------------------- tables */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table th {
+  height: 36px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--text-3);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-faint);
+  vertical-align: middle;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tbody tr {
+  transition: background-color var(--dur-fast);
+}
+
+.table tbody tr:hover {
+  background: rgba(148, 163, 184, 0.03);
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Repository rows */
+.repo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-faint);
+  transition: background-color var(--dur-fast);
+}
+
+.repo-row:last-child {
+  border-bottom: 0;
+}
+
+.repo-row:hover {
+  background: rgba(148, 163, 184, 0.025);
+}
+
+.repo-name {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repo-name b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.repo-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.repo-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@container content (max-width: 700px) {
+  .repo-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .repo-row > :nth-child(2),
+  .repo-row > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .repo-row > :nth-child(4) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+/* ---------------------------------------------------------------- activity feed */
+
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 18px;
+}
+
+.feed-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.feed-text {
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.feed-text b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.feed-time {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  padding-top: 2px;
+}
+
+/* ---------------------------------------------------------------- charts */
+
+.chart {
+  position: relative;
+  width: 100%;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chart-grid line {
+  stroke: rgba(148, 163, 184, 0.08);
+  stroke-width: 1;
+}
+
+.chart-axis text {
+  fill: var(--text-3);
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: var(--len);
+  stroke-dashoffset: var(--len);
+  animation: draw-line 900ms var(--ease-out) forwards;
+}
+
+@keyframes draw-line {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart-area {
+  opacity: 0;
+  animation: fade-in 700ms 200ms var(--ease-out) forwards;
+}
+
+.chart-cursor {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+}
+
+.chart-tip {
+  position: absolute;
+  top: 6px;
+  z-index: 2;
+  min-width: 130px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  box-shadow: var(--shadow-pop);
+  font-size: 12px;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: left 80ms linear;
+}
+
+.chart-tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-tip-row + .chart-tip-row {
+  margin-top: 3px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+/* Horizontal bar list */
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bar-row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+
+.bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.08);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: grow-x 700ms var(--ease-out) both;
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.sparkline path {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+/* ---------------------------------------------------------------- welcome */
+
+.welcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  min-height: 100%;
+}
+
+.welcome-side {
+  display: flex;
+  flex-direction: column;
+  padding: 36px 56px;
+}
+
+.welcome-copy {
+  margin: auto 0;
+  max-width: 440px;
+  padding: 40px 0;
+}
+
+.welcome-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--teal-300);
+}
+
+.welcome-title {
+  margin-top: 14px;
+  font-size: 38px;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+}
+
+.welcome-title span {
+  color: var(--text-3);
+}
+
+.welcome-text {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.welcome-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  border-left: 1px solid var(--line);
+  background:
+    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(600px 400px at 60% 40%, rgba(91, 141, 239, 0.08), transparent 70%),
+    var(--bg-sunken);
+  overflow: hidden;
+}
+
+.signin-steps {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.signin-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.signin-step-num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+@media (max-width: 1000px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .welcome-art {
+    display: none;
+  }
+
+  .welcome-side {
+    padding: 24px 20px;
+  }
+
+  .welcome-title {
+    font-size: 30px;
+  }
+}

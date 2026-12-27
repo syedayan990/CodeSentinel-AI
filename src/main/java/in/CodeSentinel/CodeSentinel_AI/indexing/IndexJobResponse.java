@@ -20,7 +20,10 @@ public record IndexJobResponse(
         String mode,
         String triggerSource,
         String baseSha,
-        int removedFiles
+        int removedFiles,
+        /* V11: eligible files not indexed because max-files was reached, and whether that happened */
+        int skippedFiles,
+        boolean limitReached
 ) {
 
     public static IndexJobResponse from(IndexJob j) {
@@ -46,7 +49,9 @@ public record IndexJobResponse(
                 j.getMode(),
                 j.getTriggerSource(),
                 j.getBaseSha(),
-                j.getRemovedFiles()
+                j.getRemovedFiles(),
+                j.getSkippedFiles(),
+                j.isLimitReached()
         );
     }
 }

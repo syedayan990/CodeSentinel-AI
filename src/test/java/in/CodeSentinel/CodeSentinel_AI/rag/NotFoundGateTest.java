@@ -236,6 +236,56 @@ class NotFoundGateTest {
      * words, best single chunk holds 2 specific ones, 3 required). Its real distance is 0.455,
      * so production answers it via R2.
      */
+    // ---- answer-policy fix issue 4: overview questions ------------------------------------
+
+    @Test
+    void anOverviewQuestionIsNeverStoppedWhenSomethingWasRetrievedAndNeedsNoLookup() {
+        Fixture f = new Fixture(1000);
+        RetrievalResult far = result(8, 1.2, 0, 0);     // far above any threshold, no identifier, no keyword
+        assertThat(NotFoundGate.decide(far, MAX, QueryTerms.of("explain this repo"), () -> f, true))
+                .isEqualTo(new Decision(false, Reason.OVERVIEW));
+        assertThat(NotFoundGate.decide(result(1, null, 0, 0), MAX, QueryTerms.of("project kya karta hai"), () -> f, true))
+                .isEqualTo(new Decision(false, Reason.OVERVIEW));
+        assertThat(f.lookups).hasValue(0);
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "what is in this repo", "what does this repo contain", "is repo me kya hai?", "isme kya hai",
+            "what's inside the project"})
+    void wholeRepositoryWordingGetsTheOverviewReason(String question) {
+        // Phase H decision 1: the overview flag RagService passes is HybridRetriever.isOverview(question, retrieval)
+        boolean overview = HybridRetriever.isOverview(question, question);
+        assertThat(overview).as(question).isTrue();
+        Fixture f = new Fixture(1000);
+        assertThat(NotFoundGate.decide(result(8, 1.2, 0, 0), MAX, QueryTerms.of(question), () -> f, overview))
+                .isEqualTo(new Decision(false, Reason.OVERVIEW));
+        assertThat(f.lookups).hasValue(0);
+    }
+
+    @Test
+    void aSpecificQuestionWithWholeLookingWordsIsNotAnOverviewAtTheGate() {
+        String question = "what is in the OrderService class";
+        assertThat(HybridRetriever.isOverview(question, question)).isFalse();
+        assertThat(NotFoundGate.decide(result(0, null, 0, 0), MAX, QueryTerms.of(question), null, false).reason())
+                .isNotEqualTo(Reason.OVERVIEW);
+    }
+
+    @Test
+    void anOverviewQuestionOnAnEmptyIndexIsStillNotFound() {
+        assertThat(NotFoundGate.decide(result(0, null, 0, 0), MAX, QueryTerms.of("explain this repo"), null, true))
+                .isEqualTo(new Decision(true, Reason.NO_CHUNKS));
+    }
+
+    @Test
+    void withoutTheOverviewFlagTheGateIsUnchanged() {
+        Fixture f = new Fixture(1000);
+        assertThat(NotFoundGate.decide(result(8, 1.2, 0, 0), MAX, QueryTerms.of("aaj mausam kaisa hai?"), () -> f, false))
+                .isEqualTo(new Decision(true, Reason.NO_STRONG_EVIDENCE));
+        assertThat(decide(result(8, 1.2, 0, 0), "aaj mausam kaisa hai?", f))
+                .isEqualTo(new Decision(true, Reason.NO_STRONG_EVIDENCE));
+    }
+
     @Test
     void knownConservativeCaseSecretMaskingNeedsTheVectorPath() {
         String q = "How are secrets masked in Redis error messages before logging?";

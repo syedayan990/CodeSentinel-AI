@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
@@ -170,24 +171,24 @@ class ChatControllerSecurityTest {
 
     @Test
     void validTokenIs200AndUserIdComesFromJwtSubject() throws Exception {
-        when(ragService.ask(42L, 1L, "How are refunds handled?")).thenReturn(answer());
+        when(ragService.ask(42L, 1L, "How are refunds handled?", List.of())).thenReturn(answer());
 
         perform(chat(BODY).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.grounded").value(false));
 
-        verify(ragService).ask(42L, 1L, "How are refunds handled?");
+        verify(ragService).ask(42L, 1L, "How are refunds handled?", List.of());
     }
 
     @Test
     void userIdInRequestBodyCannotOverrideAuthenticatedIdentity() throws Exception {
-        when(ragService.ask(anyLong(), anyLong(), anyString())).thenReturn(answer());
+        when(ragService.ask(anyLong(), anyLong(), anyString(), anyList())).thenReturn(answer());
 
         perform(chat("{\"repoId\":1,\"question\":\"How are refunds handled?\",\"userId\":999}")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))
                 .andExpect(status().isOk());
 
-        verify(ragService).ask(42L, 1L, "How are refunds handled?");
+        verify(ragService).ask(42L, 1L, "How are refunds handled?", List.of());
     }
 
     @Test
@@ -226,7 +227,7 @@ class ChatControllerSecurityTest {
 
     @Test
     void foreignRepoSurfacesAs404ThroughFullChain() throws Exception {
-        when(ragService.ask(any(), any(), any())).thenThrow(
+        when(ragService.ask(any(), any(), any(), any())).thenThrow(
                 new ApiException(HttpStatus.NOT_FOUND, "REPO_NOT_FOUND", "Repository not found."));
 
         perform(chat(BODY).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))
@@ -263,7 +264,7 @@ class ChatControllerSecurityTest {
 
     @Test
     void rateLimitIsKeyedByJwtSubjectNotByUserIdInBody() throws Exception {
-        when(ragService.ask(anyLong(), any(), anyString())).thenReturn(answer());
+        when(ragService.ask(anyLong(), any(), anyString(), anyList())).thenReturn(answer());
         String spoofed = "{\"repoId\":1,\"userId\":7,\"question\":\"How are refunds handled?\"}";
 
         perform(chat(spoofed).header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken("42")))

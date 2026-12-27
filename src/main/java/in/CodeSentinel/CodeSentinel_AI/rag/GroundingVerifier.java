@@ -81,6 +81,18 @@ public class GroundingVerifier {
     }
 
     public Outcome verify(String answer, List<ScoredChunk> included) {
+        return verify(answer, included, null);
+    }
+
+    /**
+     * As {@link #verify(String, List)}, with the answer-policy gap line ({@link GapLine}, "Not shown in the indexed
+     * code: ...") exempt from the citation rule. Its check is deliberately light: every code identifier it names must
+     * appear in the question (the user's own words) or somewhere in the supplied excerpts; an identifier from
+     * nowhere is an invented one ({@link Outcome#UNSUPPORTED_IDENTIFIER}).
+     *
+     * @param question the user's question, or null when unknown (then gap-line identifiers must be in the excerpts)
+     */
+    public Outcome verify(String answer, List<ScoredChunk> included, String question) {
 
         int n = included == null ? 0 : included.size();
 
@@ -102,7 +114,20 @@ public class GroundingVerifier {
             return Outcome.UNSUPPORTED_CODE;
         }
 
-        for (Claim claim : claims(MarkdownCode.withoutFencedBlocks(answer), n)) {
+        List<String> gaps = GapLine.gapLines(answer);
+        if (!gaps.isEmpty()) {
+            String anyEvidence = evidenceText(included, allIds(n));
+            for (String gap : gaps) {
+                for (String identifier : identifiersIn(gap)) {
+                    if (!mentions(anyEvidence, identifier) && (question == null || !mentions(question, identifier))) {
+                        return Outcome.UNSUPPORTED_IDENTIFIER;
+                    }
+                }
+            }
+        }
+
+        String prose = GapLine.withoutGapLines(MarkdownCode.withoutFencedBlocks(answer));
+        for (Claim claim : claims(prose, n)) {
 
             if (claim.ids.isEmpty()) {
                 return Outcome.UNCITED_CLAIM;
@@ -124,13 +149,84 @@ public class GroundingVerifier {
     private record Claim(String text, Set<Integer> ids) {
     }
 
+    // ---- Phase H: Markdown structure ----------------------------------------------------
+
+    /** A Markdown heading line: its text after the hashes. */
+    private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*)$");
+    /** A line (or list item) that is only bold text, optionally with a colon inside or after the emphasis. */
+    private static final Pattern BOLD_ONLY = Pattern.compile("^(?:[-*+]\\s+|\\d+[.)]\\s+)?\\*\\*([^*]+)\\*\\*\\s*:?$");
+    /** A table separator row: | --- | :---: | (two or more dashes per cell). */
+    private static final Pattern TABLE_SEPARATOR = Pattern.compile("^\\|?(?:\\s*:?-{2,}:?\\s*\\|)+\\s*:?-{0,}:?\\s*$");
+
+    /**
+     * Section labels the answer shapes ask for ({@code PromptBuilder.ANSWER_SHAPES}) and other common ones. A heading
+     * or bold-only line is a label (not a claim) when it is one of these or shorter than {@link #MIN_CLAIM_WORDS}
+     * words; any other heading still states a fact and needs a citation ("### Grafana is used for alerts").
+     */
+    static final Set<String> SECTION_LABELS = Set.of(
+            "purpose", "architecture", "main components", "components", "tech stack", "technology stack",
+            "how to run", "how to run it", "running locally", "what it does here", "why it is needed",
+            "summary", "overview", "steps", "flow", "details", "configuration", "location", "where it is",
+            "example", "code", "snippet", "notes", "key files", "endpoints", "services", "dependencies",
+            "kya karta hai", "kyu zaroori hai", "kahan use hota hai");
+
+    static boolean isLabel(String text) {
+        String withoutMarkers = CitationExtractor.MARKER_RUN.matcher(text).replaceAll(" ");
+        String plain = withoutMarkers.replaceAll("[*_`]", "").replaceAll("[:.]+\\s*$", "").strip()
+                .toLowerCase(java.util.Locale.ROOT);
+        if (SECTION_LABELS.contains(plain)) {
+            return true;
+        }
+        Matcher words = WORD.matcher(plain);
+        int count = 0;
+        while (words.find()) {
+            count++;
+        }
+        return count < MIN_CLAIM_WORDS;
+    }
+
+    static boolean isTableRow(String line) {
+        String s = line.strip();
+        return s.startsWith("|") && s.indexOf('|', 1) > 0;
+    }
+
+    static boolean isTableSeparator(String line) {
+        return TABLE_SEPARATOR.matcher(line.strip()).matches();
+    }
+
     private List<Claim> claims(String prose, int n) {
 
         List<Claim> out = new ArrayList<>();
+        String[] lines = prose.split("\\R");
 
-        for (String line : prose.split("\\R")) {
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String trimmed = line.strip();
 
-            String stripped = LIST_OR_HEADING_PREFIX.matcher(line.strip()).replaceFirst("");
+            // Tables: the separator and the header row (the row right above a separator) are labels; every body
+            // row is one claim that must carry its own citation.
+            if (isTableRow(trimmed)) {
+                if (isTableSeparator(trimmed)) {
+                    continue;
+                }
+                if (i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+                    continue;
+                }
+                out.add(new Claim(trimmed.replace('|', ' ').strip(), new LinkedHashSet<>(citations.extract(trimmed, n))));
+                continue;
+            }
+
+            // Headings and bold-only lines that are labels state nothing; any other heading is checked as prose.
+            Matcher heading = HEADING.matcher(trimmed);
+            if (heading.matches() && isLabel(heading.group(1))) {
+                continue;
+            }
+            Matcher bold = BOLD_ONLY.matcher(trimmed);
+            if (bold.matches() && (isLabel(bold.group(1)) || trimmed.endsWith(":") || bold.group(1).strip().endsWith(":"))) {
+                continue;
+            }
+
+            String stripped = LIST_OR_HEADING_PREFIX.matcher(trimmed).replaceFirst("");
 
             for (String sentence : SENTENCE_BREAK.split(stripped)) {
 
@@ -197,6 +293,14 @@ public class GroundingVerifier {
         }
 
         return out;
+    }
+
+    private static Set<Integer> allIds(int n) {
+        Set<Integer> ids = new LinkedHashSet<>();
+        for (int i = 1; i <= n; i++) {
+            ids.add(i);
+        }
+        return ids;
     }
 
     private static String evidenceText(List<ScoredChunk> included, Set<Integer> ids) {

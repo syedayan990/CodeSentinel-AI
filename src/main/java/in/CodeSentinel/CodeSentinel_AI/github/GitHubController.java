@@ -29,4 +29,11 @@ public class GitHubController {
 
         return gitHubClient.listMyRepos(userId, page);
     }
+
+    /** Whether private repositories are included in the list above (no GitHub call; reads the stored scopes). */
+    @GetMapping("/access")
+    public GitHubAccessResponse myGitHubAccess(@AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return new GitHubAccessResponse(gitHubClient.canReadPrivateRepos(userId));
+    }
 }

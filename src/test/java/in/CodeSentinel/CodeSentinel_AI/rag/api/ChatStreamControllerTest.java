@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.function.Consumer;
 
+import static org.mockito.Mockito.lenient;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -152,6 +153,7 @@ class ChatStreamControllerTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
     }
 
@@ -230,12 +232,14 @@ class ChatStreamControllerTest {
 
         List<SseEvent> events = streamEvents();
 
-        assertThat(events).extracting(SseEvent::name).first().isEqualTo("meta");
+        // Phase I: status events (understanding, searching, reading) come first, then meta, thinking, writing
+        assertThat(events).extracting(SseEvent::name).first().isEqualTo("status");
+        assertThat(events).extracting(SseEvent::name).filteredOn(n -> !"status".equals(n)).first().isEqualTo("meta");
         assertThat(events).extracting(SseEvent::name).last().isEqualTo("done");
         assertThat(events).filteredOn(e -> "done".equals(e.name())).hasSize(1);
         assertThat(events).filteredOn(e -> "error".equals(e.name())).isEmpty();
 
-        JsonNode meta = JSON.readTree(events.get(0).data());
+        JsonNode meta = JSON.readTree(events.stream().filter(e -> "meta".equals(e.name())).findFirst().orElseThrow().data());
         assertThat(meta.get("requestId").asString()).isNotBlank();
         assertThat(meta.get("excerptsSent").asInt()).isEqualTo(1);
 
@@ -324,7 +328,9 @@ class ChatStreamControllerTest {
     void rateLimiterRunsFirstAndExactlyOnce() throws Exception {
         when(streamSpec.chatResponse()).thenReturn(Flux.just(text("ok [1]")));
 
-        postStream(BODY).andExpect(request().asyncStarted());
+        // Phase I: embedding and the model call run after the response started (on the preparation thread), so the
+        // order is checked once the stream has completed
+        completed(postStream(BODY).andExpect(request().asyncStarted()).andReturn());
 
         InOrder order = inOrder(rateLimiter, permissionFilter, embeddingModel, chatClient);
         order.verify(rateLimiter).acquire(42L);
@@ -371,15 +377,22 @@ class ChatStreamControllerTest {
     }
 
     @Test
-    void embeddingFailureIs502WithGenericBody() throws Exception {
+    void embeddingFailureIsTheErrorEventWithTheSameCodeAndMessageAsTheFormer502() throws Exception {
+        // Phase I: the embedding runs after the response started, so its failure arrives as the error event, with
+        // exactly the code and message the 502 problem had; never the provider's message
         when(embeddingModel.embedForResponse(anyList()))
                 .thenThrow(new RuntimeException("Incorrect API key " + FAKE_SECRET));
 
-        postStream(BODY)
-                .andExpect(request().asyncNotStarted())
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value("LLM_UNAVAILABLE"))
-                .andExpect(content().string(not(containsString("sk-"))));
+        List<SseEvent> events = streamEvents();
+
+        SseEvent last = events.get(events.size() - 1);
+        assertThat(last.name()).isEqualTo("error");
+        JsonNode error = JSON.readTree(last.data());
+        assertThat(error.get("code").asString()).isEqualTo("LLM_UNAVAILABLE");
+        assertThat(error.get("message").asString()).isEqualTo("The AI model is temporarily unavailable. Please try again.");
+        assertThat(events).extracting(SseEvent::data).noneMatch(d -> d != null && d.contains("sk-"));
+        assertThat(events).extracting(SseEvent::name).containsSubsequence("status", "error")
+                .doesNotContain("meta", "token", "done");
         verifyNoInteractions(chatClient);
     }
 

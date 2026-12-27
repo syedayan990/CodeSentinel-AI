@@ -11,8 +11,11 @@ import java.util.regex.Pattern;
  *   <li>Everything emitted is a prefix of the final 5A answer, i.e.
  *       {@code CitationExtractor.sanitize(raw.trim(), maxId)}; emitted text is never
  *       retracted.</li>
- *   <li>Nothing is emitted if the final result is "not found" under
- *       {@code RagService.isNotFound}.</li>
+ *   <li>Nothing is emitted while the text could still be the not-found token
+ *       {@code NOT_FOUND_IN_REPO} (Phase I: only that, no longer "until the first valid citation"). An answer
+ *       that still ends as not found after text was shown (no valid citation and the token inside it, or only the
+ *       gap line) is a {@link #retracted() retraction}: the done event carries the not-found answer and the client
+ *       replaces the shown text.</li>
  *   <li>A surrogate pair is never split between emissions.</li>
  * </ol>
  *
@@ -20,10 +23,9 @@ import java.util.regex.Pattern;
  * {@code trim()}) and computes a <em>stable cut</em> - the longest prefix whose
  * code/prose classification and citation markers cannot change, whatever text
  * follows. It emits the new part of the unchanged {@link CitationExtractor#sanitize}
- * applied to that prefix. Nothing is emitted until the outcome is certain to be
- * "found" (commit-on-certainty): the stable prefix contains a valid citation
- * (so "token + no valid citation" is impossible) and its letters can no longer
- * spell the not-found token (so an exact-token answer is impossible).
+ * applied to that prefix. Nothing is emitted until the letters of the stable prefix can no longer spell the
+ * not-found token (so an exact-token answer never shows). Phase I removed the earlier "until the first valid
+ * citation" hold, which delayed every answer by its first sentence.
  *
  * <p>Stable-cut rules (consistent with {@link MarkdownCode}'s CODE pattern):
  * <ul>
@@ -70,6 +72,7 @@ final class StreamingTextGate {
     private boolean progressive = true;
     private boolean consistent = true;
     private boolean finished;
+    private boolean retracted;
 
     StreamingTextGate(CitationExtractor citations, int maxId) {
         this.citations = citations;
@@ -117,8 +120,7 @@ final class StreamingTextGate {
         String prefix = text.substring(0, cut);
 
         if (!committed) {
-            if (citations.extract(prefix, maxId).isEmpty()
-                    || NOT_FOUND_LETTERS.startsWith(letters(prefix))) {
+            if (NOT_FOUND_LETTERS.startsWith(letters(prefix))) {
                 return "";
             }
             committed = true;
@@ -151,9 +153,8 @@ final class StreamingTextGate {
         finished = true;
 
         if (!found) {
-            if (!emitted.isEmpty()) {
-                consistent = false;
-            }
+            // Phase I: text was shown, then the answer ended as not found: an expected retraction, not a bug.
+            retracted = !emitted.isEmpty();
             return "";
         }
 
@@ -176,6 +177,11 @@ final class StreamingTextGate {
     /** True once any non-null chunk was received (an empty chunk counts). */
     boolean sawText() {
         return sawText;
+    }
+
+    /** True when text was shown but the final answer is not found (the done event replaces it). */
+    boolean retracted() {
+        return retracted;
     }
 
     boolean committed() {

@@ -172,6 +172,8 @@ class Part9HttpCheckpointsIT {
         String jwtSecret = random(48);
         String tokenKey = random(32);
         r.add("server.port", () -> PORT);
+        // Part 12: actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
+        r.add("management.server.port", () -> PORT);
         r.add("spring.datasource.url", () -> url);
         r.add("spring.datasource.username", () -> user);
         r.add("spring.datasource.password", () -> password == null ? "" : password);

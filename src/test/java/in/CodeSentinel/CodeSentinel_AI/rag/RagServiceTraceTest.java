@@ -32,6 +32,7 @@ import org.springframework.http.HttpStatus;
 import java.io.InterruptedIOException;
 import java.util.List;
 
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -83,6 +84,7 @@ class RagServiceTraceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.call()).thenReturn(callSpec);
         when(callSpec.chatResponse()).thenReturn(response(ANSWER));
     }

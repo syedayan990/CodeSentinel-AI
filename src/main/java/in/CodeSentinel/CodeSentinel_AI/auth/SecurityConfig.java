@@ -1,5 +1,6 @@
 package in.CodeSentinel.CodeSentinel_AI.auth;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -23,11 +24,15 @@ public class SecurityConfig {
             throws Exception {
 
         http
-                .securityMatcher("/api/**")
+                // Part 12: the MCP endpoint (/mcp) uses this same stateless JWT chain. Bearer tokens are read only
+                // from the Authorization header (Spring Security's default resolver ignores query parameters).
+                .securityMatcher("/api/**", "/mcp", "/mcp/**")
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/ping").permitAll()
                         // Part 11: GitHub cannot send a JWT; the controller verifies the HMAC signature instead.
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/github").permitAll()
+                        // GitHub sign-in hand-off: the HttpOnly cookie is the credential (AuthExchangeController).
+                        .requestMatchers(HttpMethod.POST, "/api/auth/exchange").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(s -> s.sessionCreationPolicy(
                         SessionCreationPolicy.STATELESS))
@@ -43,8 +48,14 @@ public class SecurityConfig {
     SecurityFilterChain webSecurity(
             HttpSecurity http,
             ClientRegistrationRepository clientRegistrations,
-            OAuth2LoginSuccessHandler successHandler)
+            OAuth2LoginSuccessHandler successHandler,
+            @Value("${app.frontend.base-url:http://localhost:5173}") String frontendBaseUrl,
+            @Value("${app.auth.cookie-secure:false}") boolean secureCookie)
             throws Exception {
+
+        // Cancel on GitHub, a failed state check or an unreachable GitHub: back to the frontend sign-in page.
+        OAuth2LoginFailureHandler failureHandler =
+                new OAuth2LoginFailureHandler(new LoginRedirects(frontendBaseUrl, secureCookie));
 
         // PKCE as before; "?scope_upgrade=public_repo|repo" additionally asks GitHub for write permission (Part 8)
         GitHubScopeUpgradeResolver resolver =
@@ -65,7 +76,8 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2Login(oauth -> oauth
                         .authorizationEndpoint(a -> a.authorizationRequestResolver(resolver))
-                        .successHandler(successHandler));
+                        .successHandler(successHandler)
+                        .failureHandler(failureHandler));
 
         return http.build();
     }

@@ -33,6 +33,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -88,6 +89,7 @@ class RagBudgetTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
@@ -138,6 +140,32 @@ class RagBudgetTest {
                 });
         verifyNoInteractions(embeddingModel, retriever);
         verify(chatClient, never()).prompt();
+    }
+
+    @Test
+    void milestone1ABudgetRefusalFinishesTheDevelopmentTraceOnceWithItsCode() {
+        java.util.List<in.CodeSentinel.CodeSentinel_AI.rag.trace.RecordingRagTrace.TraceSnapshot> emitted =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+        RagService traced = new RagService(permissionFilter, embeddingModel, retriever, new PromptBuilder(props(24000)),
+                new CitationExtractor(), new GroundingVerifier(new CitationExtractor()), props(24000), chatClientBuilder,
+                new RecordingLedger(10), in.CodeSentinel.CodeSentinel_AI.optimize.RagOptimization.disabled(),
+                in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics.NOOP,
+                in.CodeSentinel.CodeSentinel_AI.rag.trace.RagTraceFactory.recordingTo(emitted::add));
+
+        assertThatThrownBy(() -> traced.ask(USER, REPO, QUESTION)).isInstanceOf(DailyBudgetExceededException.class);
+
+        assertThat(emitted).singleElement().satisfies(s -> {
+            assertThat(s.failureCode()).isEqualTo("DAILY_TOKEN_BUDGET_EXCEEDED");
+            assertThat(s.outcome()).isEqualTo(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Outcome.FAILED);
+            // Known measurement caveat (pre-existing order in RagService.embedQuestion): the trace hook runs before
+            // the ledger reservation, so a ledger refusal shows ONE logical embedding call with MISSING usage even
+            // though no provider request was sent. verifyNoInteractions below proves nothing was sent.
+            assertThat(s.embeddingLogicalCalls()).isEqualTo(1);
+            assertThat(s.embeddingUsage().status())
+                    .isEqualTo(in.CodeSentinel.CodeSentinel_AI.rag.trace.UsageStatus.MISSING);
+            assertThat(s.chatLogicalCalls()).isZero();
+        });
+        verifyNoInteractions(embeddingModel, retriever);
     }
 
     @Test

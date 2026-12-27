@@ -142,6 +142,49 @@ class HybridRetrieverIdentifierTest {
     }
 
     @Test
+    void milestone1ChannelsAreCapturedSeparatelyBeforeFusionWithTheirOwnScoreMeaning() {
+        stubVector(new Row(1, 0.20), new Row(2, 0.25), new Row(3, 0.30));
+        stubKeyword(new Row(3, 0.9), new Row(4, 0.4));
+        // chunk 9 matched by two identifiers (rank 2 and rank 1): one identifier candidate with the best rank
+        stubIdentifiers(new IdRow(9, "PermissionFilter.requireIndexedRepo", "METHOD", "requireIndexedRepo", 2),
+                new IdRow(9, "PermissionFilter.requireIndexedRepo", "METHOD", "PermissionFilter.requireIndexedRepo", 1),
+                new IdRow(5, "PermissionFilter", "TYPE", "PermissionFilter", 1));
+
+        RetrievalResult r = retriever.retrieve(USER, REPO,
+                "What does PermissionFilter.requireIndexedRepo do?", vector());
+
+        var vector = r.channels().candidates(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel.VECTOR, 50);
+        var keyword = r.channels().candidates(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel.KEYWORD, 50);
+        var ident = r.channels().candidates(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel.IDENTIFIER, 50);
+
+        // each channel in its own order, ranks 1-based, its own score meaning, no fusion applied
+        assertThat(vector).extracting(c -> c.path()).containsExactly(
+                "src/main/java/acme/F1.java", "src/main/java/acme/F2.java", "src/main/java/acme/F3.java");
+        assertThat(vector).extracting(c -> c.rank()).containsExactly(1, 2, 3);
+        assertThat(vector).extracting(c -> c.score()).containsExactly(0.20, 0.25, 0.30);       // cosine distance
+        assertThat(keyword).extracting(c -> c.path()).containsExactly(
+                "src/main/java/acme/F3.java", "src/main/java/acme/F4.java");
+        assertThat(keyword).extracting(c -> c.score()).containsExactly(0.9, 0.4);              // ts_rank_cd
+        assertThat(ident).extracting(c -> c.symbol()).containsExactly(
+                "PermissionFilter.requireIndexedRepo", "PermissionFilter");
+        assertThat(ident).extracting(c -> c.score()).containsExactly(1.0, 1.0);                // best match rank
+        assertThat(ident).extracting(c -> c.startLine(), c -> c.endLine()).containsOnly(
+                org.assertj.core.groups.Tuple.tuple(1, 9));
+
+        // the fused list is a different ordering than any single channel (pinned identifier first)
+        assertThat(ids(r).get(0)).isEqualTo(9L);
+        // bounded: a smaller limit truncates, zero or negative gives nothing
+        assertThat(r.channels().candidates(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel.VECTOR, 2))
+                .hasSize(2);
+        assertThat(r.channels().candidates(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel.VECTOR, 0))
+                .isEmpty();
+        // no content or chunk id can be carried: CandidateRef has no such fields
+        assertThat(in.CodeSentinel.CodeSentinel_AI.rag.trace.CandidateRef.class.getRecordComponents())
+                .extracting(java.lang.reflect.RecordComponent::getName)
+                .containsExactly("path", "startLine", "endLine", "symbol", "rank", "score");
+    }
+
+    @Test
     void exactClassMatchPinsTheTypeChunkBeforeItsConstructor() {
         stubVector(new Row(1, 0.2));
         stubKeyword(new Row(1, 0.9));

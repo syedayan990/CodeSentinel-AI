@@ -1,5 +1,7 @@
 package in.CodeSentinel.CodeSentinel_AI.budget;
 
+import in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics;
+
 import org.springframework.ai.chat.client.ChatClientAttributes;
 import org.springframework.ai.chat.client.ChatClientRequest;
 import org.springframework.ai.chat.client.ChatClientResponse;
@@ -9,7 +11,9 @@ import org.springframework.ai.chat.client.advisor.api.StreamAdvisor;
 import org.springframework.ai.chat.client.advisor.api.StreamAdvisorChain;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
@@ -45,12 +49,24 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
 
     public static final String USER_ID = "codesentinel.budget.userId";
+    /** Optional advisor parameter: the operation of this call for metrics and the ledger purpose (default chat). */
+    public static final String OPERATION = "codesentinel.budget.operation";
     public static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 300;
 
     private final DailyTokenLedger ledger;
     private final int maxOutputTokens;
+    /**
+     * Part 12: provider-reported tokens and cost of every settled chat call (success, error and cancel). Recorded
+     * only while the budget is enabled, because the disabled path skips this advisor's accounting entirely.
+     */
+    private final CodeSentinelMetrics metrics;
 
     public BudgetAdvisor(DailyTokenLedger ledger, int maxOutputTokens) {
+        this(ledger, maxOutputTokens, CodeSentinelMetrics.NOOP);
+    }
+
+    public BudgetAdvisor(DailyTokenLedger ledger, int maxOutputTokens, CodeSentinelMetrics metrics) {
+        this.metrics = metrics == null ? CodeSentinelMetrics.NOOP : metrics;
         this.ledger = Objects.requireNonNull(ledger, "ledger");
         if (maxOutputTokens < 1) {
             throw new IllegalArgumentException("maxOutputTokens must be positive");
@@ -74,16 +90,23 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
             return chain.nextCall(request);
         }
         long userId = owner(request);
+        String operation = operation(request);
         requireAccountable(request, "chat");
         long estimate = estimate(request);
-        DailyTokenLedger.Reservation reservation = ledger.reserve(userId, estimate, "chat");
+        DailyTokenLedger.Reservation reservation = ledger.reserve(userId, estimate, purpose(operation, false));
         long charged = estimate;
+        Usage reported = null;
+        String model = null;
         try {
             ChatClientResponse response = chain.nextCall(request);
-            charged = TokenEstimates.chargedTokens(usage(response == null ? null : response.chatResponse()), estimate);
+            ChatResponse chatResponse = response == null ? null : response.chatResponse();
+            reported = usage(chatResponse);
+            model = model(chatResponse);
+            charged = TokenEstimates.chargedTokens(reported, estimate);
             return response;
         } finally {
             ledger.settle(reservation, charged);
+            metrics.llmUsage(userId, model, reported, operation);
         }
     }
 
@@ -94,16 +117,19 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
         }
         return Flux.defer(() -> {
             long userId = owner(request);
+            String operation = operation(request);
             requireAccountable(request, "chat-stream");
             long estimate = estimate(request);
-            DailyTokenLedger.Reservation reservation = ledger.reserve(userId, estimate, "chat-stream");
+            DailyTokenLedger.Reservation reservation = ledger.reserve(userId, estimate, purpose(operation, true));
             AtomicReference<Usage> reported = new AtomicReference<>();
+            AtomicReference<String> reportedModel = new AtomicReference<>();
             AtomicBoolean settled = new AtomicBoolean();
             // complete, error or cancel: exactly once, and BEFORE the terminal signal reaches the caller, so the
             // accounting is final when the caller observes the end of the stream
             Runnable settle = () -> {
                 if (settled.compareAndSet(false, true)) {
                     ledger.settle(reservation, TokenEstimates.chargedTokens(reported.get(), estimate));
+                    metrics.llmUsage(userId, reportedModel.get(), reported.get(), operation);
                 }
             };
             return chain.nextStream(request)
@@ -111,6 +137,10 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
                         Usage u = usage(r == null ? null : r.chatResponse());
                         if (TokenEstimates.chargedTokens(u, -1) > 0) {
                             reported.set(u);   // a usage-carrying chunk (usually the last) has the real figure
+                        }
+                        String m = model(r == null ? null : r.chatResponse());
+                        if (m != null) {
+                            reportedModel.set(m);
                         }
                     })
                     .doOnComplete(settle)
@@ -159,10 +189,58 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
             return TokenEstimates.upperBound(List.of(), List.of(), maxOutputTokens);
         }
         return TokenEstimates.upperBound(request.prompt().getInstructions(),
-                TokenEstimates.toolDefinitions(request.prompt().getOptions()), maxOutputTokens);
+                TokenEstimates.toolDefinitions(request.prompt().getOptions()),
+                reservedOutput(request.prompt().getOptions(), maxOutputTokens));
+    }
+
+    /**
+     * The output allowance to reserve: the request's own output cap ({@code max_completion_tokens} / {@code max_tokens},
+     * the larger when both are set) when it is set and positive, else the configured maximum. A cap ABOVE the
+     * configured maximum never gets here: {@link RequestFeatureGuard} has already refused it (its check uses the
+     * configured maximum). So the RAG answer reserves its 2500, and a smaller caller (the query rewriter, 150) only
+     * what it can actually be billed.
+     */
+    static long reservedOutput(ChatOptions options, int configuredMax) {
+        Integer cap = null;
+        if (options instanceof OpenAiChatOptions o) {
+            cap = max(o.getMaxCompletionTokens(), o.getMaxTokens());
+        } else if (options != null) {
+            cap = options.getMaxTokens();
+        }
+        if (cap == null || cap < 1 || cap > configuredMax) {
+            return configuredMax;
+        }
+        return cap;
+    }
+
+    private static Integer max(Integer a, Integer b) {
+        if (a == null) {
+            return b;
+        }
+        return b == null ? a : Math.max(a, b);
+    }
+
+    /** Operation tag of this call (metrics, ledger purpose): {@link #OPERATION} when it names a known one, else chat. */
+    private static String operation(ChatClientRequest request) {
+        Object v = request.context().get(OPERATION);
+        return CodeSentinelMetrics.OP_QUERY_REWRITE.equals(v) ? CodeSentinelMetrics.OP_QUERY_REWRITE
+                : CodeSentinelMetrics.OP_CHAT;
+    }
+
+    private static String purpose(String operation, boolean stream) {
+        if (CodeSentinelMetrics.OP_QUERY_REWRITE.equals(operation)) {
+            return "query-rewrite";
+        }
+        return stream ? "chat-stream" : "chat";
     }
 
     private static Usage usage(ChatResponse response) {
         return response == null || response.getMetadata() == null ? null : response.getMetadata().getUsage();
+    }
+
+    /** Part 12: the provider-reported model id, or null. */
+    private static String model(ChatResponse response) {
+        String m = response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
+        return m == null || m.isBlank() ? null : m;
     }
 }

@@ -33,6 +33,7 @@ import org.springframework.http.ProblemDetail;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -124,6 +125,7 @@ class RagServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.call()).thenReturn(callSpec);
         when(callSpec.chatResponse()).thenReturn(response);
     }
@@ -238,6 +240,49 @@ class RagServiceTest {
         verify(requestSpec).user(user.capture());
         assertThat(system.getValue()).isEqualTo(PromptBuilder.SYSTEM_PROMPT);
         assertThat(user.getValue()).contains("&lt;b&gt;refund&lt;/b&gt;?").doesNotContain("<b>");
+    }
+
+    @Test
+    void differentQuestionsSendTheirOwnRetrievedCodeAndGetTheirOwnAnswersAndCitations() {
+        permitted();
+        when(embeddingModel.embedForResponse(anyList()))
+                .thenReturn(new EmbeddingResponse(List.of(new Embedding(vector, 0))));
+        when(retriever.retrieve(USER, REPO, "How are refunds applied?", vector)).thenReturn(new RetrievalResult(List.of(
+                new ScoredChunk(chunk(101, "src/Refund.java", "Refund.apply", "void apply() { ledger.reverse(); }"), 0.03, 0.2, 1.0)),
+                1, 1, 0.2));
+        when(retriever.retrieve(USER, REPO, "Where is authentication configured?", vector)).thenReturn(new RetrievalResult(List.of(
+                new ScoredChunk(chunk(303, "src/SecurityConfig.java", "SecurityConfig.chain", "http.oauth2Login();"), 0.03, 0.2, 1.0)),
+                1, 1, 0.2));
+        when(chatClient.prompt()).thenReturn(requestSpec);
+        when(requestSpec.system(anyString())).thenReturn(requestSpec);
+        when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        when(requestSpec.call()).thenReturn(callSpec);
+        // the (mocked) model answers whatever it is asked; two questions, two different answers
+        when(callSpec.chatResponse()).thenReturn(
+                response("Refunds call ledger.reverse in Refund.apply [1]."),
+                response("Authentication uses oauth2Login in SecurityConfig [1]."));
+
+        ChatAnswer refunds = service.ask(USER, REPO, "How are refunds applied?");
+        ChatAnswer auth = service.ask(USER, REPO, "Where is authentication configured?");
+
+        ArgumentCaptor<String> prompts = ArgumentCaptor.forClass(String.class);
+        verify(requestSpec, org.mockito.Mockito.times(2)).user(prompts.capture());
+        assertThat(prompts.getAllValues().get(0)).contains("ledger.reverse()").contains("src/Refund.java")
+                .doesNotContain("oauth2Login");
+        assertThat(prompts.getAllValues().get(1)).contains("http.oauth2Login();").contains("src/SecurityConfig.java")
+                .doesNotContain("ledger.reverse");
+
+        assertThat(refunds.answer()).isNotEqualTo(auth.answer());
+        assertThat(refunds.citations()).singleElement().satisfies(c -> {
+            assertThat(c.filePath()).isEqualTo("src/Refund.java");
+            assertThat(c.startLine()).isEqualTo(10);
+            assertThat(c.endLine()).isEqualTo(20);
+        });
+        assertThat(auth.citations()).singleElement().satisfies(c -> {
+            assertThat(c.filePath()).isEqualTo("src/SecurityConfig.java");
+            assertThat(c.url()).endsWith("/src/SecurityConfig.java#L10-L20");
+        });
     }
 
     // ---- not found -------------------------------------------------------------
@@ -468,6 +513,7 @@ class RagServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.call()).thenThrow(new RuntimeException("upstream 500, Authorization: Bearer " + FAKE_SECRET));
 
         ApiException e = catchThrowableOfType(ApiException.class, () -> service.ask(USER, REPO, QUESTION_MARKER));

@@ -2,12 +2,14 @@
 package in.CodeSentinel.CodeSentinel_AI.indexing.chunking;
 
 import com.github.javaparser.JavaParser;
+import com.github.javaparser.JavaToken;
 import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.Position;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.Node;
 import com.github.javaparser.ast.body.*;
+import com.github.javaparser.ast.expr.AnnotationExpr;
 
 import org.springframework.stereotype.Component;
 
@@ -101,13 +103,21 @@ public class JavaAstChunker {
                 }
             }
 
+            // Issue 5: the TYPE chunk's lines are the declaration header only (first javadoc / annotation line to the
+            // line with the opening brace), not the whole class; its content is the overview below.
+            int headerStart = Math.min(typeBegin, type.getComment()
+                    .flatMap(Node::getBegin)
+                    .map(p -> p.line)
+                    .orElse(typeBegin));
+            int headerEnd = Math.max(headerStart, Math.min(typeEnd, headerEndLine(type, typeBegin)));
+
             chunks.add(new CodeChunk(
                     filePath,
                     "java",
                     "TYPE",
                     typeName,
-                    typeBegin,
-                    typeEnd,
+                    headerStart,
+                    headerEnd,
                     overview(
                             type,
                             typeName,
@@ -142,6 +152,37 @@ public class JavaAstChunker {
                 .append(filePath)
                 .append(")\n");
 
+        // Class-level annotations with their arguments, e.g. @RequestMapping("/api/owners").
+        List<String> annotations = new ArrayList<>();
+        for (AnnotationExpr a : type.getAnnotations()) {
+            annotations.add(oneLine(a.toString()));
+        }
+        if (!annotations.isEmpty()) {
+            sb.append("Annotations: ").append(String.join(" ", annotations)).append('\n');
+        }
+
+        String doc = javadocSummary(type);
+        if (!doc.isEmpty()) {
+            sb.append("Javadoc: ").append(doc).append('\n');
+        }
+
+        List<String> extended = new ArrayList<>();
+        List<String> implemented = new ArrayList<>();
+        if (type instanceof ClassOrInterfaceDeclaration c) {
+            c.getExtendedTypes().forEach(t -> extended.add(t.toString()));
+            c.getImplementedTypes().forEach(t -> implemented.add(t.toString()));
+        } else if (type instanceof EnumDeclaration e) {
+            e.getImplementedTypes().forEach(t -> implemented.add(t.toString()));
+        } else if (type instanceof RecordDeclaration r) {
+            r.getImplementedTypes().forEach(t -> implemented.add(t.toString()));
+        }
+        if (!extended.isEmpty()) {
+            sb.append("Extends: ").append(String.join(", ", extended)).append('\n');
+        }
+        if (!implemented.isEmpty()) {
+            sb.append("Implements: ").append(String.join(", ", implemented)).append('\n');
+        }
+
         if (type instanceof EnumDeclaration en) {
 
             sb.append("Constants: ");
@@ -154,6 +195,13 @@ public class JavaAstChunker {
         }
 
         List<String> fields = new ArrayList<>();
+
+        // Record components are the record's fields.
+        if (type instanceof RecordDeclaration record) {
+            for (Parameter p : record.getParameters()) {
+                fields.add(oneLine(p.getType().toString()) + " " + p.getNameAsString());
+            }
+        }
 
         for (FieldDeclaration f : type.getFields()) {
 
@@ -183,6 +231,70 @@ public class JavaAstChunker {
         }
 
         return sb.toString();
+    }
+
+    /** Max characters of the javadoc summary in a TYPE overview. */
+    static final int MAX_JAVADOC_CHARS = 400;
+
+    /** First paragraph of the type's javadoc, whitespace collapsed, at most {@link #MAX_JAVADOC_CHARS}. */
+    static String javadocSummary(TypeDeclaration<?> type) {
+        return type.getJavadoc()
+                .map(j -> j.getDescription().toText())
+                .map(JavaAstChunker::firstParagraph)
+                .map(JavaAstChunker::oneLine)
+                .map(text -> text.length() > MAX_JAVADOC_CHARS ? text.substring(0, MAX_JAVADOC_CHARS) : text)
+                .orElse("");
+    }
+
+    /** Lines up to the first blank line (line separators normalised; JavaParser joins with the platform's). */
+    static String firstParagraph(String text) {
+        StringBuilder out = new StringBuilder();
+        for (String line : text.replace("\r\n", "\n").replace('\r', '\n').split("\n")) {
+            if (line.isBlank()) {
+                if (!out.isEmpty()) {
+                    break;
+                }
+                continue;
+            }
+            out.append(line).append(' ');
+        }
+        return out.toString();
+    }
+
+    private static String oneLine(String s) {
+        return s.replaceAll("\\s+", " ").strip();
+    }
+
+    /**
+     * Line of the type body's opening brace: the first "{" after the type name outside parentheses (record
+     * components and annotation arguments can hold braces only inside parentheses). Falls back to
+     * {@code fallback} when tokens are unavailable.
+     */
+    static int headerEndLine(TypeDeclaration<?> type, int fallback) {
+        Optional<Position> nameEnd = type.getName().getEnd();
+        var tokens = type.getTokenRange();
+        if (nameEnd.isEmpty() || tokens.isEmpty()) {
+            return fallback;
+        }
+        int depth = 0;
+        for (JavaToken t : tokens.get()) {
+            var range = t.getRange();
+            if (range.isEmpty() || !range.get().begin.isAfter(nameEnd.get())) {
+                continue;
+            }
+            switch (t.getText()) {
+                case "(" -> depth++;
+                case ")" -> depth = Math.max(0, depth - 1);
+                case "{" -> {
+                    if (depth == 0) {
+                        return range.get().begin.line;
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        return fallback;
     }
 
     private static String kindOf(TypeDeclaration<?> type) {

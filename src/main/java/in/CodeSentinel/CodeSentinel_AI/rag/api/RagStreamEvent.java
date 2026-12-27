@@ -65,17 +65,33 @@ public sealed interface RagStreamEvent {
             String model,
             long latencyMs,
             String answer,
-            String answeredBy
+            String answeredBy,
+            Boolean truncated,
+            List<String> suggestions
     ) implements RagStreamEvent {
 
         public Done {
             citations = citations == null ? List.of() : List.copyOf(citations);
+            truncated = truncated != null && truncated;
+            suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);
         }
 
         /** Pre-Part-10 shape (no route). */
         public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
                     long latencyMs, String answer) {
             this(found, grounded, citations, usage, model, latencyMs, answer, null);
+        }
+
+        /** Without {@code truncated} (answer-policy fix issue 7). */
+        public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
+                    long latencyMs, String answer, String answeredBy) {
+            this(found, grounded, citations, usage, model, latencyMs, answer, answeredBy, false);
+        }
+
+        /** Without suggestions (Phase H). */
+        public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
+                    long latencyMs, String answer, String answeredBy, Boolean truncated) {
+            this(found, grounded, citations, usage, model, latencyMs, answer, answeredBy, truncated, List.of());
         }
 
         public static Done of(ChatAnswer a) {
@@ -87,8 +103,33 @@ public sealed interface RagStreamEvent {
                     a.model(),
                     a.latencyMs(),
                     a.answer(),
-                    a.answeredBy()
+                    a.answeredBy(),
+                    a.truncated(),
+                    a.suggestions()
             );
+        }
+    }
+
+    /**
+     * Phase I: one preparation step, sent as the {@code status} event while the answer is prepared and while the
+     * model thinks. {@code detail} holds counts only (never question, path or excerpt text); {@code elapsedMs} counts
+     * from the start of the request. Older clients ignore the event.
+     */
+    record Status(String stage, Detail detail, long elapsedMs) implements RagStreamEvent {
+
+        public static final String UNDERSTANDING = "understanding";
+        public static final String REWRITING = "rewriting";
+        public static final String SEARCHING = "searching";
+        public static final String READING = "reading";
+        public static final String THINKING = "thinking";
+        public static final String WRITING = "writing";
+
+        /** Counts of the {@code reading} step (null for the other steps). */
+        public record Detail(Integer excerpts, Integer files) {
+        }
+
+        public Status {
+            Objects.requireNonNull(stage, "stage");
         }
     }
 

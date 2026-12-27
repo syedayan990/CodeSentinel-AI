@@ -36,7 +36,9 @@ public final class NotFoundGate {
     static final int MIN_CONTENT_WORDS = 2;
 
     public enum Reason {
-        NO_CHUNKS, IDENTIFIER, VECTOR, LITERAL, COVERAGE, NO_STRONG_EVIDENCE
+        NO_CHUNKS, IDENTIFIER, VECTOR, LITERAL, COVERAGE, NO_STRONG_EVIDENCE,
+        /** Answer-policy fix issue 4: an overview question ({@link QuestionIntent}) on a repository with chunks. */
+        OVERVIEW
     }
 
     public record Decision(boolean notFound, Reason reason) {
@@ -78,9 +80,22 @@ public final class NotFoundGate {
      */
     static Decision decide(RetrievalResult rr, double maxDistance, QueryTerms terms,
                            Supplier<EvidenceSource> evidence) {
+        return decide(rr, maxDistance, terms, evidence, false);
+    }
+
+    /**
+     * As {@link #decide(RetrievalResult, double, QueryTerms, Supplier)}, and an overview question is never stopped
+     * when anything was retrieved (R0.5, before the distance threshold): it is answered from the repository map and
+     * the README / application / build / config excerpts.
+     */
+    static Decision decide(RetrievalResult rr, double maxDistance, QueryTerms terms,
+                           Supplier<EvidenceSource> evidence, boolean overview) {
 
         if (rr.chunks().isEmpty()) {
             return Decision.notFound(Reason.NO_CHUNKS);
+        }
+        if (overview) {
+            return Decision.found(Reason.OVERVIEW);
         }
         if (rr.identifierHits() > 0) {
             return Decision.found(Reason.IDENTIFIER);
@@ -132,7 +147,7 @@ public final class NotFoundGate {
 
     /** Stable description of the gate parameters (benchmark fingerprint input). */
     static String parametersDescription() {
-        return String.format(Locale.ROOT, "gate-v1|specificMax=%s|coverageMin=%s|minCovered=%d|minContent=%d|%s",
+        return String.format(Locale.ROOT, "gate-v2-overview|specificMax=%s|coverageMin=%s|minCovered=%d|minContent=%d|%s",
                 SPECIFIC_MAX_FRACTION, COVERAGE_MIN_FRACTION, MIN_COVERED_WORDS, MIN_CONTENT_WORDS,
                 QueryTerms.rulesDescription());
     }

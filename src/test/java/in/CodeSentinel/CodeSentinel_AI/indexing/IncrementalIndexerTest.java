@@ -221,10 +221,11 @@ class IncrementalIndexerTest {
     }
 
     @Test
-    void aPushWithoutJavaChangesAdvancesTheCommitWithoutCallingTheEmbedder() {
-        // The README-only case from the live smoke test.
+    void aPushWithoutIndexableChangesAdvancesTheCommitWithoutCallingTheEmbedder() {
+        // Was the README-only case from the live smoke test; README is indexable now (issue 2), so a
+        // non-indexable file (an image) plays that role.
         headIs(HEAD);
-        compareReturns("ahead", List.of(file("README.md", "modified")));
+        compareReturns("ahead", List.of(file("docs/logo.png", "modified")));
 
         assertThat(indexer().run(job, repo)).isTrue();
 
@@ -233,6 +234,30 @@ class IncrementalIndexerTest {
         verify(indexingService).markDone(JOB, 0, HEAD);
         verify(indexingService, never()).setPhase(JOB, IndexPhase.EMBEDDING);
         verifyNoInteractions(embedder, chunker);
+    }
+
+    @Test
+    void aReadmeOnlyPushReindexesTheReadmeAsDocChunksWithoutTheJavaChunker() {
+        headIs(HEAD);
+        compareReturns("ahead", List.of(file("README.md", "modified")));
+        when(chunkStore.countIndexedFiles(REPO)).thenReturn(5);
+        when(chunkStore.countIndexedFiles(REPO, List.of("README.md"))).thenReturn(1);
+        when(gitHub.getBlobText(USER, FULL, "blob-README.md")).thenReturn("# Demo\nA demo app.\n\n## Setup\nRun it.\n");
+        List<List<CodeChunk>> embeddedInput = new ArrayList<>();
+        when(embedder.embedAll(anyList())).thenAnswer(inv -> {
+            List<CodeChunk> in = inv.getArgument(0);
+            embeddedInput.add(in);
+            return in.stream().map(c -> new EmbeddedChunk(c, "h", new float[]{1f})).toList();
+        });
+
+        assertThat(indexer().run(job, repo)).isTrue();
+
+        assertThat(embeddedInput).hasSize(1);
+        assertThat(embeddedInput.get(0)).extracting(CodeChunk::chunkType).containsOnly("DOC");
+        assertThat(embeddedInput.get(0)).extracting(CodeChunk::startLine).containsExactly(1, 4);
+        verify(chunkStore).replaceFiles(anyLong(), anyString(), anyString(), anyList(), anyList(), anyList());
+        verify(indexingService).markDone(JOB, 2, HEAD);
+        verifyNoInteractions(chunker);
     }
 
     // ---------------------------------------------------------------- success
@@ -244,7 +269,7 @@ class IncrementalIndexerTest {
                 file("src/A.java", "modified"),
                 file("src/C.java", "removed"),
                 new GitHubCompareFile("src/New.java", "renamed", "src/Old.java", "blob-new"),
-                file("README.md", "modified")));
+                file("docs/logo.png", "modified")));   // not indexable (was README.md before issue 2)
         when(chunkStore.countIndexedFiles(REPO)).thenReturn(10);
         when(chunkStore.countIndexedFiles(REPO, List.of("src/A.java", "src/C.java", "src/Old.java", "src/New.java")))
                 .thenReturn(3);

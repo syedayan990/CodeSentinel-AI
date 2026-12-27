@@ -19,7 +19,9 @@ class IncrementalPlanTest {
     }
 
     @Test
-    void onlyChangedJavaFilesAreIndexedAndDeletedOrRenamedPathsAreRemoved() {
+    void onlyChangedIndexableFilesAreIndexedAndDeletedOrRenamedPathsAreRemoved() {
+        // AI/RAG fix issue 2: "indexable" is the shared IndexableFiles policy (was: .java only). A .png is not
+        // indexable, so it plays the role README.md played before.
         IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(
                 f("src/A.java", "modified", null),
                 f("src/B.java", "added", null),
@@ -27,7 +29,7 @@ class IncrementalPlanTest {
                 f("src/New.java", "renamed", "src/Old.java"),
                 f("src/Kept.java", "renamed", "src/Kept.txt"),
                 f("src/Gone.txt", "renamed", "src/Gone.java"),
-                f("README.md", "modified", null),
+                f("docs/logo.png", "modified", null),
                 f("src/D.java", "unchanged", null),
                 f("src/E.java", "copied", null)));
         assertEquals(List.of("src/A.java", "src/B.java", "src/New.java", "src/Kept.java", "src/E.java"),
@@ -37,9 +39,30 @@ class IncrementalPlanTest {
     }
 
     @Test
-    void nonJavaChangesTouchNothing() {
-        IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(f("docs/x.md", "modified", null), f("pom.xml", "modified", null)));
+    void nonIndexableChangesTouchNothing() {
+        IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(f("docs/x.png", "modified", null),
+                f("package-lock.json", "modified", null), f(".env", "modified", null),
+                f("src/test/java/ATest.java", "modified", null)));
         assertTrue(p.toIndex().isEmpty() && p.touchedPaths().isEmpty());
+    }
+
+    @Test
+    void docsBuildAndConfigChangesAreIndexedToo() {
+        IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(f("docs/x.md", "modified", null),
+                f("pom.xml", "modified", null), f("src/main/resources/application.yml", "added", null),
+                f("README.md", "removed", null)));
+        assertEquals(List.of("docs/x.md", "pom.xml", "src/main/resources/application.yml"),
+                p.toIndex().stream().map(GitHubCompareFile::filename).toList());
+        assertEquals(List.of("docs/x.md", "pom.xml", "src/main/resources/application.yml", "README.md"),
+                p.touchedPaths());
+    }
+
+    @Test
+    void testSourcesFollowIncludeTests() {
+        List<GitHubCompareFile> changed = List.of(f("src/test/java/ATest.java", "modified", null));
+        assertTrue(IncrementalIndexer.plan(changed, new IndexableFiles(false, 1000)).toIndex().isEmpty());
+        assertEquals(List.of("src/test/java/ATest.java"),
+                IncrementalIndexer.plan(changed, new IndexableFiles(true, 1000)).touchedPaths());
     }
 
     @Test
@@ -59,10 +82,10 @@ class IncrementalPlanTest {
     }
 
     @Test
-    void changedStatusIsIndexedAndRemovedNonJavaFilesAreIgnored() {
+    void changedStatusIsIndexedAndRemovedNonIndexableFilesAreIgnored() {
         IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(
                 f("src/F.java", "changed", null),
-                f("docs/old.md", "removed", null)));
+                f("docs/old.png", "removed", null)));
         assertEquals(List.of("src/F.java"), p.toIndex().stream().map(GitHubCompareFile::filename).toList());
         assertEquals(List.of("src/F.java"), p.touchedPaths());
     }
@@ -112,11 +135,12 @@ class IncrementalPlanTest {
         assertThrows(IllegalArgumentException.class,
                 () -> IncrementalIndexer.plan(List.of(new GitHubCompareFile("src/New.java", "renamed", "src/Old.java", null))));
 
-        // Nothing is fetched for removed files, Java renamed away, or non-Java files, so no SHA is needed.
+        // Nothing is fetched for removed files, indexable files renamed away, or non-indexable files, so no SHA is
+        // needed.
         IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(
                 new GitHubCompareFile("src/C.java", "removed", null, null),
                 new GitHubCompareFile("src/Gone.txt", "renamed", "src/Gone.java", null),
-                new GitHubCompareFile("README.md", "modified", null, null)));
+                new GitHubCompareFile("docs/logo.png", "modified", null, null)));
         assertTrue(p.toIndex().isEmpty());
         assertEquals(List.of("src/C.java", "src/Gone.java"), p.touchedPaths());
     }

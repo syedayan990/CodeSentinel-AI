@@ -97,7 +97,8 @@ class BudgetWiringTest {
     @Test
     void budgetPropertiesDefaultsAndValidation() {
         assertThat(BudgetProperties.defaults().enabled()).isTrue();
-        assertThat(BudgetProperties.defaults().dailyTokensPerUser()).isEqualTo(200_000L);
+        // answer-policy fix: 600,000 (was 200,000); app.budget.daily-tokens-per-user / APP_DAILY_TOKENS_PER_USER
+        assertThat(BudgetProperties.defaults().dailyTokensPerUser()).isEqualTo(600_000L);
         assertThatThrownBy(() -> new BudgetProperties(true, 7_999L)).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("app.budget.daily-tokens-per-user");
     }

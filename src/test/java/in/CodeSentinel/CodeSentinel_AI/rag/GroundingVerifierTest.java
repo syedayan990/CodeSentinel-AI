@@ -197,4 +197,195 @@ class GroundingVerifierTest {
         assertThat(GroundingVerifier.mentions("void apply() {}", "apply()")).isTrue();
         assertThat(GroundingVerifier.mentions("class Refund { void apply() {} }", "Refund.apply")).isTrue();
     }
+
+    // ---- answer-policy fix issue 1: the one gap line -----------------------------------------
+
+    private static final String CITED = "`requireIndexedRepo` throws `REPO_NOT_INDEXED` when nothing is indexed [1].";
+
+    @Test
+    void theGapLineIsExemptFromTheCitationRule() {
+        assertThat(verifier.verify(CITED + "\nNot shown in the indexed code: how the index is rebuilt.", EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+        // decorated forms are recognised too
+        assertThat(verifier.verify(CITED + "\n- **Not shown in the indexed code:** the retry policy.", EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify(CITED + "\n> Not shown in the indexed code: the retry policy.", EXCERPTS))
+                .isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void anyOtherUncitedSentenceIsStillAnUncitedClaim() {
+        assertThat(verifier.verify(CITED + "\nThe index is rebuilt every night by a scheduler.", EXCERPTS))
+                .isEqualTo(Outcome.UNCITED_CLAIM);
+        // the marker must start the line: mentioning it mid-sentence exempts nothing
+        assertThat(verifier.verify(CITED + "\nThe rebuild is Not shown in the indexed code: it runs nightly.", EXCERPTS))
+                .isEqualTo(Outcome.UNCITED_CLAIM);
+    }
+
+    @Test
+    void gapLineIdentifiersMustComeFromTheQuestionOrTheExcerpts() {
+        String fromQuestion = CITED + "\nNot shown in the indexed code: where `IndexScheduler` runs.";
+        assertThat(verifier.verify(fromQuestion, EXCERPTS, "How does IndexScheduler rebuild the index?"))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify(fromQuestion, EXCERPTS, "How is the index rebuilt?"))
+                .as("invented identifier presented as a fact").isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+        // an identifier that is in some supplied excerpt (not necessarily a cited one) is fine
+        assertThat(verifier.verify(CITED + "\nNot shown in the indexed code: callers of `Totals.sum`.", EXCERPTS, "q"))
+                .isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void aGapLineInsideFencedCodeIsCodeNotAGapLine() {
+        String answer = CITED + "\n```\nNot shown in the indexed code: x\n```";
+        assertThat(GapLine.gapLines(answer)).isEmpty();
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.UNSUPPORTED_CODE);
+    }
+
+    @Test
+    void gapLineHelpersRemoveWholeLinesOnly() {
+        String answer = "A [1].\nNot shown in the indexed code: how `X` and `Y` work.\n";
+        assertThat(GapLine.gapLines(answer)).containsExactly("Not shown in the indexed code: how `X` and `Y` work.");
+        assertThat(GapLine.withoutGapLines(answer)).isEqualTo("A [1].\n");
+        assertThat(GapLine.withoutGapLines("Not shown in the indexed code: everything.")).isBlank();
+        assertThat(GapLine.isGapLine("not shown in the indexed code: lower case")).as("fixed marker").isFalse();
+    }
+
+    @Test
+    void onlyAGapLineIsARefusalButEmptyOutputKeepsItsOldMeaning() {
+        assertThat(RagService.isNotFound("Not shown in the indexed code: how refunds are audited.", false)).isTrue();
+        assertThat(RagService.isNotFound("Refunds use apply [1].\nNot shown in the indexed code: audits.", true))
+                .isFalse();
+        assertThat(RagService.isNotFound("", false)).as("unchanged: empty output is not the gap rule").isFalse();
+    }
+
+    // ---- Phase H: Markdown structure --------------------------------------------------------
+
+    @Test
+    void shapeHeadingsAndShortHeadingsAreLabels() {
+        String answer = """
+                The filter checks the owner before anything else [1].
+
+                ### Purpose
+                It rejects a repository that belongs to another user [1].
+
+                ### What it does here
+                It throws `REPO_NOT_INDEXED` when the repository has no indexed commit [1].
+
+                ### Why it is needed
+                It stops a caller from reading code that was never indexed [1].
+
+                #### Totals helper
+                The `sum` helper adds every element together [2].""";
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void anUncitedFactualHeadingIsStillAnUncitedClaim() {
+        String answer = """
+                ### Grafana is used for alerts
+                The filter checks the owner before anything else [1].""";
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.UNCITED_CLAIM);
+    }
+
+    @Test
+    void aFactualHeadingWithACitationIsAcceptedAsAClaim() {
+        assertThat(verifier.verify("### The filter rejects unindexed repositories [1]\nIt throws an error [1].",
+                EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void boldLabelLinesAreLabels() {
+        String answer = """
+                **Ownership check**
+                The filter compares the owner id of the repository [1].
+
+                **Main components:**
+                - `PermissionFilter` loads and checks the repository [1].
+                - **Totals:** the `sum` helper adds every element together [2].""";
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void aLongUncitedBoldLineIsStillAClaim() {
+        assertThat(verifier.verify("**The filter always rejects unknown repositories**\nIt checks owners [1].",
+                EXCERPTS)).isEqualTo(Outcome.UNCITED_CLAIM);
+    }
+
+    @Test
+    void everyTableBodyRowIsAClaimThatNeedsItsOwnCitation() {
+        String cited = """
+                The two helpers are listed below [1][2].
+
+                | Symbol | File | Role |
+                |---|---|---|
+                | `requireIndexedRepo` | `PermissionFilter.java` | loads the repo [1] |
+                | `sum` | `Totals.java` | adds items [2] |""";
+        assertThat(verifier.verify(cited, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+
+        String oneRowUncited = cited.replace("| adds items [2] |", "| adds items |");
+        assertThat(verifier.verify(oneRowUncited, EXCERPTS)).isEqualTo(Outcome.UNCITED_CLAIM);
+
+        // even a short row is a claim: two words, no citation
+        String shortRow = cited.replace("| `sum` | `Totals.java` | adds items [2] |", "| sum | adds |");
+        assertThat(verifier.verify(shortRow, EXCERPTS)).isEqualTo(Outcome.UNCITED_CLAIM);
+    }
+
+    @Test
+    void aTableRowNamingCodeItsCitationDoesNotShowIsUnsupported() {
+        String answer = """
+                | Symbol | Role |
+                | --- | --- |
+                | `sum` | adds items [1] |""";       // sum is in excerpt 2, not 1
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+    }
+
+    @Test
+    void theTableHeaderRowNeedsNoCitationEvenWithFourOrMoreWords() {
+        String answer = """
+                | Symbol name | Source file | Role in code | Notes here |
+                | :--- | :---: | ---: | --- |
+                | `sum` | `Totals.java` | adds items | helper [2] |""";
+        assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void eachListItemIsItsOwnClaim() {
+        String answer = """
+                1. The filter loads the repository by id [1].
+                2. The filter throws when nothing was indexed yet.
+                3. The sum helper adds every element together [2].""";
+        assertThat(verifier.verify(answer, EXCERPTS)).as("item 2's claim is not covered by items 1 or 3")
+                .isEqualTo(Outcome.UNCITED_CLAIM);
+
+        String nested = """
+                - The filter loads the repository by id [1].
+                  - It compares the owner id of the repository [1].
+                - The sum helper adds every element together [2].""";
+        assertThat(verifier.verify(nested, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+    }
+
+    @Test
+    void fencedCodeInAStructuredAnswerMustStillComeFromTheExcerpts() {
+        String supported = """
+                ### Steps
+                1. The method starts from the first element [2].
+                ```java
+                int total = items[0];
+                ```""";
+        assertThat(verifier.verify(supported, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
+        String invented = supported.replace("int total = items[0];", "int total = computeEverything(items);");
+        assertThat(verifier.verify(invented, EXCERPTS)).isEqualTo(Outcome.UNSUPPORTED_CODE);
+    }
+
+    @Test
+    void labelHelpers() {
+        assertThat(GroundingVerifier.isLabel("Why it is needed")).isTrue();
+        assertThat(GroundingVerifier.isLabel("Tech stack:")).isTrue();
+        assertThat(GroundingVerifier.isLabel("Grafana is used for alerts")).isFalse();
+        assertThat(GroundingVerifier.isTableSeparator("|---|---|")).isTrue();
+        assertThat(GroundingVerifier.isTableSeparator("| :--- | ---: |")).isTrue();
+        assertThat(GroundingVerifier.isTableSeparator("| a | b |")).isFalse();
+        assertThat(GroundingVerifier.isTableRow("| a | b |")).isTrue();
+        assertThat(GroundingVerifier.isTableRow("a | b")).isFalse();
+    }
 }

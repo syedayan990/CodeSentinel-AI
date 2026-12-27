@@ -9,7 +9,7 @@ import jakarta.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -68,16 +68,22 @@ public class ChatStreamController {
         // One acquire per request, before any repository lookup or paid call.
         rateLimiter.acquire(userId);
 
-        // Throws before anything is committed: normal HTTP error responses.
-        RagService.Prepared prepared = ragService.prepare(userId, request.repoId(), request.question());
+        // Phase I: only the admission checks run before the response starts, so their HTTP errors are unchanged
+        // (400 injection / validation, 404 repository, 409 not indexed; 429 rate limit above). Query rewrite,
+        // embedding, retrieval, the not-found gate and the prompt run after it, with status events; their failures
+        // arrive as the error event, with the same code and message as before.
+        RagService.Admission admission = ragService.admitStream(userId, request.repoId(), request.question(),
+                request.history());
 
-        SseEmitter emitter = new SseEmitter(streamService.transportTimeoutMillis(prepared));
+        SseEmitter emitter = new SseEmitter(streamService.transportTimeoutMillis(admission));
         SseEmitterSink sink = new SseEmitterSink(emitter);
-        RagStreamService.Handle handle = streamService.start(prepared, sink);
+        RagStreamService.Handle handle = streamService.start(admission, sink);
         sink.bind(handle);
 
+        // Phase I: never cached, never buffered by a proxy (the response is never compressed: see
+        // SseTransportTest, which checks that server.compression cannot apply to text/event-stream).
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store")
                 .header("X-Accel-Buffering", "no")
                 .contentType(MediaType.TEXT_EVENT_STREAM)
                 .body(emitter);
@@ -123,6 +129,7 @@ public class ChatStreamController {
         public void send(RagStreamEvent event) throws IOException {
             SseEmitter.SseEventBuilder frame = switch (event) {
                 case RagStreamEvent.Meta m -> SseEmitter.event().name("meta").data(m, MediaType.APPLICATION_JSON);
+                case RagStreamEvent.Status s -> SseEmitter.event().name("status").data(s, MediaType.APPLICATION_JSON);
                 case RagStreamEvent.Token t -> SseEmitter.event().name("token").data(t, MediaType.APPLICATION_JSON);
                 case RagStreamEvent.Done d -> SseEmitter.event().name("done").data(d, MediaType.APPLICATION_JSON);
                 case RagStreamEvent.Failure f -> SseEmitter.event().name("error").data(f, MediaType.APPLICATION_JSON);

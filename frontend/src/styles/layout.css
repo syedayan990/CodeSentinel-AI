@@ -1,0 +1,535 @@
+/* Application shell: sidebar | (header / scrolling content) */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden; /* the page itself never scrolls sideways; only #main scrolls, vertically */
+  transition: grid-template-columns var(--dur-sidebar) var(--ease-sidebar);
+}
+
+.shell.is-collapsed {
+  grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr);
+}
+
+.shell-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  /* One soft light source from the top edge; the only atmospheric effect in the app */
+  background:
+    radial-gradient(900px 340px at 70% -140px, rgba(91, 141, 239, 0.07), transparent 70%),
+    var(--bg);
+}
+
+/*
+ * The scrolling content area is a size container named "content". Page layouts use container queries
+ * against it (not viewport media queries), so they respond to the room actually left next to the
+ * sidebar, including when it expands or collapses. Note: this makes #main the containing block for
+ * position: fixed descendants, so overlays inside pages use position: absolute (dialogs, toasts and
+ * tooltips are portalled to <body> and unaffected).
+ */
+.shell-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  container: content / inline-size;
+}
+
+.page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px 32px 56px;
+}
+
+.page--wide {
+  max-width: none;
+}
+
+/* .page.page--flush: must beat the narrower-screen .page padding further down (same file, later) */
+.page.page--flush {
+  padding: 0;
+  max-width: none;
+  height: 100%;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.page-head > :first-child {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.page-lede {
+  margin-top: 6px;
+  color: var(--text-2);
+  max-width: 62ch;
+}
+
+/* ---------------------------------------------------------------- sidebar */
+
+/*
+ * Geometry: nav padding 12px + link padding 15px puts every 18px icon at the same x in both states
+ * (its centre is the centre of the 72px rail), so icons never move while the width animates; labels
+ * only fade. Nothing in here can be wider than the sidebar, so it never scrolls sideways.
+ */
+.sidebar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-sunken);
+  border-right: 1px solid var(--line);
+  overflow: hidden;
+  overflow: clip; /* unlike hidden, clip can not be scrolled sideways by focus or script */
+}
+
+.sidebar-top {
+  height: var(--header-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px 0 23px;
+  border-bottom: 1px solid var(--line-faint);
+  overflow: clip;
+}
+
+.sidebar-top .brand-wordmark {
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.sidebar-nav {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 6px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidebar-section {
+  height: 30px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 0 6px 15px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.nav-link,
+.sidebar-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 38px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.nav-link:hover,
+.sidebar-toggle:hover {
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav-link:focus-visible,
+.sidebar-toggle:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.nav-link svg,
+.sidebar-toggle svg {
+  flex: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.nav-link.is-active {
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.nav-link.is-active:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.nav-link.is-active svg {
+  color: var(--accent);
+}
+
+/* Active rail: a 2px bar that slides between items (positioned by the Sidebar component) */
+.nav-indicator {
+  position: absolute;
+  left: 0;
+  width: 3px;
+  height: 18px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-gradient);
+  pointer-events: none;
+  transition:
+    transform 260ms var(--ease-out),
+    opacity var(--dur) var(--ease-out);
+}
+
+.nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: clip;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.nav-count {
+  margin-left: auto;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--warn);
+  background: var(--warn-soft);
+  transition:
+    opacity var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.sidebar-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.sidebar-toggle {
+  color: var(--text-3);
+}
+
+.sidebar-foot-text {
+  padding: 2px 15px 0;
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+/* Icon-only (collapsed, or the 641-960px rail): labels fade out in place, icons stay put. */
+.sidebar.is-icon-only .nav-label,
+.sidebar.is-icon-only .sidebar-section,
+.sidebar.is-icon-only .sidebar-top .brand-wordmark {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The pending count stays visible as a small badge on the icon */
+.sidebar.is-icon-only .nav-count {
+  position: absolute;
+  top: 4px;
+  left: 30px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+  box-shadow: 0 0 0 2px var(--bg-sunken);
+}
+
+/* Takes no room at all when icon-only, so it can never push the toggle out of view */
+.sidebar.is-icon-only .sidebar-foot-text {
+  display: none;
+}
+
+/* Drawer close button (phone widths only; rendered by the Sidebar component) */
+.sidebar-close {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.sidebar-close:hover {
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--text);
+}
+
+/* Tooltip (components/ui/Tooltip.jsx): portalled to <body>, fixed position */
+.tooltip {
+  position: fixed;
+  z-index: 200;
+  max-width: 260px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--surface-3);
+  box-shadow: var(--shadow-pop);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tooltip-in var(--dur-fast) var(--ease-out) both;
+}
+
+.tooltip--right {
+  transform: translateY(-50%);
+}
+
+.tooltip--bottom {
+  transform: translateX(-50%);
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    translate: -4px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ---------------------------------------------------------------- header */
+
+.header {
+  position: relative;
+  z-index: 20;
+  height: var(--header-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 15, 23, 0.82);
+  backdrop-filter: saturate(140%) blur(10px);
+}
+
+.header-brand {
+  display: none;
+}
+
+/* One line, always: when the header is tight the repository chip shrinks (ellipsis) first and the
+   section name goes next; the page name itself never wraps. */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.crumbs > span,
+.crumbs > svg,
+.crumbs b {
+  flex: none;
+}
+
+.crumbs b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.crumbs .repo-chip {
+  flex: 0 1 auto;
+  min-width: 72px;
+  margin-left: 6px;
+}
+
+@media (max-width: 860px) {
+  .crumbs > span:first-child,
+  .crumbs > span:first-child + svg {
+    display: none;
+  }
+}
+
+.header-spacer {
+  flex: 1;
+}
+
+.repo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------- responsive shell */
+
+/* .header scope: .btn (controls.css, loaded later) would otherwise win and show it at every width */
+.header .header-menu-button,
+.mobile-backdrop {
+  display: none;
+}
+
+/*
+ * Narrow desktop / tablet (641-960px, including a laptop window with DevTools docked): the sidebar stays
+ * in the grid as the icon rail (the Sidebar component adds .is-icon-only), so it never disappears and
+ * never covers content.
+ */
+@media (max-width: 960px) {
+  .shell,
+  .shell.is-collapsed {
+    grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr);
+  }
+
+  .header {
+    padding: 0 12px;
+    gap: 10px;
+  }
+
+  .page {
+    padding: 20px 16px 48px;
+  }
+}
+
+/*
+ * Phones (<=640px): the sidebar becomes an off-canvas drawer opened from the header menu button.
+ * It is inert while closed (no Tab stops off-screen); Escape, the backdrop, its close button and
+ * any navigation close it.
+ */
+@media (max-width: 640px) {
+  .shell,
+  .shell.is-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(288px, 86vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform var(--dur-drawer) var(--ease-sidebar),
+      visibility 0s linear var(--dur-drawer);
+    box-shadow: none;
+  }
+
+  .shell.is-mobile-open .sidebar {
+    transform: none;
+    visibility: visible;
+    box-shadow: var(--shadow-pop);
+    transition:
+      transform var(--dur-drawer) var(--ease-sidebar),
+      visibility 0s;
+  }
+
+  .mobile-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(4, 6, 10, 0.62);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-drawer) var(--ease-out);
+  }
+
+  .shell.is-mobile-open .mobile-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .header .header-menu-button {
+    display: inline-flex;
+  }
+
+  .header-brand {
+    display: flex;
+  }
+
+  .crumbs {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .page-title {
+    font-size: 19px;
+  }
+}

@@ -73,6 +73,15 @@ public class IndexJob {
     @Column(name = "removed_files", nullable = false)
     private int removedFiles;
 
+    // ---- V11: the max-files cap is reported, never silent ----
+
+    /** Eligible files not indexed because {@code app.indexing.max-files} was reached. */
+    @Column(name = "skipped_files", nullable = false)
+    private int skippedFiles;
+
+    @Column(name = "limit_reached", nullable = false)
+    private boolean limitReached;
+
     public static final String MODE_FULL = "FULL";
     public static final String MODE_INCREMENTAL = "INCREMENTAL";
     public static final String TRIGGER_MANUAL = "MANUAL";
@@ -111,6 +120,20 @@ public class IndexJob {
 
     public void setRemovedFiles(int removedFiles) {
         this.removedFiles = Math.max(0, removedFiles);
+    }
+
+    /** V11: files skipped by the max-files cap in this run (negative counts become 0). */
+    public void setSkippedFiles(int skippedFiles) {
+        this.skippedFiles = Math.max(0, skippedFiles);
+        this.limitReached = this.skippedFiles > 0;
+    }
+
+    public int getSkippedFiles() {
+        return skippedFiles;
+    }
+
+    public boolean isLimitReached() {
+        return limitReached;
     }
 
     public String getMode() {

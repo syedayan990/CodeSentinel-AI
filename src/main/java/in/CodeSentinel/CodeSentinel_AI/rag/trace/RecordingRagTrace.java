@@ -1,6 +1,8 @@
 package in.CodeSentinel.CodeSentinel_AI.rag.trace;
 
 import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.CallKind;
+import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Channel;
+import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Endpoint;
 import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Outcome;
 import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Stage;
 import in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.StreamMark;
@@ -9,6 +11,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 /**
@@ -39,9 +43,22 @@ public final class RecordingRagTrace implements RagTrace {
         void beforeCall(CallKind kind, long inputTokenUpperBound);
     }
 
+    /** Upper bound for every candidate / excerpt list kept by a trace (no unbounded allocation). */
+    public static final int MAX_LIST_SIZE = 50;
+
     private final LongSupplier nanoClock;
     private final PreCallListener listener;
     private final long startNanos;
+    /** Milestone 1: correlation id, endpoint and the one-shot completion listener (all null in the eval harness). */
+    private final String traceId;
+    private final Endpoint endpoint;
+    private final Consumer<TraceSnapshot> onComplete;
+    private final AtomicBoolean completed = new AtomicBoolean();
+    private final Map<Channel, List<CandidateRef>> channels = new EnumMap<>(Channel.class);
+    private Long repoId;
+    private String indexedCommit;
+    private RetrievalCounts retrievalCounts;
+    private RetrievalLimits retrievalLimits;
 
     private final Map<Stage, Long> stageNanos = new EnumMap<>(Stage.class);
     private final Map<StreamMark, Long> marksNanos = new EnumMap<>(StreamMark.class);
@@ -75,8 +92,20 @@ public final class RecordingRagTrace implements RagTrace {
     }
 
     public RecordingRagTrace(LongSupplier nanoClock, PreCallListener listener) {
+        this(nanoClock, listener, null, null, null);
+    }
+
+    /**
+     * Development trace of a real request: {@code onComplete} receives the snapshot exactly once, on the first
+     * {@link #complete()}. It must not throw; if it does, the exception is swallowed (diagnostics never fail a request).
+     */
+    public RecordingRagTrace(LongSupplier nanoClock, PreCallListener listener, String traceId, Endpoint endpoint,
+                             Consumer<TraceSnapshot> onComplete) {
         this.nanoClock = nanoClock;
         this.listener = listener;
+        this.traceId = traceId;
+        this.endpoint = endpoint;
+        this.onComplete = onComplete;
         this.startNanos = nanoClock.getAsLong();
         for (CallKind k : CallKind.values()) {
             invocations.put(k, new ArrayList<>());
@@ -93,9 +122,42 @@ public final class RecordingRagTrace implements RagTrace {
         stageNanos.merge(stage, nanos, Long::sum);
     }
 
-    @Override public synchronized void rankedCandidates(List<CandidateRef> list) { ranked = List.copyOf(list); }
+    @Override public synchronized void rankedCandidates(List<CandidateRef> list) { ranked = bounded(list); }
 
-    @Override public synchronized void sentExcerpts(List<CandidateRef> list) { sent = List.copyOf(list); }
+    @Override public synchronized void sentExcerpts(List<CandidateRef> list) { sent = bounded(list); }
+
+    @Override public String traceId() { return traceId; }
+
+    @Override
+    public synchronized void repository(Long repo, String commit) {
+        repoId = repo;
+        indexedCommit = commit;
+    }
+
+    @Override
+    public synchronized void channelCandidates(Channel channel, List<CandidateRef> list) {
+        if (channel != null) {
+            channels.put(channel, bounded(list));
+        }
+    }
+
+    @Override
+    public synchronized void retrievalCounts(int vectorHits, int keywordHits, int identifierHits, Double bestDistance) {
+        retrievalCounts = new RetrievalCounts(vectorHits, keywordHits, identifierHits, bestDistance);
+    }
+
+    @Override
+    public synchronized void retrievalLimits(int vectorTopK, int keywordTopK, int finalTopK, double maxDistance) {
+        retrievalLimits = new RetrievalLimits(vectorTopK, keywordTopK, finalTopK, maxDistance);
+    }
+
+    /** Immutable copy of at most {@link #MAX_LIST_SIZE} elements (null-safe). */
+    static List<CandidateRef> bounded(List<CandidateRef> list) {
+        if (list == null || list.isEmpty()) {
+            return List.of();
+        }
+        return List.copyOf(list.size() <= MAX_LIST_SIZE ? list : list.subList(0, MAX_LIST_SIZE));
+    }
 
     @Override
     public void providerCallStarting(CallKind kind, long inputTokenUpperBound) {
@@ -172,6 +234,20 @@ public final class RecordingRagTrace implements RagTrace {
         }
     }
 
+    /** Finishes, then hands the snapshot to the completion listener exactly once (outside the lock). */
+    @Override
+    public void complete() {
+        finish();
+        if (!completed.compareAndSet(false, true) || onComplete == null) {
+            return;
+        }
+        try {
+            onComplete.accept(snapshot());
+        } catch (RuntimeException ignored) {
+            // Diagnostics must never change the outcome of the request.
+        }
+    }
+
     public synchronized TraceSnapshot snapshot() {
         Map<Stage, Long> stageMs = new EnumMap<>(Stage.class);
         stageNanos.forEach((k, v) -> stageMs.put(k, v / 1_000_000));
@@ -183,7 +259,12 @@ public final class RecordingRagTrace implements RagTrace {
                 usageOf(CallKind.EMBEDDING), usageOf(CallKind.CHAT),
                 invocations.get(CallKind.EMBEDDING).size(), invocations.get(CallKind.CHAT).size(),
                 boundOf(CallKind.EMBEDDING), boundOf(CallKind.CHAT),
-                responseModel, embeddingModel, gateReason, grounding, failureCode, outcome, accountingAnomalies);
+                responseModel, embeddingModel, gateReason, grounding, failureCode, outcome, accountingAnomalies,
+                traceId, endpoint, repoId, indexedCommit,
+                channels.getOrDefault(Channel.VECTOR, List.of()),
+                channels.getOrDefault(Channel.KEYWORD, List.of()),
+                channels.getOrDefault(Channel.IDENTIFIER, List.of()),
+                retrievalCounts, retrievalLimits);
     }
 
     /** NOT_APPLICABLE without invocations; otherwise the usage of the last invocation. */
@@ -216,7 +297,28 @@ public final class RecordingRagTrace implements RagTrace {
             String grounding,
             String failureCode,
             Outcome outcome,
-            int accountingAnomalies
+            int accountingAnomalies,
+            // Milestone 1 (null / empty in the eval harness):
+            String traceId,
+            Endpoint endpoint,
+            Long repoId,
+            String indexedCommit,
+            /* vector channel before fusion; score = cosine distance */
+            List<CandidateRef> vectorCandidates,
+            /* keyword channel before fusion; score = ts_rank_cd */
+            List<CandidateRef> keywordCandidates,
+            /* identifier channel before fusion; score = match rank (1, 2 or 3) */
+            List<CandidateRef> identifierCandidates,
+            RetrievalCounts retrievalCounts,
+            RetrievalLimits retrievalLimits
     ) {
+    }
+
+    /** Candidate counts per channel; bestDistance is the lowest vector distance or null. */
+    public record RetrievalCounts(int vectorHits, int keywordHits, int identifierHits, Double bestDistance) {
+    }
+
+    /** Retrieval limits in force for the request. */
+    public record RetrievalLimits(int vectorTopK, int keywordTopK, int finalTopK, double maxDistance) {
     }
 }

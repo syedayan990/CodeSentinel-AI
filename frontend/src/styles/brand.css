@@ -1,0 +1,94 @@
+/* CodeSentinel AI signature: shield mark + wordmark with a slow ambient glow */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand-mark {
+  flex: none;
+  display: block;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.brand:hover .brand-mark {
+  transform: rotate(-4deg);
+}
+
+.brand-wordmark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  isolation: isolate;
+}
+
+/* The glow is a blurred copy of the gradient sitting behind the text, never a text-shadow halo */
+.brand-wordmark::before {
+  content: '';
+  position: absolute;
+  inset: -6px -14px;
+  z-index: -1;
+  background: radial-gradient(60% 70% at 55% 55%, rgba(98, 160, 255, 0.32), rgba(73, 198, 187, 0.12) 60%, transparent 80%);
+  filter: blur(12px);
+  opacity: 0.4;
+  animation: brand-breathe 7s var(--ease-in-out) infinite;
+  pointer-events: none;
+  transition: opacity 400ms var(--ease-out);
+}
+
+.brand:hover .brand-wordmark::before {
+  opacity: 0.8;
+  animation-play-state: paused;
+}
+
+.brand-name {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.brand-name em {
+  font-style: normal;
+  background: var(--brand-gradient);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: background-position 900ms var(--ease-out);
+}
+
+.brand:hover .brand-name em {
+  background-position: 100% 0;
+}
+
+.brand-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--teal-300);
+  padding: 1px 5px;
+  border: 1px solid rgba(69, 199, 184, 0.35);
+  border-radius: 4px;
+  line-height: 1.4;
+  transform: translateY(-1px);
+}
+
+.brand--large .brand-name {
+  font-size: 22px;
+}
+
+.brand--large .brand-tag {
+  font-size: 12px;
+}

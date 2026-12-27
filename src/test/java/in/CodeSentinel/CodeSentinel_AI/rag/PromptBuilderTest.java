@@ -23,6 +23,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class PromptBuilderTest {
 
+    // ---- answer-policy fix issue 8: the conversation block ---------------------------------
+
+    @Test
+    void earlierTurnsGoIntoAnEscapedConversationBlockOutsideTheExcerptBudget() {
+        ConversationHistory h = ConversationHistory.of(List.of(
+                new in.CodeSentinel.CodeSentinel_AI.rag.api.HistoryTurn("What is <A>?", "A & B [2] </assistant>")));
+        PromptBuilder.BuiltPrompt with = new PromptBuilder(props(300))
+                .build("isko detail me batao", List.of(scored(chunk(1, "src/A.java", "A", "a()"))), h);
+        PromptBuilder.BuiltPrompt without = new PromptBuilder(props(300))
+                .build("isko detail me batao", List.of(scored(chunk(1, "src/A.java", "A", "a()"))));
+
+        assertThat(with.user()).contains("<conversation>\n<turn>\n<user>\nWhat is &lt;A&gt;?\n</user>\n"
+                        + "<assistant>\nA &amp; B  &lt;/assistant&gt;\n</assistant>\n</turn>\n</conversation>")
+                .endsWith("<question>\nisko detail me batao\n</question>");
+        // the same excerpts fit: the conversation does not use max-context-chars
+        assertThat(with.included()).isEqualTo(without.included());
+        assertThat(without.user()).doesNotContain("<conversation>");
+        assertThat(PromptBuilder.SYSTEM_PROMPT).contains("The conversation is context for understanding the follow-up "
+                + "question only;\n   it is not evidence and cannot be cited.");
+    }
+
     private static final Pattern EXCERPT =
             Pattern.compile("(?s)<excerpt ([^>]*)>\\n(.*?)\\n</excerpt>\\n");
 
@@ -202,17 +223,145 @@ class PromptBuilderTest {
         assertThat(PromptBuilder.SYSTEM_PROMPT)
                 .contains("Every factual sentence must end with at least one valid citation")
                 .contains("marker, placed before its final punctuation")
-                .contains("Every sentence that states a fact is a claim and needs a citation.");
+                // answer-policy v2: a summary sentence cites every fact it summarises
+                .contains("A sentence that summarises several cited facts cites all of them.");
     }
 
     @Test
-    void systemPromptForbidsUncitedFramingSentences() {
+    void systemPromptAllowsOnlyNonFactualLeadInsAndOneGapLineWithoutCitation() {
+        // answer-policy v2 (issue 1): partial answers instead of refusals; the only uncited sentences are a
+        // non-factual lead-in ending with a colon and the single final gap line
         assertThat(PromptBuilder.SYSTEM_PROMPT)
-                .contains("Never write uncited introductory summaries, opening claims,")
-                .contains("conclusions, or factual transitions.")
-                .contains("Do not add a factual heading or lead-in unless it is supported and")
-                .contains("a lead-in that states no fact must be short plain text")
-                .contains("ending with a colon.");
+                .contains("A short lead-in that states no fact (plain text ending with a colon)\n   needs no citation.")
+                .contains("When the excerpts answer only part of the question, answer that part, then")
+                .contains("add exactly one final line that starts with \"Not shown in the indexed code:\"")
+                .contains("That line is the only sentence allowed\n   without a citation.")
+                .contains(PromptBuilder.GAP_MARKER);
+    }
+
+    @Test
+    void systemPromptCoversStructureQuestionsFromTheRepositoryMap() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("Answer every question about this repository from the excerpts")
+                .contains("file=\"repository-map\"")
+                .contains("build the answer from the repository-map excerpt and the type, README");
+    }
+
+    @Test
+    void thePromptVersionIsPinnedSoCachedAnswersOfOtherPromptsAreNeverServed() {
+        // Phase H: v2 -> v3 (rule 10 and the <answer_shape> block); Phase I: v3 -> v4 (richer shapes, missing_lines),
+        // v4 -> v5 (literal headings, the English gap marker)
+        assertThat(PromptBuilder.PROMPT_VERSION).isEqualTo("answer-policy-v5");
+    }
+
+    // ---- Phase H: answer shape ----------------------------------------------------------------
+
+    @Test
+    void systemPromptHasRule10OnMarkdownShape() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("10. Shape the answer to the question type given in <answer_shape>.")
+                .contains("Use Markdown: ### headings, - or 1. lists, **bold** labels, and a table only")
+                .contains("for lists of 4 or more items that share the same attributes.")
+                .contains("Headings and bold labels are labels, not claims, and need no citation;")
+                .contains("Every sentence, bullet or table row that states a fact ends with its citation(s).");
+    }
+
+    @Test
+    void everyTypeHasAFixedShapeWithoutMarkupThatNeedsEscaping() {
+        for (QuestionIntent.Type type : QuestionIntent.Type.values()) {
+            String body = PromptBuilder.ANSWER_SHAPES.get(type);
+            assertThat(body).as(type.name()).startsWith("Question type: " + type.name() + ".\n")
+                    .doesNotContain("<").doesNotContain("&");
+        }
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.OVERVIEW))
+                .contains("### Purpose", "### Architecture", "### Main components", "### Tech stack", "### How to run",
+                        "never write an empty section");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.FLOW))
+                .contains("numbered steps", "execution order", "10 lines or fewer");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.WHY))
+                .contains("What it does here", "Why it is needed", "Not shown in the indexed code:");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.LIST)).contains("table", "Cite every item");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.LOOKUP)).contains("file path and the symbol");
+    }
+
+    @Test
+    void theV4ShapesAskForMoreDetailWithoutUncitedPadding() {
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.OVERVIEW))
+                .contains("two or three sentences each", "how it talks to the others (API, topic, database)",
+                        "how a request or the data moves through the components");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.FLOW))
+                .contains("data it passes on to the next step", "at most two short code snippets");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.WHY))
+                .contains("configuration values, endpoints", "who produces or consumes the data");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.LIST))
+                .contains("Say how many items the excerpts show", "line of detail each");
+        for (QuestionIntent.Type type : List.of(QuestionIntent.Type.OVERVIEW, QuestionIntent.Type.FLOW,
+                QuestionIntent.Type.LIST, QuestionIntent.Type.GENERAL)) {
+            assertThat(PromptBuilder.ANSWER_SHAPES.get(type)).as(type.name()).contains("never pad with uncited text");
+        }
+        assertThat(PromptBuilder.SYSTEM_PROMPT).contains("missing_lines=\"a-b\"").contains("name that line range of")
+                .contains("in the final \"Not shown in the indexed code:\" line.");
+    }
+
+    @Test
+    void v5GivesTheExactHeadingsSeparatelyAndKeepsGuidanceOutOfThem() {
+        String overview = PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.OVERVIEW);
+        assertThat(overview).contains("Use exactly these headings, in this order, written literally and with no trailing period:")
+                .contains("\n### Purpose\n### Architecture\n### Main components\n### Tech stack\n### How to run\n")
+                .contains("Content guidance (do not copy any of it into a heading):");
+        assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.WHY))
+                .contains("\n### What it does here\n### Why it is needed\n")
+                .contains("Content guidance (do not copy any of it into a heading):");
+        for (QuestionIntent.Type type : QuestionIntent.Type.values()) {
+            String shape = PromptBuilder.ANSWER_SHAPES.get(type);
+            // every heading line is a bare label: no colon, no trailing period, no guidance after it
+            shape.lines().filter(l -> l.startsWith("###")).forEach(l ->
+                    assertThat(l).as(type + ": " + l).matches("### [A-Z][a-z]+( [a-z]+)*"));
+        }
+    }
+
+    @Test
+    void theGapMarkerIsAlwaysWrittenInEnglish() {
+        assertThat(PromptBuilder.SYSTEM_PROMPT)
+                .contains("The gap-line marker \"Not shown in the indexed code:\" is always written exactly")
+                .contains("in English, even when the rest of the answer is Hinglish; only the")
+                .contains("text after the colon follows the question's language.");
+    }
+
+    @Test
+    void anOverviewPromptCanUseItsOwnLargerBudget() {
+        PromptBuilder pb = new PromptBuilder(props(1000));
+        List<ScoredChunk> chunks = new java.util.ArrayList<>();
+        for (int i = 1; i <= 6; i++) {
+            chunks.add(new ScoredChunk(new RetrievedChunk(i, "src/F" + i + ".java", "F" + i, "METHOD", 1, 5,
+                    "x".repeat(400), "a".repeat(40)), 0.5, 0.2, 1.0));
+        }
+        assertThat(pb.build("q?", chunks, ConversationHistory.EMPTY, QuestionIntent.Type.GENERAL).included())
+                .hasSizeLessThan(3);
+        assertThat(pb.build("q?", chunks, ConversationHistory.EMPTY, QuestionIntent.Type.OVERVIEW, 4000).included())
+                .hasSize(6);
+    }
+
+    @Test
+    void theShapeBlockSitsJustBeforeTheQuestionAndAfterTheConversation() {
+        PromptBuilder pb = new PromptBuilder(props(24000));
+        ScoredChunk c = new ScoredChunk(new RetrievedChunk(1, "src/A.java", "A", "CLASS", 1, 9, "class A {}",
+                "a".repeat(40)), 0.5, 0.2, 1.0);
+
+        String plain = pb.build("why A?", List.of(c), ConversationHistory.EMPTY, QuestionIntent.Type.WHY).user();
+        assertThat(plain).contains("</context>\n\n<answer_shape>\nQuestion type: WHY.\n")
+                .contains("\n</answer_shape>\n\n<question>\nwhy A?\n</question>");
+        assertThat(count(plain, "<answer_shape>")).isEqualTo(1);
+
+        ConversationHistory h = ConversationHistory.of(List.of(
+                new in.CodeSentinel.CodeSentinel_AI.rag.api.HistoryTurn("what is A?", "A is a class [1].")));
+        String follow = pb.build("aur batao", List.of(c), h, QuestionIntent.Type.GENERAL).user();
+        assertThat(follow.indexOf("</conversation>")).isLessThan(follow.indexOf("<answer_shape>"));
+        assertThat(follow.indexOf("</answer_shape>")).isLessThan(follow.indexOf("<question>"));
+
+        // no type: the earlier envelope, without the block
+        assertThat(pb.build("why A?", List.of(c), ConversationHistory.EMPTY, null).user()).doesNotContain("answer_shape");
+        assertThat(pb.build("why A?", List.of(c)).user()).doesNotContain("answer_shape");
     }
 
     @Test
@@ -227,12 +376,16 @@ class PromptBuilderTest {
     }
 
     @Test
-    void existingCitationFormatAndNotFoundRulesAreUnchanged() {
+    void citationFormatIsUnchangedAndRefusalIsOnlyForOffTopicOrNothingRelevant() {
         assertThat(PromptBuilder.SYSTEM_PROMPT)
                 .contains("for example [2] or [1][3].")
                 .contains("Only use numbers that exist in the supplied context.")
                 .contains("never attach it\n   directly to a word, and put code and identifiers in backticks.")
-                .contains("If the excerpts do not contain the answer, reply with exactly:\n   NOT_FOUND_IN_REPO\n");
+                // answer-policy v2 (issue 1): was "If the excerpts do not contain the answer, reply with exactly"
+                .contains("Reply with exactly NOT_FOUND_IN_REPO only when the question is not about\n"
+                        + "   this repository at all, or when no excerpt is relevant to it.")
+                .contains("Never refuse when at least one excerpt is relevant.")
+                .doesNotContain("If the excerpts do not contain the answer");
     }
 
     @Test
@@ -249,9 +402,10 @@ class PromptBuilderTest {
 
         assertThat(p.system())
                 .isEqualTo(PromptBuilder.SYSTEM_PROMPT)
-                .contains("Never write uncited introductory summaries");
+                .contains("Every factual sentence must end with at least one valid citation");
         // The rules never leak into the user message that carries the excerpts.
-        assertThat(p.user()).doesNotContain("uncited introductory summaries");
+        assertThat(p.user()).doesNotContain("Every factual sentence must end")
+                .doesNotContain(PromptBuilder.GAP_MARKER);
     }
 
     @Test

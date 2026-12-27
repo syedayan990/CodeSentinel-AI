@@ -33,6 +33,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -104,7 +105,7 @@ class ChatStreamControllerSecurityTest {
                 .andExpect(request().asyncNotStarted())
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(ragService, rateLimiter);
-        verify(streamService, never()).start(any(), any());
+        verify(streamService, never()).start(any(RagService.Admission.class), any());
     }
 
     @Test
@@ -115,7 +116,7 @@ class ChatStreamControllerSecurityTest {
                         "Bearer " + token("42", Instant.now().minusSeconds(120))))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(ragService, rateLimiter);
-        verify(streamService, never()).start(any(), any());
+        verify(streamService, never()).start(any(RagService.Admission.class), any());
     }
 
     @Test
@@ -125,7 +126,7 @@ class ChatStreamControllerSecurityTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
         verifyNoInteractions(ragService, rateLimiter);
-        verify(streamService, never()).start(any(), any());
+        verify(streamService, never()).start(any(RagService.Admission.class), any());
     }
 
     @Test
@@ -138,7 +139,7 @@ class ChatStreamControllerSecurityTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "9"));
         verifyNoInteractions(ragService);
-        verify(streamService, never()).start(any(), any());
+        verify(streamService, never()).start(any(RagService.Admission.class), any());
     }
 
     /**
@@ -148,11 +149,15 @@ class ChatStreamControllerSecurityTest {
      */
     @Test
     void validTokenStreamsMetaAndDoneThroughTheSecurityChainIncludingAsyncDispatch() throws Exception {
-        RagService.Prepared prepared = mock(RagService.Prepared.class);
-        when(ragService.prepare(eq(42L), eq(1L), anyString())).thenReturn(prepared);
-        when(streamService.transportTimeoutMillis(prepared)).thenReturn(5_000L);
-        when(streamService.start(eq(prepared), any())).thenAnswer(inv -> {
+        // Phase I: admission before the response; the stream prepares the answer and sends status events
+        RagService.Admission admission = mock(RagService.Admission.class);
+        when(ragService.admitStream(eq(42L), eq(1L), anyString(), anyList())).thenReturn(admission);
+        when(streamService.transportTimeoutMillis(admission)).thenReturn(5_000L);
+        when(streamService.start(eq(admission), any())).thenAnswer(inv -> {
             RagStreamService.Sink sink = inv.getArgument(1);
+            sink.send(new RagStreamEvent.Status(RagStreamEvent.Status.UNDERSTANDING, null, 3));
+            sink.send(new RagStreamEvent.Status(RagStreamEvent.Status.READING,
+                    new RagStreamEvent.Status.Detail(12, 7), 900));
             sink.send(new RagStreamEvent.Meta("req-1", 1, 1, 1, 0.2));
             sink.send(new RagStreamEvent.Token("Refunds use apply [1]."));
             sink.send(new RagStreamEvent.Done(true, true, List.of(), null, "gpt-test", 5, "Refunds use apply [1]."));
@@ -169,11 +174,17 @@ class ChatStreamControllerSecurityTest {
 
         assertThat(r.getResponse().getContentType()).startsWith(MediaType.TEXT_EVENT_STREAM_VALUE);
         String body = r.getResponse().getContentAsString();
-        assertThat(body).contains("event:meta").contains("event:token").contains("event:done")
+        assertThat(body).contains("event:status").contains("event:meta").contains("event:token").contains("event:done")
                 .doesNotContain("event:error");
+        assertThat(body).contains("\"stage\":\"reading\"").contains("\"excerpts\":12").contains("\"files\":7");
+        assertThat(body.indexOf("event:status")).isLessThan(body.indexOf("event:meta"));
         assertThat(body.indexOf("event:meta")).isLessThan(body.indexOf("event:done"));
+        // Phase I: never cached, never buffered by a proxy, never compressed
+        assertThat(r.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-cache, no-store");
+        assertThat(r.getResponse().getHeader("X-Accel-Buffering")).isEqualTo("no");
+        assertThat(r.getResponse().getHeader(HttpHeaders.CONTENT_ENCODING)).isNull();
         verify(rateLimiter, times(1)).acquire(42L);
-        verify(streamService, times(1)).start(eq(prepared), any());
+        verify(streamService, times(1)).start(eq(admission), any());
     }
 
     @Test
@@ -182,6 +193,6 @@ class ChatStreamControllerSecurityTest {
                         "Bearer " + token("42", Instant.now().plusSeconds(600))))
                 .andExpect(status().isMethodNotAllowed());
         verifyNoInteractions(ragService);
-        verify(streamService, never()).start(any(), any());
+        verify(streamService, never()).start(any(RagService.Admission.class), any());
     }
 }

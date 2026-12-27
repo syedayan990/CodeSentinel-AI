@@ -1,0 +1,107 @@
+/*
+ * Design tokens. Every colour in the app comes from here; components never hard-code hex values.
+ * The palette is built around a cool charcoal-navy base with two accents: a muted signal blue
+ * (interaction, focus, links) and a muted teal (healthy / grounded / ready states).
+ */
+:root {
+  color-scheme: dark;
+
+  /* Base surfaces, darkest to lightest */
+  --bg-sunken: #070a10;
+  --bg: #0b0f17;
+  --surface-1: #0f141e;
+  --surface-2: #141a26;
+  --surface-3: #1a2131;
+  --surface-hover: #1d2536;
+  --surface-glass: rgba(16, 22, 34, 0.72);
+
+  /* Lines */
+  --line-faint: rgba(148, 163, 184, 0.07);
+  --line: rgba(148, 163, 184, 0.12);
+  --line-strong: rgba(148, 163, 184, 0.2);
+
+  /* Text */
+  --text: #e4e9f2;
+  --text-2: #a5afc0;
+  --text-3: #6d788b;
+  --text-inverse: #0b0f17;
+
+  /* Accents */
+  --blue-300: #a9c8ff;
+  --blue-400: #7fb2ff;
+  --blue-500: #5b8def;
+  --blue-600: #3f6fd1;
+  --indigo-400: #959cf6;
+  --teal-300: #7fe0d4;
+  --teal-400: #45c7b8;
+  --teal-500: #2ea89a;
+
+  --accent: var(--blue-400);
+  --accent-strong: var(--blue-500);
+  --accent-soft: rgba(127, 178, 255, 0.12);
+  --accent-ring: rgba(127, 178, 255, 0.45);
+
+  /* Status */
+  --ok: #4cc38a;
+  --ok-soft: rgba(76, 195, 138, 0.12);
+  --warn: #e3b55a;
+  --warn-soft: rgba(227, 181, 90, 0.12);
+  --danger: #ee6a72;
+  --danger-soft: rgba(238, 106, 114, 0.12);
+
+  /* Review severities */
+  --sev-critical: #ef5f6b;
+  --sev-high: #f0924c;
+  --sev-medium: #dcbc5a;
+  --sev-low: #7fb2ff;
+
+  /* Signature gradient: blue into teal, never purple */
+  --brand-gradient: linear-gradient(100deg, #9cc2ff 0%, #6fa8ff 38%, #49c6bb 100%);
+
+  /* Shape */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Depth */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 18px 48px -16px rgba(0, 0, 0, 0.75);
+
+  /* Type */
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
+  /* Sidebar width and mobile drawer: a quick start that settles softly, no overshoot */
+  --ease-sidebar: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-sidebar: 220ms;
+  --dur-drawer: 220ms;
+
+  /* Elevation for interactive cards on hover */
+  --shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 32px -14px rgba(0, 0, 0, 0.7);
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 72px;
+  --header-h: 60px;
+}
+
+/* Code highlighting palette (calm, readable on --bg-sunken) */
+:root {
+  --code-text: #d3dae6;
+  --code-keyword: #8fb4ff;
+  --code-type: #6fd3c6;
+  --code-string: #d9c08a;
+  --code-number: #e59b7c;
+  --code-comment: #5f6b7e;
+  --code-annotation: #b49cf0;
+  --code-fn: #e6e9ef;
+}

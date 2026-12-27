@@ -1,4 +1,3 @@
-
 package in.CodeSentinel.CodeSentinel_AI.auth;
 
 import in.CodeSentinel.CodeSentinel_AI.user.User;
@@ -9,7 +8,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-import org.springframework.http.MediaType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
@@ -21,27 +23,47 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
+/**
+ * Finishes GitHub sign-in.
+ *
+ * <ol>
+ *   <li>Creates or updates the CodeSentinel user from the GitHub profile.</li>
+ *   <li>Encrypts and stores the GitHub access token in the {@link TokenVault} (it never reaches the browser).</li>
+ *   <li>Drops the OAuth session (the API itself stays stateless).</li>
+ *   <li>Issues a single-use hand-off code ({@link LoginHandoffStore}) in an HttpOnly, SameSite=Strict cookie and
+ *       redirects to the frontend's {@code #/auth/callback}. The frontend exchanges it for the CodeSentinel JWT with
+ *       {@code POST /api/auth/exchange} and keeps that JWT in memory only.</li>
+ * </ol>
+ *
+ * Neither token is ever written to a URL, a response body of this redirect, or a log. Any failure sends the browser
+ * to the sign-in page with a fixed error code instead of an error page.
+ */
 @Component
 public class OAuth2LoginSuccessHandler
         implements AuthenticationSuccessHandler {
 
+    private static final Logger log = LoggerFactory.getLogger(OAuth2LoginSuccessHandler.class);
+
     private final UserService userService;
-    private final JwtService jwtService;
     private final TokenVault tokenVault;
     private final OAuth2AuthorizedClientRepository authorizedClients;
+    private final LoginHandoffStore handoffs;
+    private final LoginRedirects redirects;
 
     public OAuth2LoginSuccessHandler(
             UserService userService,
-            JwtService jwtService,
             TokenVault tokenVault,
-            OAuth2AuthorizedClientRepository authorizedClients
+            OAuth2AuthorizedClientRepository authorizedClients,
+            LoginHandoffStore handoffs,
+            @Value("${app.frontend.base-url:http://localhost:5173}") String frontendBaseUrl,
+            @Value("${app.auth.cookie-secure:false}") boolean secureCookie
     ) {
         this.userService = userService;
-        this.jwtService = jwtService;
         this.tokenVault = tokenVault;
         this.authorizedClients = authorizedClients;
+        this.handoffs = handoffs;
+        this.redirects = new LoginRedirects(frontendBaseUrl, secureCookie);
     }
 
     @Override
@@ -51,110 +73,74 @@ public class OAuth2LoginSuccessHandler
             Authentication authentication
     ) throws IOException {
 
-        // 1. Validate authentication type
+        String code;
+        try {
+            code = completeLogin(request, response, authentication);
+        } catch (RuntimeException e) {
+            // Exception type only: messages could carry provider details.
+            log.warn("GitHub sign-in could not be completed errorType={}", e.getClass().getSimpleName());
+            endOAuthSession(request);
+            noStore(response);
+            response.sendRedirect(redirects.errorUrl(LoginRedirects.ERROR_FAILED));
+            return;
+        }
+
+        endOAuthSession(request);
+        noStore(response);
+        response.addHeader(HttpHeaders.SET_COOKIE, redirects.handoffCookie(code, handoffs.ttl()).toString());
+        response.sendRedirect(redirects.callbackUrl());
+    }
+
+    /** Upserts the user, vaults the GitHub token and returns a fresh hand-off code. */
+    private String completeLogin(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            Authentication authentication
+    ) {
         if (!(authentication instanceof OAuth2AuthenticationToken oauth)) {
-            throw new IllegalStateException(
-                    "Invalid OAuth2 authentication"
-            );
+            throw new IllegalStateException("Invalid OAuth2 authentication");
         }
 
-        String registrationId =
-                oauth.getAuthorizedClientRegistrationId();
-
-        // 2. This handler currently supports GitHub only
+        String registrationId = oauth.getAuthorizedClientRegistrationId();
         if (!TokenVault.GITHUB.equals(registrationId)) {
-            throw new IllegalStateException(
-                    "Unsupported OAuth provider"
-            );
+            throw new IllegalStateException("Unsupported OAuth provider");
         }
 
-        // 3. Extract GitHub user profile
         OAuth2User githubUser = oauth.getPrincipal();
-
-        // 4. Create or update user in PostgreSQL
         User user = userService.upsertFromGitHub(githubUser);
 
-        // 5. Load GitHub authorized client
-        OAuth2AuthorizedClient client =
-                authorizedClients.loadAuthorizedClient(
-                        registrationId,
-                        authentication,
-                        request
-                );
-
+        OAuth2AuthorizedClient client = authorizedClients.loadAuthorizedClient(registrationId, authentication, request);
         if (client == null) {
-            throw new IllegalStateException(
-                    "GitHub authorized client not found"
-            );
+            throw new IllegalStateException("GitHub authorized client not found");
         }
 
-        // 6. Extract GitHub access token
         OAuth2AccessToken accessToken = client.getAccessToken();
-
-        if (accessToken == null
-                || accessToken.getTokenValue() == null
-                || accessToken.getTokenValue().isBlank()) {
-
-            throw new IllegalStateException(
-                    "GitHub access token is missing"
-            );
+        if (accessToken == null || accessToken.getTokenValue() == null || accessToken.getTokenValue().isBlank()) {
+            throw new IllegalStateException("GitHub access token is missing");
         }
 
-        // 7. Extract scopes
-        String scopes = String.join(
-                " ",
-                accessToken.getScopes()
-        );
+        // The scopes GitHub actually granted (they decide whether private repositories can be listed).
+        String scopes = String.join(" ", accessToken.getScopes());
 
-        // 8. Encrypt and persist token using TokenVault
-        tokenVault.store(
-                user.getId(),
-                TokenVault.GITHUB,
-                accessToken.getTokenValue(),
-                scopes,
-                accessToken.getExpiresAt()
-        );
+        // AES-GCM encrypted at rest; the plaintext token never leaves the server.
+        tokenVault.store(user.getId(), TokenVault.GITHUB, accessToken.getTokenValue(), scopes, accessToken.getExpiresAt());
 
-        // 9. Issue application JWT
-        // GitHub token is NOT used as application JWT
-        JwtService.IssuedToken token = jwtService.issue(user);
+        // The GitHub token is no longer needed in the OAuth session.
+        authorizedClients.removeAuthorizedClient(registrationId, authentication, request, response);
 
-        // 10. Remove GitHub authorized client from session storage
-        authorizedClients.removeAuthorizedClient(
-                registrationId,
-                authentication,
-                request,
-                response
-        );
+        return handoffs.issue(user.getId());
+    }
 
-        // 11. Invalidate OAuth session
+    private static void endOAuthSession(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-
         if (session != null) {
             session.invalidate();
         }
-
         SecurityContextHolder.clearContext();
+    }
 
-        // 12. Return application JWT to client
-        response.setStatus(HttpServletResponse.SC_OK);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(
-                StandardCharsets.UTF_8.name()
-        );
-
-        response.setHeader("Cache-Control", "no-store");
-        response.setHeader("Pragma", "no-cache");
-
-        response.getWriter().write(
-                String.format(
-                        "{\"accessToken\":\"%s\",\"tokenType\":\"%s\",\"expiresIn\":%d}",
-                        token.accessToken(),
-                        token.tokenType(),
-                        token.expiresIn()
-                )
-        );
-
-        response.getWriter().flush();
+    private static void noStore(HttpServletResponse response) {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        response.setHeader(HttpHeaders.PRAGMA, "no-cache");
     }
 }

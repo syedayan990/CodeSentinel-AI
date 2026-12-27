@@ -1,0 +1,17 @@
+# CodeSentinel AI - Prometheus scrape configuration (Part 12).
+# The app exposes metrics on its MANAGEMENT port (MANAGEMENT_PORT, default 8081), never on 8080.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: codesentinel
+    metrics_path: /actuator/prometheus
+    scheme: http
+    basic_auth:
+      username: prometheus
+      # mounted from observability/prometheus/scrape_password (git-ignored); same value as PROMETHEUS_SCRAPE_PASSWORD
+      password_file: /etc/prometheus/scrape_password
+    static_configs:
+      - targets:
+          - host.docker.internal:8081

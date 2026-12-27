@@ -28,6 +28,7 @@ import reactor.test.scheduler.VirtualTimeScheduler;
 import java.time.Duration;
 import java.util.List;
 
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -88,6 +89,7 @@ class RagAnsweredByStreamTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(requestSpec.call()).thenReturn(callSpec);
 

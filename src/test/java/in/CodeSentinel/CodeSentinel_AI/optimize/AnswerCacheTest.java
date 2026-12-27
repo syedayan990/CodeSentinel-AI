@@ -133,7 +133,8 @@ class AnswerCacheTest {
         assertThat(cache.exact(repo(11, 7, SHA), QUESTION)).isEmpty();            // another repository
         assertThat(cache.exact(repo, "What does OwnerController.processFindForm render?")).isEmpty();
         assertThat(store.keySet()).singleElement().satisfies(k -> {
-            assertThat(k).startsWith("codesentinel:cache:answer:v1:10:" + SHA + ":");
+            // answer-policy fix: the prompt version is part of the key
+            assertThat(k).startsWith("codesentinel:cache:answer:v2:answer-policy-v5:10:" + SHA + ":");   // Phase H: payload v2, prompt v3
             assertThat(k).doesNotContainIgnoringCase("processfindform");          // never the question text
         });
     }
@@ -214,9 +215,32 @@ class AnswerCacheTest {
         assertThat(params[1]).isEqualTo(10L);
         assertThat(params[2]).isEqualTo(7L);
         assertThat(params[3]).isEqualTo(SHA);
-        assertThat(params[4]).isEqualTo(QuestionKey.guardHash(QUESTION));
+        // answer-policy fix: the guard is bound to the prompt version (was the bare QuestionKey.guardHash)
+        assertThat(params[4]).isEqualTo(AnswerCache.semanticGuard(QUESTION))
+                .isNotEqualTo(QuestionKey.guardHash(QUESTION));
         assertThat(AnswerCache.SEMANTIC_LOOKUP).contains("r.user_id = ?").contains("ac.guard_hash = ?")
                 .contains("ac.expires_at > now()");
         verify(redis, never()).delete(anyString());
+        // and the exact key carries the prompt version too, so answers of the old prompt are unreachable
+        assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v5:");   // Phase H
+    }
+
+    // ------------------------------------------------------------------ Phase H: suggestions in the payload
+
+    @Test
+    void cachedAnswersKeepTheirSuggestionsAndOlderPayloadsStillRead() {
+        tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
+        in.CodeSentinel.CodeSentinel_AI.rag.api.ChatAnswer answer = new in.CodeSentinel.CodeSentinel_AI.rag.api.ChatAnswer(
+                "A [1].", true, true, List.of(), true, "m", null, null, 5, null, false,
+                List.of("How does `A` work?", "Explain the architecture of this project"));
+        AnswerCache.CachedAnswer cached = AnswerCache.CachedAnswer.of(answer);
+        assertThat(cached.suggestions()).containsExactly("How does `A` work?", "Explain the architecture of this project");
+        assertThat(mapper.readValue(mapper.writeValueAsString(cached), AnswerCache.CachedAnswer.class)).isEqualTo(cached);
+
+        AnswerCache.CachedAnswer v1 = mapper.readValue(
+                "{\"answer\":\"A [1].\",\"found\":true,\"grounded\":true,\"citations\":[],\"model\":\"m\"}",
+                AnswerCache.CachedAnswer.class);
+        assertThat(v1.suggestions()).as("a v1 payload (no suggestions) reads as none").isEmpty();
+        assertThat(AnswerCache.VERSION).isEqualTo("v2");
     }
 }

@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import static org.mockito.Mockito.lenient;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.SHA;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.chunk;
 import static in.CodeSentinel.CodeSentinel_AI.rag.RagTestFixtures.props;
@@ -112,6 +113,7 @@ class RagOptimizationTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
@@ -185,6 +187,32 @@ class RagOptimizationTest {
         verify(retriever, times(1)).retrieve(anyLong(), anyLong(), anyString(), any());
         verify(chatClient, times(1)).prompt();
         assertThat(ledger.reservations).hasSize(reservations);      // a hit reserves nothing
+    }
+
+    @Test
+    void milestone1ACacheShortCircuitFinishesTheDevelopmentTraceWithoutProviderCalls() {
+        java.util.List<in.CodeSentinel.CodeSentinel_AI.rag.trace.RecordingRagTrace.TraceSnapshot> emitted =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+        OptimizationProperties p = features(true, false, false);
+        RagOptimization optimization = new RagOptimization(p, new AnswerCache(redis, jdbc, JsonMapper.builder().build(),
+                p), new SymbolIndexTool(jdbc), new ModelRouter(p), new ParallelRetrieval(2));
+        RagService rag = new RagService(permissionFilter, embeddingModel, retriever, new PromptBuilder(props(24000)),
+                new CitationExtractor(), new GroundingVerifier(new CitationExtractor()), props(24000), chatClientBuilder,
+                ledger, optimization, in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics.NOOP,
+                in.CodeSentinel.CodeSentinel_AI.rag.trace.RagTraceFactory.recordingTo(emitted::add));
+
+        rag.ask(USER, REPO, QUESTION);                                  // answered by the model, cached
+        ChatAnswer second = rag.ask(USER, REPO, QUESTION);              // exact cache hit
+
+        assertThat(second.answeredBy()).isEqualTo(ChatAnswer.BY_CACHE);
+        assertThat(emitted).hasSize(2);
+        var hit = emitted.get(1);
+        assertThat(hit.outcome()).isEqualTo(in.CodeSentinel.CodeSentinel_AI.rag.trace.TraceTypes.Outcome.NOT_CALLED);
+        assertThat(hit.embeddingLogicalCalls()).isZero();
+        assertThat(hit.chatLogicalCalls()).isZero();
+        assertThat(hit.vectorCandidates()).isEmpty();                   // no retrieval ran
+        assertThat(hit.totalMs()).isNotNull();
+        assertThat(emitted.get(0).traceId()).isNotEqualTo(hit.traceId());
     }
 
     @Test

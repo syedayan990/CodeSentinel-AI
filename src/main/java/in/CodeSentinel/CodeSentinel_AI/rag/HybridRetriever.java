@@ -3,7 +3,10 @@ package in.CodeSentinel.CodeSentinel_AI.rag;
 
 import in.CodeSentinel.CodeSentinel_AI.indexing.ChunkEmbedder;
 import in.CodeSentinel.CodeSentinel_AI.optimize.ParallelRetrieval;
+import in.CodeSentinel.CodeSentinel_AI.rag.CandidateFusion.IdentifierMatch;
+import in.CodeSentinel.CodeSentinel_AI.rag.CandidateFusion.Scored;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
@@ -11,11 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @Component
@@ -77,14 +77,14 @@ public class HybridRetriever {
     static final int IDENTIFIER_FETCH_LIMIT = 50;
 
     /** An identifier matching more distinct symbols than this is ambiguous and is not pinned. */
-    static final int MAX_PINNABLE_SYMBOLS = 3;
+    static final int MAX_PINNABLE_SYMBOLS = CandidateFusion.MAX_PINNABLE_SYMBOLS;
 
-    private static final RowMapper<Hit> HIT_MAPPER = (rs, rowNum) -> new Hit(
+    private static final RowMapper<Scored> HIT_MAPPER = (rs, rowNum) -> new Scored(
             mapChunk(rs),
             rs.getDouble("score")
     );
 
-    private static final RowMapper<IdentifierHit> IDENTIFIER_MAPPER = (rs, rowNum) -> new IdentifierHit(
+    private static final RowMapper<IdentifierMatch> IDENTIFIER_MAPPER = (rs, rowNum) -> new IdentifierMatch(
             mapChunk(rs),
             rs.getString("ident"),
             rs.getInt("match_rank")
@@ -106,15 +106,28 @@ public class HybridRetriever {
     private final JdbcTemplate jdbc;
     private final KeywordQueryBuilder keywordQueryBuilder;
     private final RagProperties props;
+    /** Answer-policy fix issue 4: the repository map excerpt of overview questions. */
+    private final RepoMapBuilder repoMap;
 
     public HybridRetriever(
             JdbcTemplate jdbc,
             KeywordQueryBuilder keywordQueryBuilder,
             RagProperties props
     ) {
+        this(jdbc, keywordQueryBuilder, props, new RepoMapBuilder(jdbc));
+    }
+
+    @Autowired
+    public HybridRetriever(
+            JdbcTemplate jdbc,
+            KeywordQueryBuilder keywordQueryBuilder,
+            RagProperties props,
+            RepoMapBuilder repoMap
+    ) {
         this.jdbc = jdbc;
         this.keywordQueryBuilder = keywordQueryBuilder;
         this.props = props;
+        this.repoMap = repoMap;
     }
 
     @Transactional(readOnly = true)
@@ -124,22 +137,50 @@ public class HybridRetriever {
             String question,
             float[] questionVector
     ) {
+        return retrieve(userId, repoId, question, questionVector, question);
+    }
+
+    /**
+     * Issues 8/9: retrieval on {@code retrievalQuestion} (a rewrite or a follow-up combined with its previous
+     * question) while the overview decision also looks at the user's {@code originalQuestion}, so a rewrite can never
+     * drop the overview path. Same SQL, filters and selection as the 4-argument form.
+     */
+    @Transactional(readOnly = true)
+    public RetrievalResult retrieve(Long userId, Long repoId, String retrievalQuestion, float[] questionVector,
+                                    String originalQuestion) {
+        CandidateFusion.Channels ch = channels(userId, repoId, retrievalQuestion, questionVector);
+        return fuse(ch.vector(), ch.keyword(), ch.identifier(), userId, repoId, retrievalQuestion,
+                isOverview(originalQuestion, retrievalQuestion), originalQuestion);
+    }
+
+    /** Overview when the user's own question OR the retrieval text is one (shared with the not-found gate call). */
+    public static boolean isOverview(String originalQuestion, String retrievalQuestion) {
+        return QuestionIntent.isOverview(originalQuestion) || QuestionIntent.isOverview(retrievalQuestion);
+    }
+
+    /**
+     * The three channel lists of one question before fusion, from the production SQL with the same repository and
+     * owner filters and limits as {@link #retrieve}. Used by {@code retrieve} itself and by the offline fusion
+     * benchmark, which records these lists once and replays {@link CandidateFusion} on them.
+     */
+    @Transactional(readOnly = true)
+    CandidateFusion.Channels channels(Long userId, Long repoId, String question, float[] questionVector) {
         requireValidVector(questionVector);
 
         // Explicitly use relaxed-order iterative HNSW scanning
         // within this transaction only.
         jdbc.execute("SET LOCAL hnsw.iterative_scan = relaxed_order");
 
-        List<Hit> vectorHits = vectorCandidates(userId, repoId, questionVector);
-        List<Hit> keywordHits = keywordCandidates(userId, repoId, question);
+        List<Scored> vectorHits = vectorCandidates(userId, repoId, questionVector);
+        List<Scored> keywordHits = keywordCandidates(userId, repoId, question);
 
         QuestionIdentifiers identifiers = QuestionIdentifiers.parse(question);
 
-        List<IdentifierHit> identifierHits = identifiers.isEmpty()
+        List<IdentifierMatch> identifierHits = identifiers.isEmpty()
                 ? List.of()
                 : queryIdentifiers(identifiers, repoId, userId);
 
-        return fuse(vectorHits, keywordHits, identifierHits);
+        return new CandidateFusion.Channels(vectorHits, keywordHits, identifierHits);
     }
 
     // ---- Part 10: safe parallel retrieval ----
@@ -150,12 +191,19 @@ public class HybridRetriever {
      * request thread in {@link #awaitLexical}. Same SQL and the same repository / owner filters as {@link #retrieve}.
      */
     public LexicalPrefetch startLexical(ParallelRetrieval parallel, Long userId, Long repoId, String question) {
-        QuestionIdentifiers identifiers = QuestionIdentifiers.parse(question);
+        return startLexical(parallel, userId, repoId, question, question);
+    }
+
+    /** As {@link #retrieve(Long, Long, String, float[], String)}: lexical queries on the retrieval text. */
+    public LexicalPrefetch startLexical(ParallelRetrieval parallel, Long userId, Long repoId, String retrievalQuestion,
+                                        String originalQuestion) {
+        QuestionIdentifiers identifiers = QuestionIdentifiers.parse(retrievalQuestion);
         return new LexicalPrefetch(
-                parallel.start(() -> keywordCandidates(userId, repoId, question)),
+                parallel.start(() -> keywordCandidates(userId, repoId, retrievalQuestion)),
                 identifiers.isEmpty()
                         ? ParallelRetrieval.Prefetch.done(List.of())
-                        : parallel.start(() -> queryIdentifiers(identifiers, repoId, userId)));
+                        : parallel.start(() -> queryIdentifiers(identifiers, repoId, userId)),
+                retrievalQuestion, isOverview(originalQuestion, retrievalQuestion), originalQuestion);
     }
 
     /**
@@ -163,7 +211,8 @@ public class HybridRetriever {
      * pooled connection while background queries wait for one: no pool starvation, whatever the load.
      */
     public LexicalResults awaitLexical(LexicalPrefetch prefetch) {
-        return new LexicalResults(prefetch.keyword.await(), prefetch.identifiers.await());
+        return new LexicalResults(prefetch.keyword.await(), prefetch.identifiers.await(), prefetch.question,
+                prefetch.overview, prefetch.original);
     }
 
     /**
@@ -175,19 +224,27 @@ public class HybridRetriever {
                                                LexicalResults lexical) {
         requireValidVector(questionVector);
         jdbc.execute("SET LOCAL hnsw.iterative_scan = relaxed_order");
-        List<Hit> vectorHits = vectorCandidates(userId, repoId, questionVector);
-        return fuse(vectorHits, lexical.keyword, lexical.identifiers);
+        List<Scored> vectorHits = vectorCandidates(userId, repoId, questionVector);
+        return fuse(vectorHits, lexical.keyword, lexical.identifiers, userId, repoId, lexical.question,
+                lexical.overview, lexical.original);
     }
 
     /** Lexical queries in flight; {@link #cancel()} when the answer came from elsewhere (a cache hit). */
     public static final class LexicalPrefetch {
-        private final ParallelRetrieval.Prefetch<List<Hit>> keyword;
-        private final ParallelRetrieval.Prefetch<List<IdentifierHit>> identifiers;
+        private final ParallelRetrieval.Prefetch<List<Scored>> keyword;
+        private final ParallelRetrieval.Prefetch<List<IdentifierMatch>> identifiers;
+        private final String question;
+        private final boolean overview;
+        private final String original;
 
-        private LexicalPrefetch(ParallelRetrieval.Prefetch<List<Hit>> keyword,
-                                ParallelRetrieval.Prefetch<List<IdentifierHit>> identifiers) {
+        private LexicalPrefetch(ParallelRetrieval.Prefetch<List<Scored>> keyword,
+                                ParallelRetrieval.Prefetch<List<IdentifierMatch>> identifiers,
+                                String question, boolean overview, String original) {
             this.keyword = keyword;
             this.identifiers = identifiers;
+            this.question = question;
+            this.overview = overview;
+            this.original = original;
         }
 
         public void cancel() {
@@ -198,90 +255,208 @@ public class HybridRetriever {
 
     /** Finished lexical results, ready for {@link #retrieveWithLexical}. */
     public static final class LexicalResults {
-        private final List<Hit> keyword;
-        private final List<IdentifierHit> identifiers;
+        private final List<Scored> keyword;
+        private final List<IdentifierMatch> identifiers;
+        private final String question;
+        private final boolean overview;
+        private final String original;
 
-        private LexicalResults(List<Hit> keyword, List<IdentifierHit> identifiers) {
+        private LexicalResults(List<Scored> keyword, List<IdentifierMatch> identifiers, String question,
+                               boolean overview, String original) {
             this.keyword = keyword;
             this.identifiers = identifiers;
+            this.question = question;
+            this.overview = overview;
+            this.original = original;
         }
     }
 
-    /** Reciprocal-rank fusion of the three ranked lists (shared by both retrieve paths, unchanged logic). */
-    private RetrievalResult fuse(List<Hit> vectorHits, List<Hit> keywordHits, List<IdentifierHit> identifierHits) {
+    /**
+     * Shared by both retrieve paths. {@link CandidateFusion} fuses the three channels (RRF, identifier pins) into the
+     * whole candidate pool; then {@link ExcerptSelection} merges overlapping chunks, caps excerpts per file and cuts
+     * to final-top-k. An overview question ({@link QuestionIntent}) first gets the repository map and the key
+     * README / application / build / config / package excerpts ({@link #overviewPieces}). Deterministic: no extra
+     * embedding or model call.
+     */
+    private RetrievalResult fuse(List<Scored> vectorHits, List<Scored> keywordHits, List<IdentifierMatch> identifierHits,
+                                 Long userId, Long repoId, String question, boolean overview,
+                                 String originalQuestion) {
+        // Phase I: an overview question gets more excerpts (app.rag.overview-final-top-k)
+        int finalTopK = props.finalTopKFor(overview);
+        int pool = props.vectorTopK() + props.keywordTopK() + IDENTIFIER_FETCH_LIMIT;
+        RetrievalResult fused = CandidateFusion.fuse(
+                new CandidateFusion.Channels(vectorHits, keywordHits, identifierHits),
+                props.rrfK(), finalTopK, props.fusion(), pool);
+        Set<Long> pinned = new HashSet<>(CandidateFusion.pinnedChunkIds(
+                identifierHits == null ? List.of() : identifierHits, finalTopK));
 
-        Map<Long, Fused> fused = new LinkedHashMap<>();
-
-        // Fuse vector results using reciprocal rank.
-        for (int i = 0; i < vectorHits.size(); i++) {
-            Hit hit = vectorHits.get(i);
-
-            Fused fusedChunk = fused.computeIfAbsent(
-                    hit.chunk().id(),
-                    id -> new Fused(hit.chunk())
-            );
-
-            fusedChunk.score += 1.0 / (props.rrfK() + i + 1);
-            fusedChunk.vectorDistance = hit.score();
+        List<ScoredChunk> candidates = fused.chunks();
+        if (overview) {
+            List<ScoredChunk> pieces = overviewPieces(userId, repoId);
+            List<ScoredChunk> combined = new ArrayList<>(pieces);
+            Set<Long> seen = new HashSet<>();
+            for (ScoredChunk p : pieces) {
+                seen.add(p.chunk().id());
+                pinned.add(p.chunk().id());     // overview pieces are kept, like identifier pins
+            }
+            for (ScoredChunk c : fused.chunks()) {
+                if (seen.add(c.chunk().id())) {
+                    combined.add(c);
+                }
+            }
+            candidates = combined;
         }
 
-        // Fuse keyword results using reciprocal rank.
-        for (int i = 0; i < keywordHits.size(); i++) {
-            Hit hit = keywordHits.get(i);
+        List<ScoredChunk> selected = ExcerptSelection.select(candidates, pinned, finalTopK, props.excerpts(), question);
 
-            Fused fusedChunk = fused.computeIfAbsent(
-                    hit.chunk().id(),
-                    id -> new Fused(hit.chunk())
-            );
-
-            fusedChunk.score += 1.0 / (props.rrfK() + i + 1);
-
-            // Store ordinal rank, not ts_rank_cd relevance score.
-            fusedChunk.keywordRank = (double) (i + 1);
+        // Phase I (I3): a LIST / LOOKUP / GENERAL question that names a file gets that whole file, first
+        String asked = originalQuestion == null ? question : originalQuestion;
+        if (!overview && NamedFileExcerpt.appliesTo(RagService.shapeFor(asked, question))) {
+            String names = asked.equals(question) ? asked : asked + " " + question;
+            selected = NamedFileExcerpt.complete(jdbc, userId, repoId, names, selected,
+                    props.maxContextCharsFor(false), finalTopK);
         }
+        return new RetrievalResult(selected, fused.vectorHits(), fused.keywordHits(), fused.bestDistance(),
+                fused.identifierHits(), fused.channels());
+    }
 
-        // Fuse identifier results as a third ranked list (one rank per distinct chunk).
-        List<RetrievedChunk> identifierChunks = distinctChunks(identifierHits);
-        for (int i = 0; i < identifierChunks.size(); i++) {
-            RetrievedChunk chunk = identifierChunks.get(i);
-            Fused fusedChunk = fused.computeIfAbsent(chunk.id(), id -> new Fused(chunk));
-            fusedChunk.score += 1.0 / (props.rrfK() + i + 1);
+    // ---- answer-policy fix issue 4: overview questions ----
+
+    /**
+     * Overview candidates, by priority: README, the {@code @SpringBootApplication} type, the build file, the
+     * application config, then one type per package (controllers, services, config first). Same repository and
+     * owner filters as every retrieval query.
+     */
+    static final String OVERVIEW_SQL = """
+            SELECT x.* FROM (
+                SELECT c.id, c.file_path, c.symbol_name, c.chunk_type, c.start_line, c.end_line,
+                       c.content, c.commit_sha,
+                       CASE
+                           WHEN c.chunk_type = 'DOC'
+                                AND lower(regexp_replace(c.file_path, '^.*/', '')) LIKE 'readme%' THEN 1
+                           WHEN c.chunk_type = 'TYPE' AND c.content LIKE '%@SpringBootApplication%' THEN 2
+                           WHEN c.chunk_type = 'CONFIG'
+                                AND lower(regexp_replace(c.file_path, '^.*/', ''))
+                                    IN ('pom.xml', 'build.gradle', 'build.gradle.kts') THEN 3
+                           WHEN c.chunk_type = 'CONFIG'
+                                AND lower(regexp_replace(c.file_path, '^.*/', ''))
+                                    ~ '^(application|bootstrap)[^/]*[.](yml|yaml|properties)$' THEN 4
+                           WHEN c.chunk_type = 'TYPE' THEN 5
+                       END AS overview_rank
+                FROM code_chunks c
+                JOIN repos r ON r.id = c.repo_id
+                WHERE c.repo_id = ? AND r.user_id = ?
+                  AND c.chunk_type IN ('DOC', 'TYPE', 'CONFIG')
+            ) AS x
+            WHERE x.overview_rank IS NOT NULL
+            ORDER BY x.overview_rank,
+                     length(x.file_path) - length(replace(x.file_path, '/', '')),
+                     x.file_path, x.start_line
+            LIMIT ?
+            """;
+
+    static final int OVERVIEW_FETCH_LIMIT = 400;
+
+    private static final RowMapper<RankedRow> OVERVIEW_MAPPER = (rs, rowNum) -> new RankedRow(
+            mapChunk(rs), rs.getInt("overview_rank"));
+
+    record RankedRow(RetrievedChunk chunk, int rank) {
+    }
+
+    /** Map first, then at most two thirds of final-top-k overview excerpts in total, so fused hits still fit. */
+    List<ScoredChunk> overviewPieces(Long userId, Long repoId) {
+        int slots = Math.max(1, (int) Math.ceil(props.finalTopKFor(true) * 2.0 / 3.0));
+        List<ScoredChunk> out = new ArrayList<>();
+        if (repoMap != null) {
+            repoMap.build(userId, repoId).ifPresent(out::add);
         }
-
-        // Unambiguous exact identifier matches go first so the requested
-        // class/method is excerpt [1]; RRF orders everything else.
-        List<Long> pinned = pinnedChunkIds(identifierHits);
-
-        List<Fused> ordered = new ArrayList<>();
-        for (Long id : pinned) {
-            ordered.add(fused.get(id));
+        List<RankedRow> rows = jdbc.query(OVERVIEW_SQL, OVERVIEW_MAPPER, repoId, userId, OVERVIEW_FETCH_LIMIT);
+        for (RetrievedChunk c : pickOverview(rows == null ? List.of() : rows, slots - out.size())) {
+            out.add(new ScoredChunk(c, 0.0, null, null));
         }
-        fused.values().stream()
-                .filter(f -> !pinned.contains(f.chunk.id()))
-                .sorted(Comparator.comparingDouble((Fused f) -> f.score).reversed())
-                .forEach(ordered::add);
+        return out.size() > slots ? out.subList(0, slots) : out;
+    }
 
-        List<ScoredChunk> top = ordered.stream()
-                .limit(props.finalTopK())
-                .map(f -> new ScoredChunk(
-                        f.chunk,
-                        f.score,
-                        f.vectorDistance,
-                        f.keywordRank
-                ))
-                .toList();
+    /**
+     * Pure choice of overview excerpts from the ranked rows: the first README section, the application class, the
+     * first window of the top-level build file, the first window of the application config, then one type per
+     * package by priority (controller, service, config, other), then the second README section.
+     */
+    static List<RetrievedChunk> pickOverview(List<RankedRow> rows, int slots) {
+        if (slots <= 0) {
+            return List.of();
+        }
+        List<RetrievedChunk> readme = new ArrayList<>();
+        RetrievedChunk app = null;
+        RetrievedChunk build = null;
+        RetrievedChunk config = null;
+        String readmeFile = null;
+        java.util.Map<String, RetrievedChunk> typePerPackage = new java.util.LinkedHashMap<>();
+        for (RankedRow r : rows) {
+            RetrievedChunk c = r.chunk();
+            switch (r.rank()) {
+                case 1 -> {
+                    if (readmeFile == null) {
+                        readmeFile = c.filePath();
+                    }
+                    if (c.filePath().equals(readmeFile) && readme.size() < 2) {
+                        readme.add(c);
+                    }
+                }
+                case 2 -> app = app == null ? c : app;
+                case 3 -> build = build == null ? c : build;
+                case 4 -> config = config == null ? c : config;
+                case 5 -> {
+                    String pkg = RepoMapBuilder.packageOf(c.filePath());
+                    RetrievedChunk current = typePerPackage.get(pkg);
+                    if (current == null || typePriority(c) < typePriority(current)) {
+                        typePerPackage.put(pkg, c);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        List<RetrievedChunk> types = new ArrayList<>(typePerPackage.values());
+        types.sort(Comparator.comparingInt(HybridRetriever::typePriority));
 
-        Double bestDistance = vectorHits.isEmpty()
-                ? null
-                : vectorHits.get(0).score();
+        List<RetrievedChunk> ordered = new ArrayList<>();
+        if (!readme.isEmpty()) {
+            ordered.add(readme.get(0));
+        }
+        if (app != null) {
+            ordered.add(app);
+        }
+        if (build != null) {
+            ordered.add(build);
+        }
+        if (config != null) {
+            ordered.add(config);
+        }
+        for (RetrievedChunk t : types) {
+            if (app == null || t.id() != app.id()) {
+                ordered.add(t);
+            }
+        }
+        if (readme.size() > 1) {
+            ordered.add(readme.get(1));
+        }
+        return ordered.size() > slots ? ordered.subList(0, slots) : ordered;
+    }
 
-        return new RetrievalResult(
-                top,
-                vectorHits.size(),
-                keywordHits.size(),
-                bestDistance,
-                identifierChunks.size()
-        );
+    /** Controllers first, then services, then configuration, then other types (from the TYPE overview annotations). */
+    static int typePriority(RetrievedChunk typeChunk) {
+        String c = typeChunk.content() == null ? "" : typeChunk.content();
+        if (c.contains("@RestController") || c.contains("@Controller")) {
+            return 0;
+        }
+        if (c.contains("@Service")) {
+            return 1;
+        }
+        if (c.contains("@Configuration")) {
+            return 2;
+        }
+        return 3;
     }
 
     // ---- single-signal paths (production SQL; used by retrieve and by the benchmark) ----
@@ -305,11 +480,11 @@ public class HybridRetriever {
     }
 
     /** Vector candidates, ordered by exact distance (the RRF rank order). */
-    private List<Hit> vectorCandidates(Long userId, Long repoId, float[] questionVector) {
+    private List<Scored> vectorCandidates(Long userId, Long repoId, float[] questionVector) {
 
         String vector = VectorLiteral.of(questionVector);
 
-        List<Hit> vectorHits = new ArrayList<>(
+        List<Scored> vectorHits = new ArrayList<>(
                 jdbc.query(
                         VECTOR_SQL,
                         HIT_MAPPER,
@@ -322,12 +497,12 @@ public class HybridRetriever {
         );
 
         // Restore exact distance ordering for RRF rank assignment.
-        vectorHits.sort(Comparator.comparingDouble(Hit::score));
+        vectorHits.sort(Comparator.comparingDouble(Scored::score));
         return vectorHits;
     }
 
     /** Keyword candidates in ts_rank_cd order; empty when the question has no usable terms. */
-    private List<Hit> keywordCandidates(Long userId, Long repoId, String question) {
+    private List<Scored> keywordCandidates(Long userId, Long repoId, String question) {
 
         String tsQuery = keywordQueryBuilder.build(question);
 
@@ -363,7 +538,7 @@ public class HybridRetriever {
      */
     @Transactional(readOnly = true)
     List<ScoredChunk> keywordOnly(Long userId, Long repoId, String question) {
-        List<Hit> hits = keywordCandidates(userId, repoId, question);
+        List<Scored> hits = keywordCandidates(userId, repoId, question);
         List<ScoredChunk> out = new ArrayList<>(hits.size());
         for (int i = 0; i < hits.size(); i++) {
             out.add(new ScoredChunk(hits.get(i).chunk(), 0.0, null, (double) (i + 1)));
@@ -455,7 +630,7 @@ public class HybridRetriever {
         };
     }
 
-    private List<IdentifierHit> queryIdentifiers(
+    private List<IdentifierMatch> queryIdentifiers(
             QuestionIdentifiers identifiers,
             Long repoId,
             Long userId
@@ -473,63 +648,4 @@ public class HybridRetriever {
         );
     }
 
-    private static List<RetrievedChunk> distinctChunks(List<IdentifierHit> hits) {
-        Map<Long, RetrievedChunk> byId = new LinkedHashMap<>();
-        for (IdentifierHit hit : hits) {
-            byId.putIfAbsent(hit.chunk().id(), hit.chunk());
-        }
-        return new ArrayList<>(byId.values());
-    }
-
-    /**
-     * Chunks to place first: symbol matches (rank 1-2) for identifiers that resolve
-     * to at most {@link #MAX_PINNABLE_SYMBOLS} distinct symbols, in SQL order, capped
-     * at half of final-top-k so semantic context still fits.
-     */
-    private List<Long> pinnedChunkIds(List<IdentifierHit> hits) {
-
-        Map<String, Set<String>> symbolsPerIdent = new HashMap<>();
-        for (IdentifierHit hit : hits) {
-            if (hit.matchRank() <= 2) {
-                symbolsPerIdent.computeIfAbsent(hit.ident(), k -> new HashSet<>())
-                        .add(hit.chunk().symbolName());
-            }
-        }
-
-        int cap = Math.max(1, (props.finalTopK() + 1) / 2);
-        List<Long> pinned = new ArrayList<>();
-
-        for (IdentifierHit hit : hits) {
-            if (pinned.size() >= cap) {
-                break;
-            }
-            Set<String> symbols = symbolsPerIdent.get(hit.ident());
-            if (hit.matchRank() <= 2
-                    && symbols != null
-                    && symbols.size() <= MAX_PINNABLE_SYMBOLS
-                    && !pinned.contains(hit.chunk().id())) {
-                pinned.add(hit.chunk().id());
-            }
-        }
-
-        return pinned;
-    }
-
-    private record Hit(RetrievedChunk chunk, double score) {
-    }
-
-    private record IdentifierHit(RetrievedChunk chunk, String ident, int matchRank) {
-    }
-
-    private static final class Fused {
-
-        private final RetrievedChunk chunk;
-        private double score;
-        private Double vectorDistance;
-        private Double keywordRank;
-
-        private Fused(RetrievedChunk chunk) {
-            this.chunk = chunk;
-        }
-    }
 }

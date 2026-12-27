@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,6 +35,10 @@ public class RepoIndexer {
     private final String embeddingModelName;
     /** Part 11: webhook jobs re-index only changed files (null = always full). */
     private final IncrementalIndexer incremental;
+    /** Which files are indexed and in which order (shared with {@link IncrementalIndexer}). */
+    private final IndexableFiles policy;
+    /** Java AST, Markdown sections or line windows, by {@link #policy}. */
+    private final FileChunker fileChunker;
 
     public RepoIndexer(
             IndexingService indexingService,
@@ -69,6 +74,8 @@ public class RepoIndexer {
         this.chunkStore = chunkStore;
         this.props = props;
         this.embeddingModelName = embeddingModelName;
+        this.policy = IndexableFiles.of(props);
+        this.fileChunker = new FileChunker(policy, chunker);
     }
 
     public void index(Long jobId) {
@@ -128,21 +135,34 @@ public class RepoIndexer {
                 );
             }
 
-            // Select Java files within configured size and count limits.
-            List<GitHubTreeEntry> files = tree.tree().stream()
+            // Select indexable files (shared IndexableFiles policy) within the size limit, README/docs first, then
+            // src/main, then build/config, then the rest; then apply the max-files cap and record what it skipped.
+            List<GitHubTreeEntry> eligible = policy.ordered(tree.tree().stream()
                     .filter(e -> "blob".equals(e.type()))
-                    .filter(e -> e.path() != null
-                            && e.path().endsWith(".java"))
-                    .filter(e -> e.size() == null
-                            || e.size() <= props.maxFileBytes())
+                    .filter(e -> policy.isIndexable(e.path()))
+                    .filter(e -> policy.withinSize(e.path(), e.size()))
+                    .toList(), GitHubTreeEntry::path);
+
+            List<GitHubTreeEntry> files = eligible.stream()
                     .limit(props.maxFiles())
                     .toList();
+            int skipped = eligible.size() - files.size();
 
             indexingService.setPlan(
                     jobId,
                     files.size(),
                     commitSha
             );
+            indexingService.setSkippedFiles(jobId, skipped);
+
+            if (skipped > 0) {
+                log.warn(
+                        "Job {}: max-files {} reached; {} eligible file(s) not indexed",
+                        jobId,
+                        props.maxFiles(),
+                        skipped
+                );
+            }
 
             log.info(
                     "Job {}: indexing {} files from {}@{}",
@@ -166,13 +186,18 @@ public class RepoIndexer {
                         file.sha()
                 );
 
-                ChunkResult result = chunker.chunk(
-                        file.path(),
-                        source
-                );
+                // Unknown tree sizes are re-checked on the fetched content (JSON 50 KB, others max-file-bytes).
+                if (source != null && policy.withinSize(file.path(),
+                        (long) source.getBytes(StandardCharsets.UTF_8).length)) {
 
-                allChunks.addAll(result.chunks());
-                allSymbols.addAll(result.symbols());
+                    ChunkResult result = fileChunker.chunk(
+                            file.path(),
+                            source
+                    );
+
+                    allChunks.addAll(result.chunks());
+                    allSymbols.addAll(result.symbols());
+                }
 
                 processed++;
 

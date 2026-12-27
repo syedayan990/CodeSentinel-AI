@@ -102,7 +102,7 @@ class RepoIndexerTest {
                 new GitHubTreeEntry("src/A.java", "blob", "s1", 100L),
                 new GitHubTreeEntry("src/B.java", "blob", "s2", null),   // unknown size: kept
                 new GitHubTreeEntry("src/Big.java", "blob", "s3", 5000L), // over maxFileBytes
-                new GitHubTreeEntry("README.md", "blob", "s4", 10L),      // not java
+                new GitHubTreeEntry("img/logo.png", "blob", "s4", 10L),   // not indexable (was README.md: now indexed)
                 new GitHubTreeEntry("src/pkg.java", "tree", "s5", null)   // not a blob
         ), false));
         when(gitHub.getBlobText(USER, "owner/name", "s1")).thenReturn("class A{}");
@@ -229,8 +229,93 @@ class RepoIndexerTest {
         indexer.index(JOB);
 
         verify(indexingService).setPlan(JOB, 1, SHA);
+        verify(indexingService).setSkippedFiles(JOB, 1);
         verify(gitHub, never()).getBlobText(USER, "owner/name", "s2");
         verify(indexingService).markDone(JOB, 0, SHA);
+    }
+
+    // ------------------------------------------------------------------ AI/RAG fix issue 2 / 11: shared policy
+
+    @Test
+    void docsFirstThenMainSourcesThenConfigBeforeTheCapAndTheSkippedCountIsRecorded() {
+        // maxFiles = 3 of 5 eligible: README and src/main win, the root pom.xml and a non-main Java file are skipped
+        IndexingProperties props = new IndexingProperties("q", 3, 1000, 64, 0);
+        indexer = new RepoIndexer(indexingService, repoRepository, gitHub,
+                chunker, embedder, chunkStore, props, MODEL);
+        jobIsRunnable();
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(SHA);
+        when(gitHub.getTree(USER, "owner/name", SHA)).thenReturn(new GitHubTree(SHA, List.of(
+                new GitHubTreeEntry("buildSrc/Tool.java", "blob", "t1", 10L),               // OTHER
+                new GitHubTreeEntry("pom.xml", "blob", "t2", 10L),                          // BUILD_AND_CONFIG
+                new GitHubTreeEntry("src/main/java/App.java", "blob", "t3", 10L),           // MAIN_SOURCES
+                new GitHubTreeEntry("src/main/resources/application.yml", "blob", "t4", 10L), // MAIN_SOURCES
+                new GitHubTreeEntry("README.md", "blob", "t5", 10L),                        // DOCS
+                new GitHubTreeEntry("src/test/java/AppTest.java", "blob", "t6", 10L),       // test: excluded
+                new GitHubTreeEntry(".env", "blob", "t7", 10L),                             // never
+                new GitHubTreeEntry("package-lock.json", "blob", "t8", 10L)), false));      // never
+        when(gitHub.getBlobText(USER, "owner/name", "t5")).thenReturn("# App\nDoes things.");
+        when(gitHub.getBlobText(USER, "owner/name", "t3")).thenReturn("class App{}");
+        when(gitHub.getBlobText(USER, "owner/name", "t4")).thenReturn("server:\n  port: 8080");
+        when(chunker.chunk("src/main/java/App.java", "class App{}"))
+                .thenReturn(new ChunkResult(List.of(chunk("src/main/java/App.java")), List.of()));
+        ArgumentCaptor<List<CodeChunk>> chunks = ArgumentCaptor.forClass(List.class);
+        when(embedder.embedAll(chunks.capture())).thenReturn(List.of());
+
+        indexer.index(JOB);
+
+        InOrder fetch = inOrder(gitHub);
+        fetch.verify(gitHub).getBlobText(USER, "owner/name", "t5");
+        fetch.verify(gitHub).getBlobText(USER, "owner/name", "t3");
+        fetch.verify(gitHub).getBlobText(USER, "owner/name", "t4");
+        for (String never : List.of("t1", "t2", "t6", "t7", "t8")) {
+            verify(gitHub, never()).getBlobText(USER, "owner/name", never);
+        }
+        verify(indexingService).setPlan(JOB, 3, SHA);
+        verify(indexingService).setSkippedFiles(JOB, 2);
+        assertThat(chunks.getValue()).extracting(CodeChunk::filePath, CodeChunk::language, CodeChunk::chunkType)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple("README.md", "markdown", "DOC"),
+                        org.assertj.core.groups.Tuple.tuple("src/main/java/App.java", "java", "METHOD"),
+                        org.assertj.core.groups.Tuple.tuple("src/main/resources/application.yml", "yaml", "CONFIG"));
+    }
+
+    @Test
+    void includeTestsBringsTestSourcesBack() {
+        IndexingProperties props = new IndexingProperties("q", 500, 1000, 64, 0, true);
+        indexer = new RepoIndexer(indexingService, repoRepository, gitHub,
+                chunker, embedder, chunkStore, props, MODEL);
+        jobIsRunnable();
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(SHA);
+        when(gitHub.getTree(USER, "owner/name", SHA)).thenReturn(new GitHubTree(SHA, List.of(
+                new GitHubTreeEntry("src/test/java/AppTest.java", "blob", "t6", 10L)), false));
+        when(gitHub.getBlobText(USER, "owner/name", "t6")).thenReturn("class AppTest{}");
+        when(chunker.chunk(anyString(), anyString())).thenReturn(new ChunkResult(List.of(), List.of()));
+        when(embedder.embedAll(anyList())).thenReturn(List.of());
+
+        indexer.index(JOB);
+
+        verify(indexingService).setPlan(JOB, 1, SHA);
+        verify(indexingService).setSkippedFiles(JOB, 0);
+    }
+
+    @Test
+    void aJsonFileOverFiftyKilobytesIsNotIndexedEvenWhenItsTreeSizeIsUnknown() {
+        IndexingProperties props = new IndexingProperties("q", 500, 200_000, 64, 0);
+        indexer = new RepoIndexer(indexingService, repoRepository, gitHub,
+                chunker, embedder, chunkStore, props, MODEL);
+        jobIsRunnable();
+        when(gitHub.getBranchHeadSha(USER, "owner/name", "main")).thenReturn(SHA);
+        when(gitHub.getTree(USER, "owner/name", SHA)).thenReturn(new GitHubTree(SHA, List.of(
+                new GitHubTreeEntry("data/big.json", "blob", "j1", 60_000L),   // tree size over 50 KB
+                new GitHubTreeEntry("data/unknown.json", "blob", "j2", null)), false));
+        when(gitHub.getBlobText(USER, "owner/name", "j2")).thenReturn("{\"a\":\"" + "x".repeat(60_000) + "\"}");
+        when(embedder.embedAll(anyList())).thenReturn(List.of());
+
+        indexer.index(JOB);
+
+        verify(gitHub, never()).getBlobText(USER, "owner/name", "j1");
+        verify(embedder).embedAll(List.of());
+        verifyNoInteractions(chunker);
     }
 
     // ------------------------------------------------------------------ Part 11: incremental route

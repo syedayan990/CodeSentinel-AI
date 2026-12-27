@@ -3,6 +3,9 @@ package in.CodeSentinel.CodeSentinel_AI.rag;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration;
@@ -40,9 +43,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * OPT-IN retrieval and not-found-gate benchmark against the real PostgreSQL/pgvector index.
  * Not part of {@code mvnw test} (the {@code *IT} suffix is outside Surefire's default includes).
  *
+ * <p><b>Explicit opt-in (Phase 1A).</b> The class is DISABLED unless {@code -Dcodesentinel.benchmark.live=true}
+ * ({@link #OPT_IN}); JUnit skips it before any test method runs, so a default run never opens a database
+ * connection. Credentials in the environment ({@code DB_USERNAME} / {@code DB_PASSWORD}) are NOT an authorization.
+ * There is no default database: {@code -Dbenchmark.jdbc-url} must name the target explicitly ({@link Gate}). Paid
+ * question embeddings need BOTH {@code -Dbenchmark.embed=true} and the separate paid authorization
+ * {@code -Dcodesentinel.benchmark.paid-embeddings=true}; {@code benchmark.embed=true} alone is refused.
+ *
  * <pre>
- *   .\mvnw.cmd -o test -Dtest=RetrievalBenchmarkIT -Dsurefire.failIfNoSpecifiedTests=false "-Dbenchmark.split=TUNE"
- *   .\mvnw.cmd -o test -Dtest=RetrievalBenchmarkIT -Dsurefire.failIfNoSpecifiedTests=false "-Dbenchmark.split=HOLDOUT" "-Dbenchmark.frozenFingerprint=<hash printed by TUNE>"
+ *   .\mvnw.cmd -o test -Dtest=RetrievalBenchmarkIT -Dsurefire.failIfNoSpecifiedTests=false "-Dcodesentinel.benchmark.live=true" "-Dbenchmark.jdbc-url=jdbc:postgresql://HOST:PORT/DB" "-Dbenchmark.split=TUNE"
+ *   .\mvnw.cmd -o test -Dtest=RetrievalBenchmarkIT -Dsurefire.failIfNoSpecifiedTests=false "-Dcodesentinel.benchmark.live=true" "-Dbenchmark.jdbc-url=jdbc:postgresql://HOST:PORT/DB" "-Dbenchmark.split=HOLDOUT" "-Dbenchmark.frozenFingerprint=<hash printed by TUNE>"
  * </pre>
  *
  * <p><b>Data.</b> Labelled in-repository questions (relevant = method symbols whose bodies
@@ -67,7 +77,51 @@ import static org.assertj.core.api.Assertions.assertThat;
  * with {@code -Dbenchmark.embed=true} and OPENAI_API_KEY (paid), otherwise the metrics test
  * is reported as not run. Nothing is faked.
  */
+@EnabledIfSystemProperty(named = RetrievalBenchmarkIT.OPT_IN, matches = "true")
 class RetrievalBenchmarkIT {
+
+    /** Explicit opt-in; without it JUnit skips the whole class before any database access. */
+    static final String OPT_IN = "codesentinel.benchmark.live";
+    /** The benchmark database; REQUIRED after opt-in, there is no default. */
+    static final String JDBC_URL = "benchmark.jdbc-url";
+    static final String EMBED = "benchmark.embed";
+    /** Separate authorization for paid embedding calls; {@link #EMBED} alone is refused. */
+    static final String PAID_EMBEDDINGS = "codesentinel.benchmark.paid-embeddings";
+    /** DataSources created by this class (for the gate tests: must stay 0 without opt-in). */
+    static final AtomicInteger CONNECTION_ATTEMPTS = new AtomicInteger();
+
+    /** The benchmark's authorization, from system properties only (never from environment credentials). */
+    record Gate(boolean optedIn, String jdbcUrl, boolean embed, boolean paidEmbeddings) {
+
+        static Gate from(UnaryOperator<String> property) {
+            return new Gate("true".equals(property.apply(OPT_IN)), property.apply(JDBC_URL),
+                    "true".equals(property.apply(EMBED)), "true".equals(property.apply(PAID_EMBEDDINGS)));
+        }
+
+        /** The explicitly configured database URL; refuses without opt-in or without an explicit URL. */
+        String requireJdbcUrl() {
+            if (!optedIn) {
+                throw new IllegalStateException("RetrievalBenchmarkIT is not enabled: pass -D" + OPT_IN + "=true");
+            }
+            if (jdbcUrl == null || jdbcUrl.isBlank()) {
+                throw new IllegalStateException("No benchmark database: pass -D" + JDBC_URL
+                        + "=jdbc:postgresql://HOST:PORT/DB explicitly (there is no default)");
+            }
+            if (!jdbcUrl.strip().startsWith("jdbc:postgresql://")) {
+                throw new IllegalStateException("-D" + JDBC_URL + " must be a jdbc:postgresql:// URL");
+            }
+            return jdbcUrl.strip();
+        }
+
+        /** True only with opt-in, -Dbenchmark.embed=true AND the separate paid authorization. */
+        boolean paidEmbeddingsAuthorized() {
+            if (embed && !paidEmbeddings) {
+                throw new IllegalStateException("-D" + EMBED + "=true makes PAID embedding calls and also needs -D"
+                        + PAID_EMBEDDINGS + "=true; refusing");
+            }
+            return optedIn && embed && paidEmbeddings;
+        }
+    }
 
     static final String DEFAULT_REPO = "syedayan990/FluxGateShield";
     static final Path DEFAULT_CACHE = Path.of("target/retrieval-benchmark/question-embeddings.json");
@@ -259,13 +313,21 @@ class RetrievalBenchmarkIT {
     }
 
     /** app.rag.* exactly as the application binds it. */
-    private static RagProperties ragProperties() {
+    static RagProperties ragProperties() {
         return Binder.get(ymlEnvironment()).bind("app.rag", RagProperties.class).get();
     }
 
     private static JdbcTemplate readOnlyJdbc() {
-        DriverManagerDataSource ds = new DriverManagerDataSource(
-                System.getProperty("benchmark.jdbc-url", "jdbc:postgresql://localhost:5432/codesentinel_db"));
+        return readOnlyJdbc(Gate.from(System::getProperty));
+    }
+
+    /** Refuses (before any DataSource exists) without opt-in, an explicit URL, or credentials. */
+    static JdbcTemplate readOnlyJdbc(Gate gate) {
+        String url = gate.requireJdbcUrl();
+        Assumptions.assumeTrue(System.getenv("DB_USERNAME") != null && System.getenv("DB_PASSWORD") != null,
+                "DB_USERNAME / DB_PASSWORD are not set; the benchmark needs database credentials.");
+        CONNECTION_ATTEMPTS.incrementAndGet();
+        DriverManagerDataSource ds = new DriverManagerDataSource(url);
         Properties p = new Properties();
         p.setProperty("user", System.getenv("DB_USERNAME"));
         p.setProperty("password", System.getenv("DB_PASSWORD"));
@@ -565,12 +627,13 @@ class RetrievalBenchmarkIT {
             return vectors;
         }
 
-        boolean allowed = Boolean.getBoolean("benchmark.embed");
+        // refuses -Dbenchmark.embed=true without the separate paid authorization
+        boolean allowed = Gate.from(System::getProperty).paidEmbeddingsAuthorized();
         String key = System.getenv("OPENAI_API_KEY");
         Assumptions.assumeTrue(allowed && key != null && !key.isBlank(),
                 missing.size() + " question embeddings are not cached at " + cache.toAbsolutePath()
-                        + ". Re-run with -Dbenchmark.embed=true and OPENAI_API_KEY set to compute them once"
-                        + " (paid embeddings call). Retrieval quality was NOT measured.");
+                        + ". Re-run with -Dbenchmark.embed=true, -D" + PAID_EMBEDDINGS + "=true and OPENAI_API_KEY"
+                        + " set to compute them once (paid embeddings call). Retrieval quality was NOT measured.");
 
         new ApplicationContextRunner()
                 .withConfiguration(AutoConfigurations.of(OpenAiEmbeddingAutoConfiguration.class))
@@ -707,5 +770,103 @@ class RetrievalBenchmarkIT {
         // Only invariants are asserted; quality numbers are reported, never judged against invented targets.
         assertThat(foreignChunks).isZero();
         assertThat(foreign.chunks()).isEmpty();
+    }
+
+    // ---- Milestone 2: channel snapshot for offline fusion experiments ---------------------------------
+
+    /** Opt-in (in addition to {@link #OPT_IN}): writes {@link #SNAPSHOT} for {@code FusionBenchmarkIT}. */
+    static final String EXPORT_CHANNELS = "benchmark.exportChannels";
+    static final Path SNAPSHOT = Path.of("target/retrieval-benchmark/channel-snapshot.json");
+    static final String SNAPSHOT_FORMAT = "codesentinel-fusion-channel-snapshot-v1";
+
+    /**
+     * Records, for every benchmark question of BOTH splits, the three channel lists exactly as the production SQL
+     * returns them (read-only, cached embeddings only), the fused list of the code at export time and the gate
+     * decision. Only metadata is written: path, symbol, chunk type, line range, channel score, identifier and match
+     * rank. No chunk content, no database ids, no vectors. Fusion strategies are then replayed offline on these lists
+     * with the production {@link CandidateFusion}, so tuning needs no database, no embeddings and no paid call.
+     */
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named = EXPORT_CHANNELS, matches = "true")
+    void exportChannelSnapshotForOfflineFusion() throws Exception {
+        JdbcTemplate jdbc = readOnlyJdbc();
+        Target t = target(jdbc);
+        Map<Item, Validation> validity = validate(jdbc, t, verifySourceRoot(jdbc, t), new StringBuilder());
+        Map<String, float[]> vectors = loadOrCreateEmbeddings(
+                Path.of(System.getProperty("benchmark.embeddings", DEFAULT_CACHE.toString())),
+                BENCHMARK.stream().map(Item::question).toList());
+        TransactionTemplate tx = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+        tx.setReadOnly(true);
+        RagProperties props = ragProperties();
+        HybridRetriever retriever = new HybridRetriever(jdbc, new KeywordQueryBuilder(), props);
+
+        List<Map<String, Object>> items = new ArrayList<>();
+        java.util.Set<Long> allIds = new java.util.HashSet<>();
+        for (Item item : BENCHMARK) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("question", item.question());
+            m.put("split", item.split().name());
+            m.put("kind", item.kind().name());
+            m.put("relevant", new ArrayList<>(item.relevant()));
+            Validation v = validity.get(item);
+            m.put("excluded", v.validity() == Validity.EXCLUDED);
+            if (v.validity() != Validity.EXCLUDED) {
+                float[] q = vectors.get(item.question());
+                CandidateFusion.Channels ch = tx.execute(s -> retriever.channels(t.userId(), t.repoId(), item.question(), q));
+                RetrievalResult fused = tx.execute(s -> retriever.retrieve(t.userId(), t.repoId(), item.question(), q));
+                NotFoundGate.Decision gate = NotFoundGate.decide(fused, props.maxDistance(), QueryTerms.of(item.question()),
+                        () -> retriever.evidenceSource(t.userId(), t.repoId()));
+                m.put("vector", ch.vector().stream().map(h -> chunkJson(h.chunk(), h.score(), null, null)).toList());
+                m.put("keyword", ch.keyword().stream().map(h -> chunkJson(h.chunk(), h.score(), null, null)).toList());
+                m.put("identifier", ch.identifier().stream()
+                        .map(h -> chunkJson(h.chunk(), null, h.ident(), h.matchRank())).toList());
+                m.put("productionFused", fused.chunks().stream().map(c -> chunkKey(c.chunk())).toList());
+                m.put("gateReason", gate.reason() == null ? null : gate.reason().name());
+                m.put("gateNotFound", gate.notFound());
+                ch.vector().forEach(h -> allIds.add(h.chunk().id()));
+                ch.keyword().forEach(h -> allIds.add(h.chunk().id()));
+                ch.identifier().forEach(h -> allIds.add(h.chunk().id()));
+            }
+            items.add(m);
+        }
+        Integer own = allIds.isEmpty() ? 0 : jdbc.queryForObject("SELECT count(*) FROM code_chunks c JOIN repos r"
+                + " ON r.id = c.repo_id WHERE c.id = ANY(?) AND c.repo_id = ? AND r.user_id = ?", Integer.class,
+                allIds.toArray(Long[]::new), t.repoId(), t.userId());
+        assertThat(own).as("every exported chunk belongs to the benchmark repository and owner").isEqualTo(allIds.size());
+
+        Map<String, Object> file = new LinkedHashMap<>();
+        file.put("format", SNAPSHOT_FORMAT);
+        file.put("fingerprint", fingerprint(t));
+        file.put("commit", t.sha());
+        file.put("config", props.toString());
+        file.put("exportFusion", props.fusion().toString());
+        file.put("items", items);
+        Files.createDirectories(SNAPSHOT.toAbsolutePath().getParent());
+        JsonMapper.builder().build().writeValue(SNAPSHOT.toFile(), file);
+        System.out.println("channel snapshot written: " + SNAPSHOT.toAbsolutePath() + " items=" + items.size()
+                + " chunks=" + allIds.size());
+    }
+
+    private static Map<String, Object> chunkJson(RetrievedChunk c, Double score, String ident, Integer matchRank) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("key", chunkKey(c));
+        m.put("path", c.filePath());
+        m.put("symbol", c.symbolName());
+        m.put("type", c.chunkType());
+        m.put("start", c.startLine());
+        m.put("end", c.endLine());
+        if (score != null) {
+            m.put("score", score);
+        }
+        if (ident != null) {
+            m.put("ident", ident);
+            m.put("matchRank", matchRank);
+        }
+        return m;
+    }
+
+    /** Identity of a chunk without its database id. */
+    static String chunkKey(RetrievedChunk c) {
+        return c.filePath() + ":" + c.startLine() + "-" + c.endLine() + ":" + c.chunkType() + ":" + c.symbolName();
     }
 }

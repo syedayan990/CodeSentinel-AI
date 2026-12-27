@@ -23,7 +23,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Part 11: Re-indexes only Java files changed between the indexed commit
+ * Part 11: Re-indexes only indexable files ({@link IndexableFiles}) changed between the indexed commit
  * and the current branch head.
  * <p>
  * The diff is calculated from the actual indexed commit rather than
@@ -45,6 +45,9 @@ public class IncrementalIndexer {
     private final ChunkStore chunkStore;
     private final IndexingProperties props;
     private final String embeddingModelName;
+    /** Which files are indexed (shared with {@link RepoIndexer}). */
+    private final IndexableFiles policy;
+    private final FileChunker fileChunker;
 
     public IncrementalIndexer(
             IndexingService indexingService,
@@ -62,6 +65,8 @@ public class IncrementalIndexer {
         this.chunkStore = chunkStore;
         this.props = props;
         this.embeddingModelName = embeddingModelName;
+        this.policy = IndexableFiles.of(props);
+        this.fileChunker = new FileChunker(policy, chunker);
     }
 
     /**
@@ -178,7 +183,7 @@ public class IncrementalIndexer {
 
         try {
 
-            plan = plan(compare.files());
+            plan = plan(compare.files(), policy);
 
         } catch (IllegalArgumentException e) {
 
@@ -249,7 +254,7 @@ public class IncrementalIndexer {
 
         int processed = 0;
 
-        // Fetch and process changed Java files.
+        // Fetch and process changed indexable files.
         for (GitHubCompareFile file : plan.toIndex()) {
 
             String source = gitHub.getBlobText(
@@ -261,9 +266,9 @@ public class IncrementalIndexer {
             int sourceBytes =
                     source.getBytes(StandardCharsets.UTF_8).length;
 
-            if (sourceBytes <= props.maxFileBytes()) {
+            if (policy.withinSize(file.filename(), (long) sourceBytes)) {
 
-                ChunkResult result = chunker.chunk(
+                ChunkResult result = fileChunker.chunk(
                         file.filename(),
                         source
                 );
@@ -349,14 +354,19 @@ public class IncrementalIndexer {
     /**
      * Creates the incremental indexing plan.
      * <p>
-     * Changed, added and copied Java files are indexed.
-     * Removed Java files are deleted from the index.
-     * Renamed Java files remove the old path and index the new path.
+     * Changed, added and copied indexable files are indexed.
+     * Removed indexable files are deleted from the index.
+     * Renamed indexable files remove the old path and index the new path.
      * <p>
      * Unknown or incomplete statuses are rejected so that the caller
      * can safely perform a full re-index.
      */
     static Plan plan(List<GitHubCompareFile> files) {
+        return plan(files, new IndexableFiles(false, Long.MAX_VALUE));
+    }
+
+    /** {@link #plan(List)} with the configured {@link IndexableFiles} policy (include-tests). */
+    static Plan plan(List<GitHubCompareFile> files, IndexableFiles policy) {
 
         if (files == null) {
             throw new IllegalArgumentException(
@@ -394,7 +404,7 @@ public class IncrementalIndexer {
 
                 case "removed" -> {
 
-                    if (isJava(filename)) {
+                    if (policy.isIndexable(filename)) {
                         touchedPaths.add(filename);
                     }
                 }
@@ -412,13 +422,13 @@ public class IncrementalIndexer {
                         );
                     }
 
-                    // Remove the old Java path.
-                    if (isJava(previousFilename)) {
+                    // Remove the old indexable path.
+                    if (policy.isIndexable(previousFilename)) {
                         touchedPaths.add(previousFilename);
                     }
 
-                    // Index the new Java path.
-                    if (isJava(filename)) {
+                    // Index the new indexable path.
+                    if (policy.isIndexable(filename)) {
 
                         requireSha(file);
 
@@ -432,7 +442,7 @@ public class IncrementalIndexer {
 
                 case "added", "modified", "changed", "copied" -> {
 
-                    if (isJava(filename)) {
+                    if (policy.isIndexable(filename)) {
 
                         requireSha(file);
 
@@ -460,13 +470,9 @@ public class IncrementalIndexer {
 
         if (file.sha() == null || file.sha().isBlank()) {
             throw new IllegalArgumentException(
-                    "Changed Java file has no blob SHA"
+                    "Changed file has no blob SHA"
             );
         }
-    }
-
-    static boolean isJava(String path) {
-        return path != null && path.endsWith(".java");
     }
 
     private static String abbrev(String sha) {

@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/*
+ * Custom CSS lives in Tailwind's cascade layers (base < components < utilities), so a utility class
+ * written in JSX (for example max-[640px]:hidden) can always override a component style.
+ */
+@import './tokens.css';
+@import './base.css' layer(base);
+@import './motion.css' layer(components);
+@import './brand.css' layer(components);
+@import './layout.css' layer(components);
+@import './controls.css' layer(components);
+@import './data.css' layer(components);
+@import './chat.css' layer(components);
+@import './review.css' layer(components);
+
+/* Expose the design tokens to Tailwind so utilities (text-ink-2, bg-surface-1, border-line) stay on-palette */
+@theme inline {
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-2);
+  --color-ink-3: var(--text-3);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-sunken: var(--bg-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-teal: var(--teal-400);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}

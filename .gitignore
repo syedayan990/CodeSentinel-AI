@@ -47,3 +47,6 @@ secrets/
 application-local.yml
 application-local.yaml
 application-local.properties
+
+# Part 12: local Prometheus scrape password (same value as PROMETHEUS_SCRAPE_PASSWORD); never commit
+observability/prometheus/scrape_password

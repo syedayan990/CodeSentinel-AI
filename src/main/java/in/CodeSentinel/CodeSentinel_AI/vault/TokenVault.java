@@ -15,7 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class TokenVault {
@@ -152,6 +155,31 @@ public class TokenVault {
         }
 
         return provider.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The scopes GitHub granted to the stored token (as recorded at sign-in), without decrypting the token.
+     * Empty when no token is stored. Used to decide whether private repositories may be listed.
+     */
+    @Transactional(readOnly = true)
+    public Set<String> getScopes(Long userId, String provider) {
+        validateUserId(userId);
+        String normalizedProvider = normalizeProvider(provider);
+        return repository
+                .findByUserIdAndProvider(userId, normalizedProvider)
+                .map(row -> parseScopes(row.getScopes()))
+                .orElse(Set.of());
+    }
+
+    /** GitHub reports scopes separated by commas or spaces ("repo,read:user" or "repo read:user"). */
+    static Set<String> parseScopes(String scopes) {
+        if (scopes == null || scopes.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(scopes.split("[,\\s]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     // Additional Authenticated Data

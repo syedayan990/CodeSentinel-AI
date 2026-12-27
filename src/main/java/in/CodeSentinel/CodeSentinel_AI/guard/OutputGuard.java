@@ -147,16 +147,30 @@ public final class OutputGuard {
     }
 
     /**
-     * Incremental version for streams.
+     * Incremental version for streams (Phase I: minimal hold).
      * <p>
-     * accept() releases only complete segments.
-     * finish() sanitizes the remaining text.
-     * <p>
-     * Concatenating both results equals sanitizeAnswer() of the full text.
+     * Text is released as soon as no protection could still change it, instead of at the next sentence boundary.
+     * What is held back, and only for as long as it matters:
+     * <ul>
+     *   <li>the trailing token that is not finished yet (no whitespace after it);</li>
+     *   <li>trailing text that could still be the beginning of a {@link #PROMPT_FINGERPRINTS} phrase;</li>
+     *   <li>from a secret assignment name ({@code password = }, {@code api_key:} ...), a {@code -----} PEM line, a
+     *       Markdown image {@code ![} or an {@code <img}, to the end of its segment;</li>
+     *   <li>a finished token that the sanitizer would mask ({@code sk-...}, {@code ghp_...}, {@code AKIA...},
+     *       {@code scheme://user:pass@}), to the end of its segment;</li>
+     *   <li>everything while inside a private-key block, and a whole segment that contains hidden characters (as
+     *       before Phase I).</li>
+     * </ul>
+     * A segment is always sanitized as a whole at its end (with the part already shown as context), so
+     * concatenating every result still equals {@link #sanitizeAnswer} of the full text, and nothing released early is
+     * ever changed later: a released piece is only released when the sanitizer leaves it exactly as it is.
      */
     public static final class StreamingMasker {
 
+        /** Received, not yet released text of the current segment(s). */
         private final StringBuilder pending = new StringBuilder();
+        /** The part of the current (unfinished) segment already released. */
+        private final StringBuilder released = new StringBuilder();
         private final SegmentSanitizer sanitizer = new SegmentSanitizer();
 
         public String accept(String chunk) {
@@ -165,37 +179,170 @@ public final class OutputGuard {
             }
 
             pending.append(chunk);
+            StringBuilder out = new StringBuilder();
 
+            // 1. Complete segments: sanitized whole, with the part of the first one already shown as context.
             int cut = lastBoundary(pending);
-
-            if (cut <= 0) {
-                return "";
+            if (cut > 0) {
+                String ready = pending.substring(0, cut);
+                pending.delete(0, cut);
+                for (String segment : segments(ready)) {
+                    out.append(finishSegment(segment));
+                }
             }
 
-            String ready = pending.substring(0, cut);
-            pending.delete(0, cut);
-
-            StringBuilder out = new StringBuilder(ready.length());
-
-            for (String segment : segments(ready)) {
-                out.append(sanitizer.apply(segment));
+            // 2. The safe beginning of the unfinished segment.
+            int early = safeLength();
+            if (early > 0) {
+                String piece = pending.substring(0, early);
+                pending.delete(0, early);
+                released.append(piece);
+                out.append(piece);
             }
-
             return out.toString();
         }
 
         public String finish() {
             String rest = pending.toString();
             pending.setLength(0);
+            return rest.isEmpty() && released.isEmpty() ? "" : finishSegment(rest);
+        }
 
-            StringBuilder out = new StringBuilder(rest.length());
+        /** Sanitizes the whole segment (shown part + rest) and returns what follows the shown part. */
+        private String finishSegment(String rest) {
+            String shown = released.toString();
+            released.setLength(0);
+            String whole = sanitizer.apply(shown + rest);
+            if (whole.startsWith(shown)) {
+                return whole.substring(shown.length());
+            }
+            // Cannot happen by construction (an early piece is only released when sanitizing leaves it unchanged).
+            // Fail safe: release only sanitized text after the common prefix.
+            int common = 0;
+            while (common < shown.length() && common < whole.length() && shown.charAt(common) == whole.charAt(common)) {
+                common++;
+            }
+            return whole.substring(common);
+        }
 
-            for (String segment : segments(rest)) {
-                out.append(sanitizer.apply(segment));
+        /** How many characters at the start of {@link #pending} may be released now. */
+        private int safeLength() {
+            int n = pending.length();
+            if (n == 0 || sanitizer.inKeyBlock()) {
+                return 0;
+            }
+            String u = pending.toString();
+            String segmentSoFar = released + u;
+            if (HiddenText.containsAny(segmentSoFar)) {
+                return 0;                                   // as before Phase I: the whole segment at its end
             }
 
-            return out.toString();
+            // the trailing, unfinished token
+            int limit = 0;
+            for (int i = n - 1; i >= 0; i--) {
+                char c = u.charAt(i);
+                if (c == ' ' || c == '\t') {
+                    limit = i + 1;
+                    break;
+                }
+            }
+            if (limit == 0) {
+                return 0;
+            }
+
+            // tokens that start a multi-token match: held from their start to the end of the segment
+            limit = Math.min(limit, firstHazard(u, limit));
+
+            // a possible beginning of a leaked prompt phrase
+            limit = Math.min(limit, possibleFingerprintStart(segmentSoFar, released.length()) - released.length());
+
+            if (limit <= 0) {
+                return 0;
+            }
+
+            // released text must be exactly what the sanitizer would produce for it
+            String candidate = released + u.substring(0, limit);
+            if (!sanitizePlain(candidate).equals(candidate)) {
+                return 0;
+            }
+            return limit;
         }
+    }
+
+    /** Secret-name words of {@code SecretScanner}'s assignment rules (lower case). */
+    private static final Pattern SECRET_NAME_WORD = Pattern.compile(
+            "password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|client[_-]?secret"
+                    + "|auth[_-]?token|access[_-]?token|bearer|token");
+
+    /** A run of name characters as in {@code SecretScanner}'s SECRET_NAME. */
+    private static final Pattern NAME_RUN = Pattern.compile("[A-Za-z0-9_.-]+");
+
+    /**
+     * Start of the first token in {@code u[0, limit)} from which text must be held to the end of the segment, or
+     * {@code limit}: a PEM marker, a Markdown or HTML image start, or a secret-assignment name followed (possibly
+     * after a quote and blanks) by ':' or '=' or by nothing yet.
+     */
+    static int firstHazard(String u, int limit) {
+        int i = 0;
+        while (i < limit) {
+            while (i < limit && (u.charAt(i) == ' ' || u.charAt(i) == '\t')) {
+                i++;
+            }
+            int start = i;
+            while (i < u.length() && u.charAt(i) != ' ' && u.charAt(i) != '\t') {
+                i++;
+            }
+            if (start >= limit) {
+                break;
+            }
+            String token = u.substring(start, i);
+            String lower = token.toLowerCase(Locale.ROOT);
+            if (token.contains("-----") || token.contains("![") || lower.contains("<img")) {
+                return start;
+            }
+            Matcher name = NAME_RUN.matcher(token);
+            while (name.find()) {
+                if (SECRET_NAME_WORD.matcher(name.group().toLowerCase(Locale.ROOT)).find()) {
+                    int after = start + name.end();
+                    // optional closing quote, then blanks, then the separator
+                    if (after < u.length() && (u.charAt(after) == '"' || u.charAt(after) == '\'')) {
+                        after++;
+                    }
+                    while (after < u.length() && (u.charAt(after) == ' ' || u.charAt(after) == '\t')) {
+                        after++;
+                    }
+                    if (after >= u.length() || u.charAt(after) == ':' || u.charAt(after) == '=') {
+                        return start;
+                    }
+                }
+            }
+        }
+        return limit;
+    }
+
+    /**
+     * The earliest index {@code p >= from} in {@code text} where a prompt fingerprint could start: the text from
+     * {@code p} (case-insensitive, whitespace collapsed) is a prefix of a fingerprint or contains one at its start.
+     * {@code text.length()} when none.
+     */
+    static int possibleFingerprintStart(String text, int from) {
+        for (int p = Math.max(0, from); p < text.length(); p++) {
+            char c = text.charAt(p);
+            if (Character.isWhitespace(c)) {
+                continue;
+            }
+            String tail = collapse(text.substring(p));
+            for (String fingerprint : PROMPT_FINGERPRINTS) {
+                if (fingerprint.startsWith(tail) || tail.startsWith(fingerprint)) {
+                    return p;
+                }
+            }
+        }
+        return text.length();
+    }
+
+    private static String collapse(String s) {
+        return SPACES.matcher(s.toLowerCase(Locale.ROOT)).replaceAll(" ");
     }
 
     /**
@@ -204,6 +351,10 @@ public final class OutputGuard {
     private static final class SegmentSanitizer {
 
         private String inKeyType;
+
+        boolean inKeyBlock() {
+            return inKeyType != null;
+        }
 
         String apply(String segment) {
             if (segment == null || segment.isEmpty()) {
@@ -288,14 +439,49 @@ public final class OutputGuard {
                 s.toLowerCase(Locale.ROOT)
         ).replaceAll(" ");
 
+        // Phase I: the leaked prompt text is removed from where it starts to the end of its segment (before Phase I,
+        // the whole segment). Text before it in the same sentence is kept: the stream may already have shown it, and
+        // /api/chat must give the same answer. The removed part always covers the fingerprint.
         for (String fingerprint : PROMPT_FINGERPRINTS) {
             if (flat.contains(fingerprint)) {
-                return REMOVED_INSTRUCTIONS
+                return s.substring(0, fingerprintStart(s)) + REMOVED_INSTRUCTIONS
                         + (segment.endsWith("\n") ? "\n" : " ");
             }
         }
 
         return s;
+    }
+
+    /**
+     * Index in {@code s} where the earliest prompt fingerprint starts (case-insensitive, whitespace runs collapsed,
+     * as the leak check compares), or 0 when it cannot be located (then the whole segment is removed, as before).
+     */
+    static int fingerprintStart(String s) {
+        StringBuilder flat = new StringBuilder(s.length());
+        int[] origin = new int[s.length() + 1];
+        boolean inSpace = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (!inSpace) {
+                    origin[flat.length()] = i;
+                    flat.append(' ');
+                    inSpace = true;
+                }
+            } else {
+                origin[flat.length()] = i;
+                flat.append(Character.toLowerCase(c));
+                inSpace = false;
+            }
+        }
+        int best = -1;
+        for (String fingerprint : PROMPT_FINGERPRINTS) {
+            int at = flat.indexOf(fingerprint);
+            if (at >= 0 && (best < 0 || at < best)) {
+                best = at;
+            }
+        }
+        return best < 0 ? 0 : origin[best];
     }
 
     /**

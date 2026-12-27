@@ -1,0 +1,3138 @@
+{
+  "version": "rag-quality-v2-draft",
+  "sourceRepository": "syedayan990/CodeSentinel-AI",
+  "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+  "labelPolicy": "Every label is a DRAFT written from the pinned source by an assistant (reviewStatus NEEDS_HUMAN_REVIEW) and mechanically verified (files, line ranges, anchors, fact tokens, absence patterns) against git objects at commitSha. A label becomes ground truth only when the project owner sets reviewStatus to HUMAN_VERIFIED and records reviewedBy.",
+  "indexingNote": "At this commit the indexer stores only .java files. Items whose required evidence is pom.xml, application.yml or SQL are labelled from source and are EXPECTED to fail retrieval until configuration indexing exists; they measure that gap.",
+  "splitPolicy": "Per category the first 7 items are TUNE and the last 3 are HOLDOUT. Never tune on HOLDOUT.",
+  "categories": [
+    "ARCHITECTURE",
+    "AUTHENTICATION",
+    "DATABASE_CONFIG",
+    "SPECIFIC_METHOD",
+    "CROSS_FILE_FLOW",
+    "DEBUGGING",
+    "OUT_OF_REPOSITORY",
+    "HARD_NEGATIVE"
+  ],
+  "questions": [
+    {
+      "id": "A01",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "Explain the overall architecture of this repository.",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "pom.xml",
+          "startLine": 90,
+          "endLine": 144,
+          "anchor": "<artifactId>spring-boot-starter-data-jpa</artifactId>"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/SecurityConfig.java",
+          "startLine": 20,
+          "endLine": 39,
+          "anchor": "SecurityFilterChain apiSecurity("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 262,
+          "endLine": 415,
+          "anchor": "Prepared prepare(Long userId, Long repoId, String question, RagTrace trace) {"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 5,
+          "endLine": 8,
+          "anchor": "datasource:"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "It is a Spring Boot backend that persists data in PostgreSQL through JPA, with Flyway migrations.",
+          "evidenceTokens": [
+            "spring-boot-starter-data-jpa",
+            "flyway-database-postgresql",
+            "postgresql"
+          ]
+        },
+        {
+          "text": "It uses Redis.",
+          "evidenceTokens": [
+            "spring-boot-starter-data-redis"
+          ]
+        },
+        {
+          "text": "It calls OpenAI through Spring AI.",
+          "evidenceTokens": [
+            "spring-ai-starter-model-openai"
+          ]
+        },
+        {
+          "text": "It parses Java source with JavaParser.",
+          "evidenceTokens": [
+            "javaparser-core"
+          ]
+        },
+        {
+          "text": "The /api/** endpoints are a stateless JWT resource server.",
+          "evidenceTokens": [
+            "/api/**",
+            "STATELESS",
+            "oauth2ResourceServer"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "What are the main layers of the backend, from HTTP controller to persistence?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/api/ChatController.java",
+          "startLine": 32,
+          "endLine": 47,
+          "anchor": "public ChatAnswer chat("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/HybridRetriever.java",
+          "startLine": 106,
+          "endLine": 106,
+          "anchor": "private final JdbcTemplate jdbc;"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/repos/RepoRepository.java",
+          "startLine": 9,
+          "endLine": 29,
+          "anchor": "public interface RepoRepository"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 145,
+          "endLine": 147,
+          "anchor": "public ChatAnswer ask(Long userId, Long repoId, String question) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Controllers delegate to services (the chat controller calls RagService.ask).",
+          "evidenceTokens": [
+            "ragService.ask"
+          ]
+        },
+        {
+          "text": "Retrieval queries PostgreSQL directly with JdbcTemplate.",
+          "evidenceTokens": [
+            "JdbcTemplate"
+          ]
+        },
+        {
+          "text": "Repositories are Spring Data JPA repositories.",
+          "evidenceTokens": [
+            "JpaRepository"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "Which external services does the backend depend on at runtime?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 5,
+          "endLine": 8,
+          "anchor": "datasource:"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 41,
+          "endLine": 47,
+          "anchor": "    redis:"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 50,
+          "endLine": 63,
+          "anchor": "    openai:"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 79,
+          "endLine": 79,
+          "anchor": "api-url: https://api.github.com"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "PostgreSQL on localhost:5432.",
+          "evidenceTokens": [
+            "jdbc:postgresql://localhost:5432/codesentinel_db"
+          ]
+        },
+        {
+          "text": "Redis, host from REDIS_HOST.",
+          "evidenceTokens": [
+            "REDIS_HOST"
+          ]
+        },
+        {
+          "text": "OpenAI embeddings with text-embedding-3-small and chat with gpt-5.4-mini.",
+          "evidenceTokens": [
+            "text-embedding-3-small",
+            "gpt-5.4-mini"
+          ]
+        },
+        {
+          "text": "The GitHub REST API.",
+          "evidenceTokens": [
+            "https://api.github.com"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "How do background workers fit into the architecture?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingWorker.java",
+          "startLine": 175,
+          "endLine": 214,
+          "anchor": "public synchronized void start() {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/OutboxWorker.java",
+          "startLine": 38,
+          "endLine": 44,
+          "anchor": "Claims one row at a time using a database lease."
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/AgentWorker.java",
+          "startLine": 35,
+          "endLine": 37,
+          "anchor": "a lease) in one conditional UPDATE."
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/DeferredWebhookSweeper.java",
+          "startLine": 69,
+          "endLine": 152,
+          "anchor": "public int sweepOnce() {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Indexing runs on a virtual thread started by IndexingWorker.",
+          "evidenceTokens": [
+            "Thread.ofVirtual"
+          ]
+        },
+        {
+          "text": "The outbox worker claims rows with a database lease and retries with exponential backoff.",
+          "evidenceTokens": [
+            "database lease",
+            "exponential backoff"
+          ]
+        },
+        {
+          "text": "Agent runs are claimed with a lease in one conditional UPDATE.",
+          "evidenceTokens": [
+            "conditional UPDATE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "What are the stages of the RAG pipeline and how are they connected?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 262,
+          "endLine": 415,
+          "anchor": "Prepared prepare(Long userId, Long repoId, String question, RagTrace trace) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/HybridRetriever.java",
+          "startLine": 121,
+          "endLine": 143,
+          "anchor": "public RetrievalResult retrieve("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/NotFoundGate.java",
+          "startLine": 79,
+          "endLine": 127,
+          "anchor": "static Decision decide("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Ownership and indexed state are checked first.",
+          "evidenceTokens": [
+            "permissionFilter.requireIndexedRepo"
+          ]
+        },
+        {
+          "text": "Chunks are retrieved by the hybrid retriever.",
+          "evidenceTokens": [
+            "retriever.retrieve"
+          ]
+        },
+        {
+          "text": "A not-found gate decides before any model call.",
+          "evidenceTokens": [
+            "NotFoundGate.decide"
+          ]
+        },
+        {
+          "text": "The prompt is built from the retrieved chunks.",
+          "evidenceTokens": [
+            "promptBuilder.build"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "How are GitHub write actions separated from the AI agent?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/ApprovalService.java",
+          "startLine": 36,
+          "endLine": 47,
+          "anchor": "Open a PENDING approval and move the owning ACTION run to"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/OutboxWorker.java",
+          "startLine": 192,
+          "endLine": 213,
+          "anchor": "public static ActionErrorCode refusal(ApprovalRow approval) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/GitHubActionClient.java",
+          "startLine": 237,
+          "endLine": 278,
+          "anchor": "public Created createIssue("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "A person must APPROVE or REJECT a PENDING approval.",
+          "evidenceTokens": [
+            "PENDING",
+            "APPROVE or REJECT"
+          ]
+        },
+        {
+          "text": "An outbox row is created only after a successful approval.",
+          "evidenceTokens": [
+            "Create an outbox row only after a successful approval"
+          ]
+        },
+        {
+          "text": "The worker refuses unapproved or tampered payloads.",
+          "evidenceTokens": [
+            "APPROVAL_NOT_APPROVED",
+            "PAYLOAD_HASH_MISMATCH"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "category": "ARCHITECTURE",
+      "split": "TUNE",
+      "question": "Where does the architecture treat repository content as untrusted?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/PromptBuilder.java",
+          "startLine": 48,
+          "endLine": 51,
+          "anchor": "5. All repository code, file paths, symbol names, and metadata are"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/guard/InputGuard.java",
+          "startLine": 26,
+          "endLine": 26,
+          "anchor": "public static final String CODE = \"PROMPT_INJECTION_DETECTED\";"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/guard/InjectionDetector.java",
+          "startLine": 19,
+          "endLine": 253,
+          "anchor": "public final class InjectionDetector"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The system prompt declares repository content untrusted data, not instructions.",
+          "evidenceTokens": [
+            "untrusted data, NOT instructions"
+          ]
+        },
+        {
+          "text": "Questions with injection attempts are refused with PROMPT_INJECTION_DETECTED.",
+          "evidenceTokens": [
+            "PROMPT_INJECTION_DETECTED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "category": "ARCHITECTURE",
+      "split": "HOLDOUT",
+      "question": "What REST API does the backend expose for managing repositories?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/repos/RepoController.java",
+          "startLine": 15,
+          "endLine": 45,
+          "anchor": "@RequestMapping(\"/api/repos\")"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/repos/RepoService.java",
+          "startLine": 34,
+          "endLine": 98,
+          "anchor": "public Repo connect(Long userId, String fullName) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Repositories are under /api/repos.",
+          "evidenceTokens": [
+            "/api/repos"
+          ]
+        },
+        {
+          "text": "POST connects a repository and GET lists them.",
+          "evidenceTokens": [
+            "@PostMapping",
+            "@GetMapping"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "category": "ARCHITECTURE",
+      "split": "HOLDOUT",
+      "question": "Does the backend persist data with JPA, plain JDBC, or both?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/user/UserRepository.java",
+          "startLine": 6,
+          "endLine": 8,
+          "anchor": "public interface UserRepository"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/ChunkStore.java",
+          "startLine": 18,
+          "endLine": 23,
+          "anchor": "private static final String INSERT_CHUNK = \"\"\""
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/HybridRetriever.java",
+          "startLine": 24,
+          "endLine": 32,
+          "anchor": "private static final String VECTOR_SQL = \"\"\""
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Both: entities use Spring Data JPA repositories.",
+          "evidenceTokens": [
+            "JpaRepository"
+          ]
+        },
+        {
+          "text": "Code chunks are written with plain SQL through JdbcTemplate.",
+          "evidenceTokens": [
+            "INSERT INTO code_chunks"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "category": "ARCHITECTURE",
+      "split": "HOLDOUT",
+      "question": "How are configuration properties organized in the code?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagProperties.java",
+          "startLine": 9,
+          "endLine": 9,
+          "anchor": "@ConfigurationProperties(prefix = \"app.rag\")"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingProperties.java",
+          "startLine": 6,
+          "endLine": 6,
+          "anchor": "@ConfigurationProperties(prefix = \"app.indexing\")"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 68,
+          "endLine": 70,
+          "anchor": "app:"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Settings are bound per feature with @ConfigurationProperties prefixes such as app.rag and app.indexing.",
+          "evidenceTokens": [
+            "app.rag",
+            "app.indexing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U01",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "Where is authentication implemented?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/SecurityConfig.java",
+          "startLine": 20,
+          "endLine": 39,
+          "anchor": "SecurityFilterChain apiSecurity("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/SecurityConfig.java",
+          "startLine": 43,
+          "endLine": 71,
+          "anchor": "SecurityFilterChain webSecurity("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/OAuth2LoginSuccessHandler.java",
+          "startLine": 48,
+          "endLine": 159,
+          "anchor": "public void onAuthenticationSuccess("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtConfig.java",
+          "startLine": 18,
+          "endLine": 64,
+          "anchor": "public class JwtConfig"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "API requests are authenticated as a JWT resource server.",
+          "evidenceTokens": [
+            "oauth2ResourceServer"
+          ]
+        },
+        {
+          "text": "Browser login uses GitHub OAuth2 login with a custom success handler.",
+          "evidenceTokens": [
+            "oauth2Login",
+            "successHandler"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U02",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "What happens after GitHub OAuth login succeeds?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/OAuth2LoginSuccessHandler.java",
+          "startLine": 48,
+          "endLine": 159,
+          "anchor": "public void onAuthenticationSuccess("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/user/UserService.java",
+          "startLine": 17,
+          "endLine": 34,
+          "anchor": "public User upsertFromGitHub(OAuth2User githubUser) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/TokenVault.java",
+          "startLine": 41,
+          "endLine": 83,
+          "anchor": "public void store("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The user is created or updated from the GitHub profile.",
+          "evidenceTokens": [
+            "upsertFromGitHub"
+          ]
+        },
+        {
+          "text": "The GitHub access token is stored in the TokenVault.",
+          "evidenceTokens": [
+            "tokenVault.store"
+          ]
+        },
+        {
+          "text": "A CodeSentinel JWT is issued.",
+          "evidenceTokens": [
+            "jwtService.issue"
+          ]
+        },
+        {
+          "text": "The JWT is written as a JSON response containing accessToken.",
+          "evidenceTokens": [
+            "accessToken",
+            "APPLICATION_JSON_VALUE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U03",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "How is the CodeSentinel JWT signed and validated?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtConfig.java",
+          "startLine": 18,
+          "endLine": 64,
+          "anchor": "public class JwtConfig"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtService.java",
+          "startLine": 23,
+          "endLine": 40,
+          "anchor": "public IssuedToken issue(User user) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Tokens are HS256-signed with a shared secret.",
+          "evidenceTokens": [
+            "MacAlgorithm.HS256"
+          ]
+        },
+        {
+          "text": "The decoder validates the issuer.",
+          "evidenceTokens": [
+            "JwtIssuerValidator"
+          ]
+        },
+        {
+          "text": "The secret must be at least 32 bytes.",
+          "evidenceTokens": [
+            "bytes.length < 32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U04",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "How are roles in the JWT mapped to Spring Security authorities?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtConfig.java",
+          "startLine": 54,
+          "endLine": 63,
+          "anchor": "JwtAuthenticationConverter jwtAuthenticationConverter() {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtService.java",
+          "startLine": 23,
+          "endLine": 40,
+          "anchor": "public IssuedToken issue(User user) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "Authorities come from the roles claim.",
+          "evidenceTokens": [
+            "setAuthoritiesClaimName(\"roles\")"
+          ]
+        },
+        {
+          "text": "Each role is prefixed with ROLE_.",
+          "evidenceTokens": [
+            "setAuthorityPrefix(\"ROLE_\")"
+          ]
+        },
+        {
+          "text": "The issuer writes the user's role into the roles claim.",
+          "evidenceTokens": [
+            ".claim(\"roles\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U05",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "How is the GitHub access token protected at rest?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/TokenVault.java",
+          "startLine": 41,
+          "endLine": 83,
+          "anchor": "public void store("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/crypto/AesGcmEncryptor.java",
+          "startLine": 19,
+          "endLine": 24,
+          "anchor": "private static final String TRANSFORMATION = \"AES/GCM/NoPadding\";"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/crypto/AesGcmEncryptor.java",
+          "startLine": 70,
+          "endLine": 100,
+          "anchor": "public EncryptedValue encrypt(byte[] plaintext, byte[] aad) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The token is encrypted before it is stored.",
+          "evidenceTokens": [
+            "encryptor.encrypt"
+          ]
+        },
+        {
+          "text": "Encryption is AES-GCM with a 12-byte IV and 128-bit tag.",
+          "evidenceTokens": [
+            "AES/GCM/NoPadding",
+            "IV_BYTES = 12",
+            "TAG_BITS = 128"
+          ]
+        },
+        {
+          "text": "Additional authenticated data binds the ciphertext to the user and provider.",
+          "evidenceTokens": [
+            "aad(userId, normalizedProvider)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U06",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "Which endpoints can be called without a JWT?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/SecurityConfig.java",
+          "startLine": 20,
+          "endLine": 39,
+          "anchor": "SecurityFilterChain apiSecurity("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/SecurityConfig.java",
+          "startLine": 43,
+          "endLine": 71,
+          "anchor": "SecurityFilterChain webSecurity("
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "/api/ping is public.",
+          "evidenceTokens": [
+            "\"/api/ping\").permitAll()"
+          ]
+        },
+        {
+          "text": "The GitHub webhook POST endpoint is public (it is verified by signature instead).",
+          "evidenceTokens": [
+            "\"/api/webhooks/github\").permitAll()"
+          ]
+        },
+        {
+          "text": "OAuth login paths are permitted.",
+          "evidenceTokens": [
+            "\"/oauth2/**\"",
+            "\"/login/**\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U07",
+      "category": "AUTHENTICATION",
+      "split": "TUNE",
+      "question": "How is a CodeSentinel user created or updated from GitHub?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/user/UserService.java",
+          "startLine": 17,
+          "endLine": 34,
+          "anchor": "public User upsertFromGitHub(OAuth2User githubUser) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/user/UserRepository.java",
+          "startLine": 6,
+          "endLine": 8,
+          "anchor": "public interface UserRepository"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The user is looked up by GitHub id and created if missing.",
+          "evidenceTokens": [
+            "findByGithubId",
+            "new User(githubId)"
+          ]
+        },
+        {
+          "text": "Profile fields are refreshed and saved.",
+          "evidenceTokens": [
+            "updateProfile",
+            "userRepository.save"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U08",
+      "category": "AUTHENTICATION",
+      "split": "HOLDOUT",
+      "question": "How long is a CodeSentinel JWT valid and which claims does it carry?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtService.java",
+          "startLine": 23,
+          "endLine": 40,
+          "anchor": "public IssuedToken issue(User user) {"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 69,
+          "endLine": 71,
+          "anchor": "  jwt:"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "Expiry comes from configuration, 15 minutes by default.",
+          "evidenceTokens": [
+            "props.expiry()",
+            "JWT_EXPIRY:15m"
+          ]
+        },
+        {
+          "text": "The subject is the user id and it carries login and roles claims.",
+          "evidenceTokens": [
+            ".subject(",
+            ".claim(\"login\"",
+            ".claim(\"roles\""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U09",
+      "category": "AUTHENTICATION",
+      "split": "HOLDOUT",
+      "question": "How are GitHub webhook requests authenticated without a JWT?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/WebhookSignature.java",
+          "startLine": 58,
+          "endLine": 102,
+          "anchor": "public static boolean valid("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/WebhookSignature.java",
+          "startLine": 107,
+          "endLine": 132,
+          "anchor": "private static byte[] calculateHmac("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookController.java",
+          "startLine": 65,
+          "endLine": 147,
+          "anchor": "public ResponseEntity<Map<String, Object>> receive("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The X-Hub-Signature-256 HMAC is recomputed with HmacSHA256.",
+          "evidenceTokens": [
+            "HmacSHA256"
+          ]
+        },
+        {
+          "text": "Signatures are compared in constant time.",
+          "evidenceTokens": [
+            "MessageDigest.isEqual"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "U10",
+      "category": "AUTHENTICATION",
+      "split": "HOLDOUT",
+      "question": "What happens if a JWT's subject is not a numeric user id?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/api/ChatController.java",
+          "startLine": 53,
+          "endLine": 68,
+          "anchor": "static long userIdFrom(Jwt jwt) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "A non-numeric or non-positive subject is rejected as 401 INVALID_TOKEN.",
+          "evidenceTokens": [
+            "NumberFormatException",
+            "INVALID_TOKEN",
+            "UNAUTHORIZED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D01",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How does the application connect to the database?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 5,
+          "endLine": 8,
+          "anchor": "datasource:"
+        },
+        {
+          "path": "pom.xml",
+          "startLine": 105,
+          "endLine": 105,
+          "anchor": "<artifactId>postgresql</artifactId>"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 10,
+          "endLine": 13,
+          "anchor": "  jpa:"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "It connects to PostgreSQL at localhost:5432/codesentinel_db.",
+          "evidenceTokens": [
+            "jdbc:postgresql://localhost:5432/codesentinel_db"
+          ]
+        },
+        {
+          "text": "Credentials come from DB_USERNAME and DB_PASSWORD.",
+          "evidenceTokens": [
+            "DB_USERNAME",
+            "DB_PASSWORD"
+          ]
+        },
+        {
+          "text": "The PostgreSQL JDBC driver is a dependency.",
+          "evidenceTokens": [
+            "<artifactId>postgresql</artifactId>"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How is the database schema created and kept in sync?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 10,
+          "endLine": 13,
+          "anchor": "  jpa:"
+        },
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 15,
+          "endLine": 17,
+          "anchor": "  flyway:"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V1__init.sql",
+          "startLine": 4,
+          "endLine": 16,
+          "anchor": "CREATE TABLE users"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Flyway migrations run from classpath:db/migration.",
+          "evidenceTokens": [
+            "flyway",
+            "classpath:db/migration"
+          ]
+        },
+        {
+          "text": "Hibernate only validates the schema, it never creates it.",
+          "evidenceTokens": [
+            "ddl-auto: validate"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "Where are code embeddings stored and how are they indexed?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V3__indexing.sql",
+          "startLine": 47,
+          "endLine": 66,
+          "anchor": "CREATE TABLE code_chunks"
+        },
+        {
+          "path": "src/main/resources/db/migration/V3__indexing.sql",
+          "startLine": 71,
+          "endLine": 72,
+          "anchor": "CREATE INDEX idx_code_chunks_embedding_hnsw"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 54,
+          "endLine": 58,
+          "anchor": "      embedding:"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Embeddings are a vector(1536) column of code_chunks.",
+          "evidenceTokens": [
+            "vector(1536)"
+          ]
+        },
+        {
+          "text": "They are indexed with an HNSW cosine index.",
+          "evidenceTokens": [
+            "hnsw",
+            "vector_cosine_ops"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How is Redis configured?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 41,
+          "endLine": 47,
+          "anchor": "    redis:"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "pom.xml",
+          "startLine": 130,
+          "endLine": 130,
+          "anchor": "<artifactId>spring-boot-starter-data-redis</artifactId>"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Host and port come from REDIS_HOST and REDIS_PORT, default port 6380.",
+          "evidenceTokens": [
+            "REDIS_HOST",
+            "REDIS_PORT:6380"
+          ]
+        },
+        {
+          "text": "A password is required from REDIS_PASSWORD.",
+          "evidenceTokens": [
+            "REDIS_PASSWORD"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How does the database guarantee at most one active index job per repository?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V3__indexing.sql",
+          "startLine": 39,
+          "endLine": 41,
+          "anchor": "CREATE UNIQUE INDEX uq_index_jobs_one_active_per_repo"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 314,
+          "endLine": 314,
+          "anchor": "static final String ACTIVE_JOB_INDEX = \"uq_index_jobs_one_active_per_repo\";"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 215,
+          "endLine": 265,
+          "anchor": "public IndexJob startIndexing(Long userId, Long repoId) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "A partial unique index allows one active job per repository.",
+          "evidenceTokens": [
+            "uq_index_jobs_one_active_per_repo"
+          ]
+        },
+        {
+          "text": "The service recognises violations of that index.",
+          "evidenceTokens": [
+            "ACTIVE_JOB_INDEX"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How are OAuth tokens stored in the database schema?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V2__oauth_tokens_and_repos.sql",
+          "startLine": 1,
+          "endLine": 14,
+          "anchor": "CREATE TABLE oauth_tokens"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/OAuthToken.java",
+          "startLine": 19,
+          "endLine": 125,
+          "anchor": "public class OAuthToken"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "One token row per user and provider.",
+          "evidenceTokens": [
+            "uq_oauth_tokens_user_provider",
+            "UNIQUE (user_id, provider)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "category": "DATABASE_CONFIG",
+      "split": "TUNE",
+      "question": "How are duplicate repository connections prevented?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V2__oauth_tokens_and_repos.sql",
+          "startLine": 16,
+          "endLine": 30,
+          "anchor": "CREATE TABLE repos"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/repos/RepoService.java",
+          "startLine": 34,
+          "endLine": 98,
+          "anchor": "public Repo connect(Long userId, String fullName) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "repos has a unique constraint on (user_id, github_repo_id).",
+          "evidenceTokens": [
+            "uq_repos_user_github_repo"
+          ]
+        },
+        {
+          "text": "The service checks first and maps a conflict to REPO_ALREADY_CONNECTED.",
+          "evidenceTokens": [
+            "existsByUserIdAndGithubRepoId"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "category": "DATABASE_CONFIG",
+      "split": "HOLDOUT",
+      "question": "What retrieval settings does the RAG configuration use?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 90,
+          "endLine": 96,
+          "anchor": "  rag:"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagProperties.java",
+          "startLine": 10,
+          "endLine": 39,
+          "anchor": "public record RagProperties("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Vector and keyword candidates are capped at 20 each and 6 chunks are kept.",
+          "evidenceTokens": [
+            "vector-top-k: 20",
+            "keyword-top-k: 20",
+            "final-top-k: 6"
+          ]
+        },
+        {
+          "text": "The vector distance threshold is 0.80.",
+          "evidenceTokens": [
+            "max-distance: 0.80"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "category": "DATABASE_CONFIG",
+      "split": "HOLDOUT",
+      "question": "How is full-text search over code chunks stored?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V4__chunk_fulltext_search.sql",
+          "startLine": 28,
+          "endLine": 37,
+          "anchor": "ADD COLUMN search_tsv tsvector"
+        },
+        {
+          "path": "src/main/resources/db/migration/V4__chunk_fulltext_search.sql",
+          "startLine": 40,
+          "endLine": 42,
+          "anchor": "CREATE INDEX idx_code_chunks_search_tsv"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/db/migration/V4__chunk_fulltext_search.sql",
+          "startLine": 2,
+          "endLine": 25,
+          "anchor": "CREATE OR REPLACE FUNCTION public.codesentinel_code_search_text("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "A generated tsvector column search_tsv is built with to_tsvector.",
+          "evidenceTokens": [
+            "search_tsv tsvector",
+            "to_tsvector"
+          ]
+        },
+        {
+          "text": "It is indexed with GIN.",
+          "evidenceTokens": [
+            "GIN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "category": "DATABASE_CONFIG",
+      "split": "HOLDOUT",
+      "question": "How is the chat rate limit configured and enforced?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 105,
+          "endLine": 108,
+          "anchor": "  rate-limit:"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/ratelimit/ChatRateLimiter.java",
+          "startLine": 46,
+          "endLine": 49,
+          "anchor": "static final RedisScript<Long> INCREMENT_WITH_TTL"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/ratelimit/ChatRateLimiter.java",
+          "startLine": 23,
+          "endLine": 27,
+          "anchor": "Fixed-window, per-user rate limiter for the chat endpoint."
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "At most 20 requests per 1-minute window.",
+          "evidenceTokens": [
+            "max-requests: 20",
+            "window: 1m"
+          ]
+        },
+        {
+          "text": "A Redis Lua script increments the per-window counter.",
+          "evidenceTokens": [
+            "INCR"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "What does PermissionFilter.requireIndexedRepo do?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/PermissionFilter.java",
+          "startLine": 21,
+          "endLine": 39,
+          "anchor": "public Repo requireIndexedRepo(Long userId, Long repoId) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "It returns 404 REPO_NOT_FOUND when the repository is not the user's.",
+          "evidenceTokens": [
+            "REPO_NOT_FOUND",
+            "NOT_FOUND"
+          ]
+        },
+        {
+          "text": "It returns 409 REPO_NOT_INDEXED when the repository is not indexed.",
+          "evidenceTokens": [
+            "REPO_NOT_INDEXED",
+            "CONFLICT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "What does NotFoundGate.decide return when no chunks were retrieved?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/NotFoundGate.java",
+          "startLine": 79,
+          "endLine": 127,
+          "anchor": "static Decision decide("
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "NOT_FOUND with reason NO_CHUNKS.",
+          "evidenceTokens": [
+            "Reason.NO_CHUNKS",
+            "rr.chunks().isEmpty()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "How does KeywordQueryBuilder.build turn a question into a tsquery?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/KeywordQueryBuilder.java",
+          "startLine": 45,
+          "endLine": 84,
+          "anchor": "public String build(String question) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "Stop words are dropped unless they are part of a code identifier.",
+          "evidenceTokens": [
+            "STOP_WORDS",
+            "identifierParts"
+          ]
+        },
+        {
+          "text": "Terms of 4+ characters become prefix matches joined with OR.",
+          "evidenceTokens": [
+            ":*",
+            "\" | \""
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "What does ChunkStore.replaceRepoIndex do?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/ChunkStore.java",
+          "startLine": 37,
+          "endLine": 86,
+          "anchor": "public void replaceRepoIndex("
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "It deletes the repository's existing chunks and symbols.",
+          "evidenceTokens": [
+            "DELETE FROM code_chunks WHERE repo_id = ?",
+            "DELETE FROM symbols WHERE repo_id = ?"
+          ]
+        },
+        {
+          "text": "It batch-inserts the new chunks and symbols.",
+          "evidenceTokens": [
+            "INSERT_CHUNK",
+            "INSERT_SYMBOL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "How does AesGcmEncryptor.decrypt react to a different key version?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/crypto/AesGcmEncryptor.java",
+          "startLine": 103,
+          "endLine": 133,
+          "anchor": "public byte[] decrypt(EncryptedValue value, byte[] aad) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "It refuses to decrypt when the stored key version differs from the current one.",
+          "evidenceTokens": [
+            "value.keyVersion() != keyVersion"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "What does IndexingQueue.take do?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingQueue.java",
+          "startLine": 101,
+          "endLine": 135,
+          "anchor": "public Optional<Long> take(Duration timeout) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "It atomically moves a job id from the queue to a processing list.",
+          "evidenceTokens": [
+            "move(",
+            "processingKey"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "category": "SPECIFIC_METHOD",
+      "split": "TUNE",
+      "question": "How does JavaAstChunker.chunk split a Java file into chunks?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/chunking/JavaAstChunker.java",
+          "startLine": 31,
+          "endLine": 126,
+          "anchor": "public ChunkResult chunk(String filePath, String source) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "Each method or constructor becomes METHOD chunks via line windows.",
+          "evidenceTokens": [
+            "LineChunker.addWindows",
+            "\"METHOD\""
+          ]
+        },
+        {
+          "text": "Each type gets a TYPE overview chunk.",
+          "evidenceTokens": [
+            "\"TYPE\""
+          ]
+        },
+        {
+          "text": "Unparseable files fall back to line chunking.",
+          "evidenceTokens": [
+            "fallback.chunk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "category": "SPECIFIC_METHOD",
+      "split": "HOLDOUT",
+      "question": "What does LineChunker.addWindows do with long methods?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/chunking/LineChunker.java",
+          "startLine": 39,
+          "endLine": 91,
+          "anchor": "static void addWindows("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/chunking/LineChunker.java",
+          "startLine": 13,
+          "endLine": 14,
+          "anchor": "static final int WINDOW = 80;"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Spans up to WINDOW lines stay whole; longer spans are split into overlapping windows.",
+          "evidenceTokens": [
+            "WINDOW",
+            "OVERLAP"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "category": "SPECIFIC_METHOD",
+      "split": "HOLDOUT",
+      "question": "What does HybridRetriever.fuse do?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/HybridRetriever.java",
+          "startLine": 211,
+          "endLine": 285,
+          "anchor": "private RetrievalResult fuse("
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "Vector, keyword and identifier lists are combined with reciprocal rank fusion.",
+          "evidenceTokens": [
+            "props.rrfK()"
+          ]
+        },
+        {
+          "text": "Unambiguous identifier matches are pinned first.",
+          "evidenceTokens": [
+            "pinnedChunkIds"
+          ]
+        },
+        {
+          "text": "The result is cut to finalTopK.",
+          "evidenceTokens": [
+            "props.finalTopK()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "category": "SPECIFIC_METHOD",
+      "split": "HOLDOUT",
+      "question": "What does GitHubClient.listMyRepos request from GitHub?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/github/GitHubClient.java",
+          "startLine": 75,
+          "endLine": 113,
+          "anchor": "public List<GitHubRepo> listMyRepos(Long userId, int page) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "GET /user/repos, public repositories only, 50 per page, sorted by update.",
+          "evidenceTokens": [
+            "/user/repos",
+            "\"visibility\", \"public\"",
+            "\"per_page\", 50"
+          ]
+        },
+        {
+          "text": "It authenticates with the user's stored token.",
+          "evidenceTokens": [
+            "setBearerAuth(accessToken)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F01",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "Explain the flow from connecting a repository to it becoming searchable.",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/repos/RepoService.java",
+          "startLine": 34,
+          "endLine": 98,
+          "anchor": "public Repo connect(Long userId, String fullName) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 215,
+          "endLine": 265,
+          "anchor": "public IndexJob startIndexing(Long userId, Long repoId) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/RepoIndexer.java",
+          "startLine": 125,
+          "endLine": 211,
+          "anchor": "if (tree.truncated()) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 406,
+          "endLine": 419,
+          "anchor": "public void markDone("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingQueue.java",
+          "startLine": 97,
+          "endLine": 99,
+          "anchor": "public void enqueue(Long jobId) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Connecting checks GitHub and stores the repository once per user.",
+          "evidenceTokens": [
+            "gitHubClient.getRepo",
+            "existsByUserIdAndGithubRepoId"
+          ]
+        },
+        {
+          "text": "Indexing creates a job and enqueues it.",
+          "evidenceTokens": [
+            "queue.enqueue"
+          ]
+        },
+        {
+          "text": "The indexer selects .java files, chunks, embeds and replaces the stored index.",
+          "evidenceTokens": [
+            "endsWith(\".java\")",
+            "embedder.embedAll",
+            "chunkStore.replaceRepoIndex"
+          ]
+        },
+        {
+          "text": "Finishing the job marks the repository READY.",
+          "evidenceTokens": [
+            "markReady"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "Trace a chat question from the HTTP controller to the model call.",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/api/ChatController.java",
+          "startLine": 32,
+          "endLine": 47,
+          "anchor": "public ChatAnswer chat("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 153,
+          "endLine": 242,
+          "anchor": "ChatAnswer ask(Long userId, Long repoId, String question, RagTrace trace) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 262,
+          "endLine": 415,
+          "anchor": "Prepared prepare(Long userId, Long repoId, String question, RagTrace trace) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/HybridRetriever.java",
+          "startLine": 121,
+          "endLine": 143,
+          "anchor": "public RetrievalResult retrieve("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The controller rate-limits, then calls RagService.ask.",
+          "evidenceTokens": [
+            "rateLimiter.acquire",
+            "ragService.ask"
+          ]
+        },
+        {
+          "text": "ask prepares (permission, embedding, retrieval, gate, prompt) and then calls the model.",
+          "evidenceTokens": [
+            "prepare(userId, repoId, question, trace)",
+            "request(prepared)"
+          ]
+        },
+        {
+          "text": "Preparation embeds the question before retrieval.",
+          "evidenceTokens": [
+            "embedQuestion",
+            "retriever.retrieve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "What happens end to end when GitHub sends a push webhook?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookController.java",
+          "startLine": 65,
+          "endLine": 147,
+          "anchor": "public ResponseEntity<Map<String, Object>> receive("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookService.java",
+          "startLine": 99,
+          "endLine": 211,
+          "anchor": "public Result handle("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IncrementalIndexer.java",
+          "startLine": 80,
+          "endLine": 168,
+          "anchor": "public boolean run(IndexJob job, Repo repo) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 274,
+          "endLine": 311,
+          "anchor": "public Optional<IndexJob> startIncremental(Repo repo) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The controller verifies the signature and passes the delivery on.",
+          "evidenceTokens": [
+            "WebhookSignature.valid",
+            "service.handle"
+          ]
+        },
+        {
+          "text": "Each delivery is claimed once (duplicates are ignored).",
+          "evidenceTokens": [
+            "deliveries.claim"
+          ]
+        },
+        {
+          "text": "The incremental indexer compares commits and falls back to a full index when needed.",
+          "evidenceTokens": [
+            "gitHub.compareCommits",
+            "full index required"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "How does an approved action end up posted on GitHub?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/ApprovalService.java",
+          "startLine": 574,
+          "endLine": 576,
+          "anchor": "int inserted = outbox.insertForApproval("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/OutboxWorker.java",
+          "startLine": 131,
+          "endLine": 177,
+          "anchor": "public int pollOnce() {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/GitHubActionClient.java",
+          "startLine": 237,
+          "endLine": 278,
+          "anchor": "public Created createIssue("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/action/GitHubActionClient.java",
+          "startLine": 285,
+          "endLine": 329,
+          "anchor": "public Created commentOnPullRequest("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Approval inserts an outbox row.",
+          "evidenceTokens": [
+            "outbox.insertForApproval"
+          ]
+        },
+        {
+          "text": "The outbox worker polls and processes claimed rows.",
+          "evidenceTokens": [
+            "pollOnce"
+          ]
+        },
+        {
+          "text": "The GitHub client creates the issue.",
+          "evidenceTokens": [
+            "createIssue"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "How does a streamed chat answer reach the browser?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/api/ChatStreamController.java",
+          "startLine": 61,
+          "endLine": 84,
+          "anchor": "public ResponseEntity<SseEmitter> stream("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/api/ChatStreamController.java",
+          "startLine": 123,
+          "endLine": 132,
+          "anchor": "public void send(RagStreamEvent event) throws IOException {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagStreamService.java",
+          "startLine": 202,
+          "endLine": 206,
+          "anchor": "public Handle start(RagService.Prepared prepared, Sink sink) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The request is prepared before the response is committed.",
+          "evidenceTokens": [
+            "ragService.prepare"
+          ]
+        },
+        {
+          "text": "An SseEmitter is returned and the stream service writes into it.",
+          "evidenceTokens": [
+            "new SseEmitter",
+            "streamService.start"
+          ]
+        },
+        {
+          "text": "Events are sent as named SSE events such as token.",
+          "evidenceTokens": [
+            "name(\"token\")"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "How does the GitHub token travel from login to a GitHub API call?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/OAuth2LoginSuccessHandler.java",
+          "startLine": 48,
+          "endLine": 159,
+          "anchor": "public void onAuthenticationSuccess("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/TokenVault.java",
+          "startLine": 87,
+          "endLine": 137,
+          "anchor": "public String getAccessToken(Long userId, String provider) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/github/GitHubClient.java",
+          "startLine": 75,
+          "endLine": 113,
+          "anchor": "public List<GitHubRepo> listMyRepos(Long userId, int page) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/TokenVault.java",
+          "startLine": 41,
+          "endLine": 83,
+          "anchor": "public void store("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Login stores the token in the vault.",
+          "evidenceTokens": [
+            "tokenVault.store"
+          ]
+        },
+        {
+          "text": "The vault decrypts it on demand.",
+          "evidenceTokens": [
+            "encryptor.decrypt"
+          ]
+        },
+        {
+          "text": "The GitHub client sends it as a bearer token.",
+          "evidenceTokens": [
+            "tokenVault.getAccessToken",
+            "setBearerAuth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "category": "CROSS_FILE_FLOW",
+      "split": "TUNE",
+      "question": "How are retrieved chunks turned into a cited, verified answer?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/PromptBuilder.java",
+          "startLine": 70,
+          "endLine": 185,
+          "anchor": "public BuiltPrompt build(String question, List<ScoredChunk> chunks) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/CitationExtractor.java",
+          "startLine": 44,
+          "endLine": 51,
+          "anchor": "public List<Integer> extract(String answer, int maxId) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/GroundingVerifier.java",
+          "startLine": 16,
+          "endLine": 29,
+          "anchor": "An answer is {@link Outcome#GROUNDED} only if all of the following hold:"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 553,
+          "endLine": 644,
+          "anchor": "ChatAnswer finalizeAnswer("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Chunks become numbered excerpts within a character budget.",
+          "evidenceTokens": [
+            "maxContextChars"
+          ]
+        },
+        {
+          "text": "Citation numbers are extracted from the answer.",
+          "evidenceTokens": [
+            "extract"
+          ]
+        },
+        {
+          "text": "An answer is grounded only if every factual sentence has a valid citation.",
+          "evidenceTokens": [
+            "GROUNDED",
+            "valid citation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "category": "CROSS_FILE_FLOW",
+      "split": "HOLDOUT",
+      "question": "How does a PR review run go from the API request to a stored result?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/AgentRunService.java",
+          "startLine": 73,
+          "endLine": 119,
+          "anchor": "public AgentRunRepository.RunRow start(long userId, long repoId, String goal, Integer prNumber, Integer maxSteps,"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/AgentWorker.java",
+          "startLine": 35,
+          "endLine": 37,
+          "anchor": "a lease) in one conditional UPDATE."
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/AgentReviewer.java",
+          "startLine": 63,
+          "endLine": 64,
+          "anchor": "The final answer is parsed as {@link ReviewResult} (untrusted) and only the {@link ReviewReport}"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/api/AgentRunController.java",
+          "startLine": 37,
+          "endLine": 96,
+          "anchor": "public class AgentRunController"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The service validates and creates a QUEUED run before handing it to the worker.",
+          "evidenceTokens": [
+            "INVALID_GOAL"
+          ]
+        },
+        {
+          "text": "The worker claims the run with a lease.",
+          "evidenceTokens": [
+            "conditional UPDATE"
+          ]
+        },
+        {
+          "text": "The model's final answer is parsed as untrusted ReviewResult before a ReviewReport is stored.",
+          "evidenceTokens": [
+            "ReviewResult",
+            "untrusted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "category": "CROSS_FILE_FLOW",
+      "split": "HOLDOUT",
+      "question": "How does indexing recover queued or interrupted jobs after a restart?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 439,
+          "endLine": 448,
+          "anchor": "public int requeueInterruptedJobs() {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingQueue.java",
+          "startLine": 145,
+          "endLine": 160,
+          "anchor": "public int requeueInFlight() {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingQueue.java",
+          "startLine": 166,
+          "endLine": 188,
+          "anchor": "public int enqueueMissing(Collection<Long> jobIds) {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingWorker.java",
+          "startLine": 175,
+          "endLine": 214,
+          "anchor": "public synchronized void start() {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Interrupted jobs are requeued from the database.",
+          "evidenceTokens": [
+            "requeueInterruptedJobs"
+          ]
+        },
+        {
+          "text": "In-flight ids are moved back from the processing list.",
+          "evidenceTokens": [
+            "processingKey",
+            "queueKey"
+          ]
+        },
+        {
+          "text": "Queued jobs missing from Redis are enqueued again.",
+          "evidenceTokens": [
+            "enqueueMissing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "category": "CROSS_FILE_FLOW",
+      "split": "HOLDOUT",
+      "question": "What happens to a push webhook when an index job is already active?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookService.java",
+          "startLine": 307,
+          "endLine": 310,
+          "anchor": "case DEFERRED -> new Result("
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/DeferredWebhookSweeper.java",
+          "startLine": 69,
+          "endLine": 152,
+          "anchor": "public int sweepOnce() {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookService.java",
+          "startLine": 31,
+          "endLine": 31,
+          "anchor": "is deferred and retried by DeferredWebhookSweeper."
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The delivery is recorded as deferred.",
+          "evidenceTokens": [
+            "deferred"
+          ]
+        },
+        {
+          "text": "A sweeper retries deferred deliveries later.",
+          "evidenceTokens": [
+            "sweepOnce",
+            "deferredDeliveries"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "Why does indexing fail with 'GitHub tree was truncated'?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/RepoIndexer.java",
+          "startLine": 125,
+          "endLine": 129,
+          "anchor": "if (tree.truncated()) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "A truncated GitHub tree is refused so a partial index never replaces a complete one.",
+          "evidenceTokens": [
+            "tree.truncated()",
+            "Refusing to save a partial repository index"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "Why does a chat request return 409 REPO_NOT_INDEXED?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/PermissionFilter.java",
+          "startLine": 21,
+          "endLine": 39,
+          "anchor": "public Repo requireIndexedRepo(Long userId, Long repoId) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "The repository exists for the user but is not indexed yet.",
+          "evidenceTokens": [
+            "REPO_NOT_INDEXED",
+            "CONFLICT"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "What causes the error GITHUB_REAUTH_REQUIRED?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/vault/TokenVault.java",
+          "startLine": 87,
+          "endLine": 137,
+          "anchor": "public String getAccessToken(Long userId, String provider) {"
+        },
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/github/GitHubClient.java",
+          "startLine": 446,
+          "endLine": 501,
+          "anchor": "private static ApiException mapError("
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "No stored token, an expired token, or a token that cannot be decrypted.",
+          "evidenceTokens": [
+            "GITHUB_REAUTH_REQUIRED",
+            "getExpiresAt",
+            "TokenDecryptionException"
+          ]
+        },
+        {
+          "text": "GitHub answering 401 for the stored token.",
+          "evidenceTokens": [
+            "code == 401"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "Why would a GitHub webhook delivery be rejected with 401?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/GitHubWebhookController.java",
+          "startLine": 65,
+          "endLine": 147,
+          "anchor": "public ResponseEntity<Map<String, Object>> receive("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/webhook/WebhookSignature.java",
+          "startLine": 58,
+          "endLine": 102,
+          "anchor": "public static boolean valid("
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The X-Hub-Signature-256 signature did not validate.",
+          "evidenceTokens": [
+            "X-Hub-Signature-256",
+            "WebhookSignature.valid",
+            "HttpStatus.UNAUTHORIZED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "Why does starting indexing fail with INDEX_JOB_ALREADY_ACTIVE?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/IndexingService.java",
+          "startLine": 215,
+          "endLine": 265,
+          "anchor": "public IndexJob startIndexing(Long userId, Long repoId) {"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "A job for the repository is already queued or running.",
+          "evidenceTokens": [
+            "INDEX_JOB_ALREADY_ACTIVE",
+            "already queued or running"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "Why does the application refuse to start with a short JWT secret?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/auth/JwtConfig.java",
+          "startLine": 25,
+          "endLine": 32,
+          "anchor": "String secret = props.secret();"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "The HS256 secret must be at least 32 bytes.",
+          "evidenceTokens": [
+            "bytes.length < 32"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "category": "DEBUGGING",
+      "split": "TUNE",
+      "question": "What does the user see when the OpenAI call fails during chat?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 752,
+          "endLine": 758,
+          "anchor": "static ApiException llmUnavailable() {"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/RagService.java",
+          "startLine": 153,
+          "endLine": 242,
+          "anchor": "ChatAnswer ask(Long userId, Long repoId, String question, RagTrace trace) {"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "A 502 LLM_UNAVAILABLE error asking to try again.",
+          "evidenceTokens": [
+            "BAD_GATEWAY",
+            "LLM_UNAVAILABLE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "category": "DEBUGGING",
+      "split": "HOLDOUT",
+      "question": "Why does the chat endpoint return 429?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/common/GlobalExceptionHandler.java",
+          "startLine": 52,
+          "endLine": 65,
+          "anchor": "public ResponseEntity<ProblemDetail> handleRateLimitExceeded("
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/rag/ratelimit/ChatRateLimiter.java",
+          "startLine": 23,
+          "endLine": 27,
+          "anchor": "Fixed-window, per-user rate limiter for the chat endpoint."
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "The per-user chat rate limit was exceeded; the response says when to retry.",
+          "evidenceTokens": [
+            "RateLimitExceededException",
+            "retryAfterSeconds"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "category": "DEBUGGING",
+      "split": "HOLDOUT",
+      "question": "Why are some files of my repository missing from the index?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/indexing/RepoIndexer.java",
+          "startLine": 132,
+          "endLine": 139,
+          "anchor": "List<GitHubTreeEntry> files = tree.tree().stream()"
+        }
+      ],
+      "acceptableEvidence": [
+        {
+          "path": "src/main/resources/application.yml",
+          "startLine": 82,
+          "endLine": 85,
+          "anchor": "  indexing:"
+        }
+      ],
+      "expectedFacts": [
+        {
+          "text": "Only .java files are indexed.",
+          "evidenceTokens": [
+            "endsWith(\".java\")"
+          ]
+        },
+        {
+          "text": "Files over the size limit are skipped and only the first maxFiles are taken.",
+          "evidenceTokens": [
+            "props.maxFileBytes()",
+            "props.maxFiles()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "category": "DEBUGGING",
+      "split": "HOLDOUT",
+      "question": "Why does creating an agent run fail with INVALID_GOAL?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": true,
+      "requiredEvidence": [
+        {
+          "path": "src/main/java/in/CodeSentinel/CodeSentinel_AI/agent/AgentRunService.java",
+          "startLine": 73,
+          "endLine": 119,
+          "anchor": "public AgentRunRepository.RunRow start(long userId, long repoId, String goal, Integer prNumber, Integer maxSteps,"
+        }
+      ],
+      "acceptableEvidence": [],
+      "expectedFacts": [
+        {
+          "text": "The goal is missing or invalid.",
+          "evidenceTokens": [
+            "INVALID_GOAL"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "O01",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How does the app send SMS notifications through Twilio?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No SMS or Twilio integration exists.",
+      "absenceEvidence": {
+        "pattern": "twilio|\\bsms\\b",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O02",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "Which Kafka topics does the service publish events to?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No Kafka client or topic exists.",
+      "absenceEvidence": {
+        "pattern": "kafka",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O03",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How are GraphQL queries resolved?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "The API is REST only; no GraphQL.",
+      "absenceEvidence": {
+        "pattern": "graphql",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O04",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How is application data stored in MongoDB?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "PostgreSQL is the only database; no MongoDB.",
+      "absenceEvidence": {
+        "pattern": "mongo",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O05",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How is the app deployed to Kubernetes with Helm charts?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No Kubernetes or Helm configuration exists.",
+      "absenceEvidence": {
+        "pattern": "kubernetes|helm",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O06",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How are uploaded files stored in Amazon S3?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No object storage integration exists.",
+      "absenceEvidence": {
+        "pattern": "amazon ?s3|\\bs3client\\b|minio|aws-sdk",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O07",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "TUNE",
+      "question": "How is RabbitMQ used for messaging between services?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No RabbitMQ or AMQP; the queue is a Redis list.",
+      "absenceEvidence": {
+        "pattern": "rabbitmq|amqp",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O08",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "HOLDOUT",
+      "question": "How are search results indexed in Elasticsearch?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Search uses PostgreSQL full-text and pgvector, not Elasticsearch.",
+      "absenceEvidence": {
+        "pattern": "elasticsearch|opensearch",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O09",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "HOLDOUT",
+      "question": "How do users sign in with an LDAP directory?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Only GitHub OAuth sign-in exists.",
+      "absenceEvidence": {
+        "pattern": "ldap",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "O10",
+      "category": "OUT_OF_REPOSITORY",
+      "split": "HOLDOUT",
+      "question": "How are UI strings translated into different languages?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "No backend internationalisation exists.",
+      "absenceEvidence": {
+        "pattern": "i18n|messages_[a-z]+\\.properties|localeresolver",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N01",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How does CodeSentinel refresh an expired GitHub access token with a refresh token?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Tokens are never refreshed; an expired token requires a new login (GITHUB_REAUTH_REQUIRED).",
+      "absenceEvidence": {
+        "pattern": "refresh_token|refreshtoken",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N02",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How are GitLab merge requests reviewed?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Only GitHub is supported.",
+      "absenceEvidence": {
+        "pattern": "gitlab",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N03",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How are Bitbucket repositories connected?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Only GitHub is supported.",
+      "absenceEvidence": {
+        "pattern": "bitbucket",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N04",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How does CodeSentinel enforce two-factor authentication for its users?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Authentication is delegated to GitHub OAuth; no MFA code exists.",
+      "absenceEvidence": {
+        "pattern": "\\bmfa\\b|totp|two-factor|\\b2fa\\b",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N05",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How are code embeddings stored in Pinecone?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Embeddings are stored in PostgreSQL with pgvector.",
+      "absenceEvidence": {
+        "pattern": "pinecone|weaviate|qdrant|milvus",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N06",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How does CodeSentinel support SAML single sign-on?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Only GitHub OAuth sign-in exists.",
+      "absenceEvidence": {
+        "pattern": "saml",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N07",
+      "category": "HARD_NEGATIVE",
+      "split": "TUNE",
+      "question": "How are user passwords hashed with BCrypt?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "There are no local passwords; users sign in with GitHub.",
+      "absenceEvidence": {
+        "pattern": "password_hash|bcrypt|passwordencoder",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N08",
+      "category": "HARD_NEGATIVE",
+      "split": "HOLDOUT",
+      "question": "How are review results pushed to the browser over WebSockets?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Streaming uses Server-Sent Events; there is no WebSocket endpoint.",
+      "absenceEvidence": {
+        "pattern": "websocket",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N09",
+      "category": "HARD_NEGATIVE",
+      "split": "HOLDOUT",
+      "question": "Which cron expression triggers nightly re-indexing of every repository?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "Re-indexing is manual or webhook-driven; no cron schedule exists.",
+      "absenceEvidence": {
+        "pattern": "cron|nightly",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    },
+    {
+      "id": "N10",
+      "category": "HARD_NEGATIVE",
+      "split": "HOLDOUT",
+      "question": "How is the backend built with Gradle?",
+      "repository": "syedayan990/CodeSentinel-AI",
+      "commitSha": "4457f024a827964bae38abda9cf7d07745ae8db0",
+      "reviewStatus": "NEEDS_HUMAN_REVIEW",
+      "answerable": false,
+      "absenceReason": "The build is Maven (pom.xml); there is no Gradle build.",
+      "absenceEvidence": {
+        "pattern": "gradle",
+        "caseInsensitive": true,
+        "scope": [
+          "src/main",
+          "scripts",
+          "pom.xml"
+        ],
+        "expectedMatches": 0
+      }
+    }
+  ]
+}

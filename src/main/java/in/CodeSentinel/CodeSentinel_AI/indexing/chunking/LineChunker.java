@@ -18,6 +18,16 @@ public class LineChunker {
             String source,
             String language
     ) {
+        return chunk(filePath, source, language, "LINES");
+    }
+
+    /** Line windows of the whole file with the given chunk type ({@code LINES}, {@code CONFIG}, {@code DOC}). */
+    public ChunkResult chunk(
+            String filePath,
+            String source,
+            String language,
+            String chunkType
+    ) {
         String[] lines = source.split("\\R", -1);
 
         List<CodeChunk> chunks = new ArrayList<>();
@@ -26,7 +36,7 @@ public class LineChunker {
                 chunks,
                 filePath,
                 language,
-                "LINES",
+                chunkType,
                 null,
                 lines,
                 1,

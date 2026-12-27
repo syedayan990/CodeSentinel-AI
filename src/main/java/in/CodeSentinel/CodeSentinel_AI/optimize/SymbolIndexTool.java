@@ -1,6 +1,7 @@
 package in.CodeSentinel.CodeSentinel_AI.optimize;
 
 import in.CodeSentinel.CodeSentinel_AI.guard.OutputGuard;
+import in.CodeSentinel.CodeSentinel_AI.rag.QuestionIntent;
 import in.CodeSentinel.CodeSentinel_AI.rag.api.Citation;
 import in.CodeSentinel.CodeSentinel_AI.repos.Repo;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -102,9 +103,14 @@ public class SymbolIndexTool {
                        FROM code_chunks c
                        WHERE c.repo_id = s.repo_id
                          AND c.file_path = s.file_path
-                         AND c.chunk_type = 'TYPE'
-                         AND c.symbol_name = s.name
-                         AND c.start_line = s.line_number
+                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')
+                         AND (
+                               (c.chunk_type = 'TYPE'
+                                AND c.symbol_name = s.name
+                                AND c.start_line <= s.line_number
+                                AND c.end_line >= s.line_number)
+                            OR left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'
+                         )
                    ) AS type_end
             FROM symbols s
             JOIN repos r ON r.id = s.repo_id
@@ -147,9 +153,14 @@ public class SymbolIndexTool {
                        FROM code_chunks c
                        WHERE c.repo_id = s.repo_id
                          AND c.file_path = s.file_path
-                         AND c.chunk_type = 'TYPE'
-                         AND c.symbol_name = s.name
-                         AND c.start_line = s.line_number
+                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')
+                         AND (
+                               (c.chunk_type = 'TYPE'
+                                AND c.symbol_name = s.name
+                                AND c.start_line <= s.line_number
+                                AND c.end_line >= s.line_number)
+                            OR left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'
+                         )
                    ) AS type_end
             FROM symbols s
             JOIN repos r ON r.id = s.repo_id
@@ -250,6 +261,12 @@ public class SymbolIndexTool {
         if (question == null
                 || question.isBlank()
                 || question.length() > MAX_QUESTION_CHARS) {
+            return Optional.empty();
+        }
+
+        // Answer-policy fix issue 4: an overview question ("explain this repo", "project kya karta hai") is never a
+        // symbol look-up; it needs the repository map and the model.
+        if (QuestionIntent.isOverview(question)) {
             return Optional.empty();
         }
 
