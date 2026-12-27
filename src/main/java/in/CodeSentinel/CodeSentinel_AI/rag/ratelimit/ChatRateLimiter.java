@@ -57,6 +57,8 @@ public class ChatRateLimiter {
     static final Duration DEFAULT_REDIS_COOLDOWN = Duration.ofSeconds(5);
 
     private final StringRedisTemplate redis;
+    /** {@link #KEY_PREFIX} for chat; another prefix only through the Phase J constructor. */
+    private final String keyPrefix;
     private final ChatRateLimitProperties props;
     private final Clock clock;
     private final long redisCooldownMs;
@@ -77,6 +79,20 @@ public class ChatRateLimiter {
     }
 
     ChatRateLimiter(StringRedisTemplate redis, ChatRateLimitProperties props, Clock clock, Duration redisCooldown) {
+        this(redis, props, clock, redisCooldown, KEY_PREFIX);
+    }
+
+    /**
+     * Phase J: the same fixed-window limiter under another key prefix (the index endpoint uses
+     * {@code codesentinel:ratelimit:index:}). The chat limiter is always built with {@link #KEY_PREFIX} by the
+     * constructors above, so its keys, limits and behaviour are unchanged.
+     */
+    public ChatRateLimiter(StringRedisTemplate redis, ChatRateLimitProperties props, Clock clock,
+                           Duration redisCooldown, String keyPrefix) {
+        if (keyPrefix == null || keyPrefix.isBlank() || !keyPrefix.endsWith(":")) {
+            throw new IllegalArgumentException("keyPrefix must be non-blank and end with ':'");
+        }
+        this.keyPrefix = keyPrefix;
         this.redis = redis;
         this.props = props;
         this.clock = clock;
@@ -122,7 +138,7 @@ public class ChatRateLimiter {
         try {
             Long count = redis.execute(
                     INCREMENT_WITH_TTL,
-                    List.of(key(userId, windowIndex)),
+                    List.of(keyPrefix + userId + ":" + windowIndex),
                     String.valueOf(windowMs)
             );
 

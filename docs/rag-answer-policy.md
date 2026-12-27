@@ -284,8 +284,9 @@ files; `Dockerfile`; `docker-compose*.yml`; `.json` up to 50 KB. Never indexed: 
 `application-local.*`, `secrets/`, names containing credential / secret / password, lockfiles, minified files,
 build output, IDE / VCS / dependency folders, generated sources, and test sources unless `include-tests` is true.
 Credentials are masked **before** embedding: the masked text is what is embedded, hashed and stored. Order before the
-`max-files` cap: docs, `src/main/**`, build / config, rest; skipped files are reported (`skippedFiles`,
-`limitReached` on the index job).
+`max-files` cap (Phase J, see `docs/indexing.md`): source code, build / config, README / docs, then SQL and the rest,
+spread round-robin across modules and packages; skipped files are reported (`skippedFiles`, `limitReached`, up to 50
+`skippedSample` paths on the index job).
 
 ## 5. Limits of the input guard
 
@@ -345,8 +346,9 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repos/<repoId>/in
 Invoke-RestMethod -Uri "http://localhost:8080/api/index-jobs/<jobId>" -Headers $h   # status, skippedFiles, limitReached
 ```
 
-Re-indexing calls the embedding API (paid) for every chunk. If `limitReached` is `true`, raise
-`app.indexing.max-files` or accept the skipped files.
+Re-indexing calls the embedding API (paid) only for chunks whose text changed (Phase J reuse, `chunksReused` /
+`chunksEmbedded` / `embeddingTokens` on the job). If `limitReached` is `true`, raise `app.indexing.max-files` or accept
+the skipped files.
 
 ### 7.3 Calibrate the not-found gate (`app.rag.max-distance`)
 

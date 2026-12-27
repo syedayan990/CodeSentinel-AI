@@ -32,9 +32,10 @@ import java.util.Objects;
  * the day it was made on, even when it is settled after midnight.
  *
  * <p><b>Scope.</b> Counted: RAG chat completions (blocking and streaming), RAG question embeddings, agent review
- * calls and action-drafting calls. Explicitly NOT counted: repository-indexing embeddings ({@code ChunkEmbedder}),
- * which are bounded separately by {@code app.indexing.*} (files and bytes per index) and are not per-question
- * user spend; and the opt-in operator startup check {@code OpenAiEmbeddingSmokeTest} (one fixed sentence, off by
+ * calls and action-drafting calls. Explicitly NOT counted here: repository-indexing embeddings ({@code ChunkEmbedder}),
+ * which are bounded by {@code app.indexing.*} (files and bytes per index) and, since Phase J, by their OWN per-user
+ * daily budget ({@code IndexingBudget}, {@code app.budget.daily-index-tokens-per-user}, separate Redis keys) - never
+ * by this chat budget; and the opt-in operator startup check {@code OpenAiEmbeddingSmokeTest} (one fixed sentence, off by
  * default, no user). {@code BudgetWiringTest} pins this list: a new model call site fails it until it is metered.
  */
 public interface DailyTokenLedger {

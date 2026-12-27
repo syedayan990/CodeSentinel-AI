@@ -467,6 +467,39 @@ class IndexingServiceTest {
     }
 
     @Test
+    void aFailedReIndexKeepsTheReasonAndPutsTheRepositoryBackToReadyAtItsIndexedCommit() {
+        IndexJob j = new IndexJob(1L, OWNER);
+        Repo r = readyRepo();
+        r.markIndexing();
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(j));
+        when(repoRepository.findById(1L)).thenReturn(Optional.of(r));
+
+        service.markJobFailedRestoreReady(10L, "INDEX_BUDGET_EXCEEDED: over budget");
+
+        assertThat(j.getStatus()).isEqualTo(IndexJobStatus.FAILED);
+        assertThat(j.getErrorMessage()).isEqualTo("INDEX_BUDGET_EXCEEDED: over budget");
+        assertThat(r.getStatus()).isEqualTo(RepoStatus.READY);
+        assertThat(r.getLastIndexedSha()).isEqualTo(INDEXED);
+    }
+
+    @Test
+    void phaseJCountersAreStoredOnTheJob() {
+        IndexJob j = new IndexJob(1L, OWNER);
+        when(jobRepository.findById(10L)).thenReturn(Optional.of(j));
+
+        service.setSkippedFiles(10L, 3, List.of("a/B.java"));
+        service.setSkippedBinary(10L, 2);
+        service.setEmbeddingStats(10L, 5, 1, 40);
+
+        assertThat(j.getSkippedFiles()).isEqualTo(3);
+        assertThat(j.getSkippedSample()).containsExactly("a/B.java");
+        assertThat(j.getSkippedBinary()).isEqualTo(2);
+        assertThat(j.getChunksReused()).isEqualTo(5);
+        assertThat(j.getChunksEmbedded()).isEqualTo(1);
+        assertThat(j.getEmbeddingTokens()).isEqualTo(40);
+    }
+
+    @Test
     void part11HelpersIgnoreAMissingJob() {
         when(jobRepository.findById(anyLong())).thenReturn(Optional.empty());
 

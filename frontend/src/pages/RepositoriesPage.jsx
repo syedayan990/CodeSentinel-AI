@@ -22,6 +22,14 @@ const VISIBILITY = [
   { value: 'PUBLIC', label: 'Public' },
 ];
 
+/** " Try again in 45 min." from Retry-After seconds; nothing when unknown (never "0 s"). */
+function retryHint(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '';
+  if (seconds < 120) return ` Try again in ${Math.ceil(seconds)} s.`;
+  if (seconds < 7200) return ` Try again in ${Math.ceil(seconds / 60)} min.`;
+  return ` Try again in ${Math.ceil(seconds / 3600)} h.`;
+}
+
 export default function RepositoriesPage() {
   const { isLive, repos, reposStatus, reposError, reloadRepos, startIndexing, indexingRepoIds } = useWorkspace();
   const { notify } = useToast();
@@ -52,7 +60,8 @@ export default function RepositoriesPage() {
           : 'Simulated in this browser. No request was sent to CodeSentinel.',
       });
     } else if (result.error) {
-      notify({ tone: 'error', title: `Couldn't index ${name}`, body: result.error.message });
+      // Phase J: 429 RATE_LIMITED (hourly re-index limit) and INDEX_BUDGET_EXCEEDED carry Retry-After
+      notify({ tone: 'error', title: `Couldn't index ${name}`, body: `${result.error.message}${retryHint(result.error.retryAfterSeconds)}` });
     }
   };
 

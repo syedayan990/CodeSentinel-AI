@@ -65,6 +65,11 @@ export function indexJob(overrides = {}) {
     removedFiles: 0,
     skippedFiles: 0,
     limitReached: false,
+    skippedSample: [],
+    skippedBinary: 0,
+    chunksReused: 0,
+    chunksEmbedded: 0,
+    embeddingTokens: 0,
     ...overrides,
   };
 }

@@ -9,7 +9,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Repository
@@ -234,6 +237,71 @@ public class ChunkStore {
         );
 
         return count == null ? 0 : count;
+    }
+
+    /** Hashes per reuse query (one ANY(?) array). */
+    static final int REUSE_LOOKUP_BATCH = 1000;
+
+    /**
+     * Phase J: stored embeddings that may be reused, by content hash. Only rows of THIS repository and of THIS
+     * embedding model are read (never another user's or repository's vectors, never another model's). The hash is
+     * of the exact text that was embedded (after index-time masking), so an equal hash means an equal input.
+     * Uses idx_code_chunks_reuse (V12).
+     */
+    public Map<String, float[]> findReusableEmbeddings(Long repoId, String embeddingModel, Collection<String> hashes) {
+
+        Map<String, float[]> out = new HashMap<>();
+        if (repoId == null || embeddingModel == null || hashes == null || hashes.isEmpty()) {
+            return out;
+        }
+        List<String> distinct = hashes.stream().filter(Objects::nonNull).distinct().toList();
+        for (int i = 0; i < distinct.size(); i += REUSE_LOOKUP_BATCH) {
+            String[] batch = distinct.subList(i, Math.min(distinct.size(), i + REUSE_LOOKUP_BATCH))
+                    .toArray(String[]::new);
+            jdbc.query(
+                    """
+                            SELECT DISTINCT ON (content_hash) content_hash, embedding::text
+                            FROM code_chunks
+                            WHERE repo_id = ? AND embedding_model = ? AND content_hash = ANY(?)
+                            """,
+                    ps -> {
+                        ps.setLong(1, repoId);
+                        ps.setString(2, embeddingModel);
+                        ps.setArray(3, ps.getConnection().createArrayOf("text", batch));
+                    },
+                    rs -> {
+                        float[] v = parseVector(rs.getString(2));
+                        if (v != null) {
+                            out.put(rs.getString(1).trim(), v);
+                        }
+                    }
+            );
+        }
+        return out;
+    }
+
+    /** pgvector text form "[0.1,-2.5e-05,...]"; null when it is not a {@link ChunkEmbedder#DIMENSIONS} vector. */
+    static float[] parseVector(String text) {
+        if (text == null) {
+            return null;
+        }
+        String t = text.trim();
+        if (t.length() < 2 || t.charAt(0) != '[' || t.charAt(t.length() - 1) != ']') {
+            return null;
+        }
+        String[] parts = t.substring(1, t.length() - 1).split(",");
+        if (parts.length != ChunkEmbedder.DIMENSIONS) {
+            return null;
+        }
+        float[] v = new float[parts.length];
+        try {
+            for (int i = 0; i < parts.length; i++) {
+                v[i] = Float.parseFloat(parts[i].trim());
+            }
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return v;
     }
 
     static String toVectorLiteral(float[] v) {

@@ -82,6 +82,29 @@ public class IndexJob {
     @Column(name = "limit_reached", nullable = false)
     private boolean limitReached;
 
+    // ---- V12 (Phase J): what was skipped, and what the embeddings cost ----
+
+    /** At most {@link #MAX_SKIPPED_SAMPLE} repository paths (never contents) left out by the max-files cap. */
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
+    @Column(name = "skipped_sample", nullable = false, columnDefinition = "text[]")
+    private String[] skippedSample = new String[0];
+
+    /** Files skipped because their bytes were binary. */
+    @Column(name = "skipped_binary", nullable = false)
+    private int skippedBinary;
+
+    @Column(name = "chunks_reused", nullable = false)
+    private int chunksReused;
+
+    @Column(name = "chunks_embedded", nullable = false)
+    private int chunksEmbedded;
+
+    @Column(name = "embedding_tokens", nullable = false)
+    private long embeddingTokens;
+
+    public static final int MAX_SKIPPED_SAMPLE = 50;
+    static final int MAX_SAMPLE_PATH_CHARS = 300;
+
     public static final String MODE_FULL = "FULL";
     public static final String MODE_INCREMENTAL = "INCREMENTAL";
     public static final String TRIGGER_MANUAL = "MANUAL";
@@ -134,6 +157,46 @@ public class IndexJob {
 
     public boolean isLimitReached() {
         return limitReached;
+    }
+
+    /** V12: the first {@link #MAX_SKIPPED_SAMPLE} skipped paths, each cut to {@link #MAX_SAMPLE_PATH_CHARS}. */
+    public void setSkippedSample(java.util.List<String> paths) {
+        this.skippedSample = paths == null ? new String[0] : paths.stream()
+                .filter(java.util.Objects::nonNull)
+                .limit(MAX_SKIPPED_SAMPLE)
+                .map(p -> p.length() > MAX_SAMPLE_PATH_CHARS ? p.substring(0, MAX_SAMPLE_PATH_CHARS) : p)
+                .toArray(String[]::new);
+    }
+
+    public java.util.List<String> getSkippedSample() {
+        return skippedSample == null ? java.util.List.of() : java.util.List.of(skippedSample);
+    }
+
+    public void setSkippedBinary(int skippedBinary) {
+        this.skippedBinary = Math.max(0, skippedBinary);
+    }
+
+    public int getSkippedBinary() {
+        return skippedBinary;
+    }
+
+    /** V12: chunks reused from the stored index, chunks newly embedded, and embedding tokens charged. */
+    public void setEmbeddingStats(int reused, int embedded, long tokens) {
+        this.chunksReused = Math.max(0, reused);
+        this.chunksEmbedded = Math.max(0, embedded);
+        this.embeddingTokens = Math.max(0, tokens);
+    }
+
+    public int getChunksReused() {
+        return chunksReused;
+    }
+
+    public int getChunksEmbedded() {
+        return chunksEmbedded;
+    }
+
+    public long getEmbeddingTokens() {
+        return embeddingTokens;
     }
 
     public String getMode() {

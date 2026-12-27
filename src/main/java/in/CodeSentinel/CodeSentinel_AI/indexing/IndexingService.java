@@ -212,6 +212,33 @@ public class IndexingService {
         this.queue = queue;
     }
 
+    /**
+     * Phase J: the checks that come BEFORE the per-user index rate limit, so a click on a repository that is still
+     * indexing is answered 409 without using up the hourly quota: the repository is the user's (404 otherwise) and
+     * has no QUEUED or RUNNING job (409 INDEX_JOB_ALREADY_ACTIVE). {@link #startIndexing} still relies on the V3
+     * unique index for the race between two requests.
+     */
+    @Transactional(readOnly = true)
+    public void requireStartable(Long userId, Long repoId) {
+
+        repoRepository.findById(repoId)
+                .filter(r -> r.getUserId().equals(userId))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "REPO_NOT_FOUND",
+                        "Repository not found."
+                ));
+
+        if (jobRepository.existsByRepoIdAndStatusIn(repoId,
+                List.of(IndexJobStatus.QUEUED, IndexJobStatus.RUNNING))) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    "INDEX_JOB_ALREADY_ACTIVE",
+                    "An indexing job is already queued or running for this repository."
+            );
+        }
+    }
+
     public IndexJob startIndexing(Long userId, Long repoId) {
 
         Repo repo = repoRepository.findById(repoId)
@@ -350,6 +377,50 @@ public class IndexingService {
     public void setSkippedFiles(Long jobId, int skippedFiles) {
 
         jobRepository.findById(jobId).ifPresent(j -> j.setSkippedFiles(skippedFiles));
+    }
+
+    /** V11 + V12: the skipped count and a bounded sample of the skipped paths (paths only, never contents). */
+    @Transactional
+    public void setSkippedFiles(Long jobId, int skippedFiles, List<String> sample) {
+
+        jobRepository.findById(jobId).ifPresent(j -> {
+            j.setSkippedFiles(skippedFiles);
+            j.setSkippedSample(sample);
+        });
+    }
+
+    /** V12: files skipped because their bytes were binary. */
+    @Transactional
+    public void setSkippedBinary(Long jobId, int skippedBinary) {
+
+        jobRepository.findById(jobId).ifPresent(j -> j.setSkippedBinary(skippedBinary));
+    }
+
+    /** V12: chunks reused, chunks newly embedded and embedding tokens charged by the job. */
+    @Transactional
+    public void setEmbeddingStats(Long jobId, int reused, int embedded, long tokens) {
+
+        jobRepository.findById(jobId).ifPresent(j -> j.setEmbeddingStats(reused, embedded, tokens));
+    }
+
+    /**
+     * Phase J: a manual re-index failed, but the repository still has its complete previous index (the caller has
+     * checked that). The job keeps the failure reason; the repository goes back to READY at its indexed commit, so
+     * it stays usable and the UI can show "Last re-index failed: ...".
+     */
+    @Transactional
+    public void markJobFailedRestoreReady(Long jobId, String message) {
+
+        jobRepository.findById(jobId).ifPresent(j -> {
+            j.fail(message);
+            jobRepository.save(j);
+            repoRepository.findById(j.getRepoId()).ifPresent(r -> {
+                if (r.getLastIndexedSha() != null) {
+                    r.markReady(r.getLastIndexedSha());
+                    repoRepository.save(r);
+                }
+            });
+        });
     }
 
     /**

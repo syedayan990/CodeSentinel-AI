@@ -242,7 +242,8 @@ describe('Repositories (authenticated)', () => {
         expect(fetchCalls.filter((c) => c.url === '/api/repos/11/index' && c.method === 'POST')).toHaveLength(1);
         await waitFor(() => expect(screen.getByRole('button', {name: /re-index/i})).toBeEnabled());
         // limitReached false: no file-limit note
-        expect(screen.queryByText(/not indexed because the file limit was reached/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/skipped \(file limit\)/i)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Show skipped files/i)).not.toBeInTheDocument();
     });
 
     it('says how many files were left out when the index job reached the file limit', async () => {
@@ -265,9 +266,73 @@ describe('Repositories (authenticated)', () => {
         );
         const {user} = await signIn({route: '/repositories'});
         await user.click(await screen.findByRole('button', {name: /^index$/i}));
-        expect(await screen.findByText('37 files were not indexed because the file limit was reached', {},
+        // Phase J wording (was "37 files were not indexed because the file limit was reached")
+        expect(await screen.findByText('Indexed 500 of 537 files. 37 files were skipped (file limit).', {},
             {timeout: 4000})).toBeInTheDocument();
         expect(screen.getByText(/4,100 chunks|4100 chunks/)).toBeInTheDocument();
+    });
+
+    // ---- Phase J ----
+
+    function finishesWith(finalJob, finalRepoStatus = 'READY', startStatus = 'READY') {
+        let repoStatus = startStatus;
+        server.use(
+            http.get('/api/repos', () => HttpResponse.json([repo({status: repoStatus})])),
+            http.post('/api/repos/11/index', () => {
+                repoStatus = 'INDEXING';
+                return HttpResponse.json(indexJob({status: 'QUEUED', phase: null, processedFiles: 0, totalFiles: 0,
+                    progressPercent: 0}), {status: 202});
+            }),
+            http.get('/api/index-jobs/301', () => {
+                repoStatus = finalRepoStatus;
+                return HttpResponse.json(indexJob({finishedAt: new Date().toISOString(), ...finalJob}));
+            }),
+        );
+    }
+
+    it('lists the skipped paths in an expandable list, with the binary count and how many more were skipped', async () => {
+        approvalsEmpty();
+        finishesWith({
+            status: 'DONE', phase: 'SAVING', processedFiles: 500, totalFiles: 500, progressPercent: 100,
+            chunksCreated: 4100, skippedFiles: 312, limitReached: true, skippedBinary: 2,
+            skippedSample: ['users/src/main/java/u/A.java', 'README.md'],
+        });
+        const {user} = await signIn({route: '/repositories'});
+        await user.click(await screen.findByRole('button', {name: /re-index/i}));
+        expect(await screen.findByText('Indexed 498 of 812 files. 312 files were skipped (file limit).', {},
+            {timeout: 4000})).toBeInTheDocument();
+        expect(screen.getByText('2 binary files were skipped.')).toBeInTheDocument();
+        const summary = screen.getByText('Show skipped files');
+        expect(screen.getByText('README.md')).not.toBeVisible();
+        await user.click(summary);
+        expect(screen.getByText('users/src/main/java/u/A.java')).toBeVisible();
+        expect(screen.getByText('…and 310 more')).toBeInTheDocument();
+    });
+
+    it('shows reused and newly embedded chunks of a finished job', async () => {
+        approvalsEmpty();
+        finishesWith({
+            status: 'DONE', phase: 'SAVING', processedFiles: 10, totalFiles: 10, progressPercent: 100,
+            chunksCreated: 120, chunksReused: 118, chunksEmbedded: 2, embeddingTokens: 300,
+        });
+        const {user} = await signIn({route: '/repositories'});
+        await user.click(await screen.findByRole('button', {name: /re-index/i}));
+        expect(await screen.findByText('118 reused · 2 embedded', {}, {timeout: 4000})).toBeInTheDocument();
+    });
+
+    it('keeps a repository usable after a failed re-index and says why it failed', async () => {
+        approvalsEmpty();
+        finishesWith({
+            status: 'FAILED', phase: 'EMBEDDING', processedFiles: 10, totalFiles: 10, progressPercent: 100,
+            errorMessage: 'INDEX_BUDGET_EXCEEDED: Your daily indexing budget is used up. It resets at 00:00 UTC.',
+        });
+        const {user} = await signIn({route: '/repositories'});
+        await user.click(await screen.findByRole('button', {name: /re-index/i}));
+        expect(await screen.findByText(/^Last re-index failed: INDEX_BUDGET_EXCEEDED/, {}, {timeout: 4000}))
+            .toBeInTheDocument();
+        expect(screen.getByText('The previous index is still used for answers.')).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByRole('button', {name: /re-index/i})).toBeEnabled());
+        expect(screen.getByRole('button', {name: /ask/i})).toBeInTheDocument();
     });
 
     it('reports a refused index request (job already active)', async () => {
@@ -279,5 +344,34 @@ describe('Repositories (authenticated)', () => {
         const {user} = await signIn({route: '/repositories'});
         await user.click(await screen.findByRole('button', {name: /re-index/i}));
         expect(await screen.findByText(/already running for this repository/i)).toBeInTheDocument();
+    });
+
+    it('says when re-indexing can be tried again after the hourly limit (429 + Retry-After)', async () => {
+        approvalsEmpty();
+        server.use(
+            http.get('/api/repos', () => HttpResponse.json([repo()])),
+            http.post('/api/repos/11/index', () => HttpResponse.json(
+                problem(429, 'RATE_LIMITED', 'Too many requests. Please wait before trying again.'),
+                {status: 429, headers: {'Retry-After': '2700'}})),
+        );
+        const {user} = await signIn({route: '/repositories'});
+        await user.click(await screen.findByRole('button', {name: /re-index/i}));
+        expect(await screen.findByText('Too many requests. Please wait before trying again. Try again in 45 min.'))
+            .toBeInTheDocument();
+    });
+
+    it('shows the daily indexing budget message without a "0 s" when Retry-After is missing', async () => {
+        approvalsEmpty();
+        server.use(
+            http.get('/api/repos', () => HttpResponse.json([repo()])),
+            http.post('/api/repos/11/index', () => HttpResponse.json(
+                problem(429, 'INDEX_BUDGET_EXCEEDED', 'Your daily indexing budget is used up. It resets at 00:00 UTC.'),
+                {status: 429})),
+        );
+        const {user} = await signIn({route: '/repositories'});
+        await user.click(await screen.findByRole('button', {name: /re-index/i}));
+        expect(await screen.findByText('Your daily indexing budget is used up. It resets at 00:00 UTC.'))
+            .toBeInTheDocument();
+        expect(screen.queryByText(/Try again in 0/)).not.toBeInTheDocument();
     });
 });

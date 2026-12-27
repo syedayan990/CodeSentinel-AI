@@ -62,6 +62,17 @@ function IndexInfo({ repo, isLive }) {
       <span className="text-xs text-ink-3">Not indexed yet</span>
     );
   }
+  if (job.status === 'FAILED') {
+    // Phase J: a failed RE-index leaves the previous index in use, and the repository stays READY
+    return (
+      <div className="text-xs leading-snug min-w-0" role="status">
+        <p className="text-warn line-clamp-2">Last re-index failed: {job.errorMessage || 'unknown reason'}</p>
+        <p className="text-ink-3 mt-0.5">The previous index is still used for answers.</p>
+      </div>
+    );
+  }
+  const reused = count(job.chunksReused);
+  const embedded = count(job.chunksEmbedded);
   return (
     <div className="text-xs text-ink-3 leading-relaxed">
       <div className="flex items-center gap-1.5">
@@ -73,19 +84,55 @@ function IndexInfo({ repo, isLive }) {
         {job.triggerSource === 'WEBHOOK' ? <Webhook size={12} aria-hidden="true" /> : <RefreshCw size={12} aria-hidden="true" />}
         {job.mode === 'INCREMENTAL' ? 'Incremental' : 'Full'}, {formatNumber(job.chunksCreated)} chunks
       </div>
+      {reused + embedded > 0 && (
+        <div className="mt-0.5 tabular">
+          {formatNumber(reused)} reused · {formatNumber(embedded)} embedded
+        </div>
+      )}
       <FileLimitNote job={job} />
     </div>
   );
 }
 
-/** IndexJobResponse.limitReached / skippedFiles: eligible files left out because app.indexing.max-files was reached. */
+const count = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
+
+/**
+ * IndexJobResponse.limitReached / skippedFiles / skippedSample: eligible files left out because app.indexing.max-files
+ * was reached (Phase J: with up to 50 of their paths), and skippedBinary: files whose bytes were binary.
+ */
 function FileLimitNote({ job }) {
-  if (!job?.limitReached) return null;
-  const n = Number.isFinite(job.skippedFiles) ? job.skippedFiles : 0;
+  const skipped = count(job?.skippedFiles);
+  const binary = count(job?.skippedBinary);
+  if (!job?.limitReached && binary === 0) return null;
+  const planned = count(job.totalFiles);
+  const sample = Array.isArray(job.skippedSample) ? job.skippedSample : [];
   return (
-    <p className="text-[11.5px] text-warn mt-1 leading-snug" role="status">
-      {formatNumber(n)} {n === 1 ? 'file was' : 'files were'} not indexed because the file limit was reached
-    </p>
+    <div className="text-[11.5px] text-warn mt-1 leading-snug" role="status">
+      {job.limitReached && (
+        <p>
+          Indexed {formatNumber(planned - binary)} of {formatNumber(planned + skipped)} files.{' '}
+          {formatNumber(skipped)} {skipped === 1 ? 'file was' : 'files were'} skipped (file limit).
+        </p>
+      )}
+      {binary > 0 && (
+        <p>
+          {formatNumber(binary)} binary {binary === 1 ? 'file was' : 'files were'} skipped.
+        </p>
+      )}
+      {job.limitReached && sample.length > 0 && (
+        <details className="mt-0.5 text-ink-3">
+          <summary className="cursor-pointer">Show skipped files</summary>
+          <ul className="mono mt-1 max-h-40 overflow-auto">
+            {sample.map((p) => (
+              <li key={p} className="truncate" title={p}>
+                {p}
+              </li>
+            ))}
+          </ul>
+          {skipped > sample.length && <p>…and {formatNumber(skipped - sample.length)} more</p>}
+        </details>
+      )}
+    </div>
   );
 }
 

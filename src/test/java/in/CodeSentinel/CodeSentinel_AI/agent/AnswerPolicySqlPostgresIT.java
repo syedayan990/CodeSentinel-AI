@@ -218,6 +218,34 @@ class AnswerPolicySqlPostgresIT {
         assertThat(row).containsEntry("skipped_files", 37).containsEntry("limit_reached", true);
     }
 
+    // ------------------------------------------------------------------ V12 (Phase J)
+
+    @Test
+    void v12AddsReuseCountersTheSkippedSampleAndTheReuseIndex() {
+        assertThat(migration.migrations).anyMatch(m -> "12".equals(m.version));
+        long u = user();
+        long r = repo(u);
+        long job = jdbc.queryForObject("INSERT INTO index_jobs (repo_id, user_id, status) VALUES (?, ?, 'DONE') RETURNING id",
+                Long.class, r, u);
+        Map<String, Object> row = jdbc.queryForMap("""
+                SELECT cardinality(skipped_sample) AS sample, skipped_binary, chunks_reused, chunks_embedded,
+                       embedding_tokens
+                FROM index_jobs WHERE id = ?""", job);
+        assertThat(row).containsEntry("sample", 0).containsEntry("skipped_binary", 0).containsEntry("chunks_reused", 0)
+                .containsEntry("chunks_embedded", 0).containsEntry("embedding_tokens", 0L);
+
+        jdbc.update("UPDATE index_jobs SET skipped_sample = ARRAY['a/B.java','README.md'], skipped_binary = 2, "
+                + "chunks_reused = 90, chunks_embedded = 10, embedding_tokens = 1234 WHERE id = ?", job);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("UPDATE index_jobs SET chunks_reused = -1 WHERE id = ?", job))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                "UPDATE index_jobs SET skipped_sample = array_fill('x'::text, ARRAY[51]) WHERE id = ?", job))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_indexes WHERE indexname = 'idx_code_chunks_reuse'",
+                Integer.class)).isEqualTo(1);
+    }
+
     // ------------------------------------------------------------------ repository map
 
     @Test

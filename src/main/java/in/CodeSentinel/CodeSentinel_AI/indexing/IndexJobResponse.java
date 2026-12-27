@@ -23,7 +23,13 @@ public record IndexJobResponse(
         int removedFiles,
         /* V11: eligible files not indexed because max-files was reached, and whether that happened */
         int skippedFiles,
-        boolean limitReached
+        boolean limitReached,
+        /* V12 (Phase J): up to 50 skipped paths (no contents), binary files skipped, and embedding reuse / cost */
+        java.util.List<String> skippedSample,
+        int skippedBinary,
+        int chunksReused,
+        int chunksEmbedded,
+        long embeddingTokens
 ) {
 
     public static IndexJobResponse from(IndexJob j) {
@@ -51,7 +57,12 @@ public record IndexJobResponse(
                 j.getBaseSha(),
                 j.getRemovedFiles(),
                 j.getSkippedFiles(),
-                j.isLimitReached()
+                j.isLimitReached(),
+                j.getSkippedSample(),
+                j.getSkippedBinary(),
+                j.getChunksReused(),
+                j.getChunksEmbedded(),
+                j.getEmbeddingTokens()
         );
     }
 }

@@ -4,6 +4,7 @@ import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubClient;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubCompare;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubCompareFile;
+import in.CodeSentinel.CodeSentinel_AI.github.GitHubRetrier;
 import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.ChunkResult;
 import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.CodeChunk;
 import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.EmbeddedChunk;
@@ -48,6 +49,8 @@ public class IncrementalIndexer {
     /** Which files are indexed (shared with {@link RepoIndexer}). */
     private final IndexableFiles policy;
     private final FileChunker fileChunker;
+    /** Phase J3: retries rate-limited / transient GitHub responses (one session per job). */
+    private final GitHubRetrier retrier;
 
     public IncrementalIndexer(
             IndexingService indexingService,
@@ -67,6 +70,7 @@ public class IncrementalIndexer {
         this.embeddingModelName = embeddingModelName;
         this.policy = IndexableFiles.of(props);
         this.fileChunker = new FileChunker(policy, chunker);
+        this.retrier = RepoIndexer.retrierFor(props);
     }
 
     /**
@@ -101,12 +105,15 @@ public class IncrementalIndexer {
             return false;
         }
 
+        // Phase J3: one retry session (shared rate-limit gate + wait budget) for this job's GitHub calls
+        GitHubRetrier.Session github = retrier.session();
+
         // Get the latest branch head.
-        String head = gitHub.getBranchHeadSha(
+        String head = github.call(() -> gitHub.getBranchHeadSha(
                 userId,
                 fullName,
                 repo.getDefaultBranch()
-        );
+        ));
 
         if (head == null || head.isBlank()) {
             log.info(
@@ -137,12 +144,12 @@ public class IncrementalIndexer {
 
         try {
 
-            compare = gitHub.compareCommits(
+            compare = github.call(() -> gitHub.compareCommits(
                     userId,
                     fullName,
                     base,
                     head
-            );
+            ));
 
         } catch (ApiException e) {
 
@@ -252,45 +259,52 @@ public class IncrementalIndexer {
 
         Set<String> indexedPaths = new LinkedHashSet<>();
 
-        int processed = 0;
+        int[] processed = {0};
+        int[] binary = {0};
 
-        // Fetch and process changed indexable files.
-        for (GitHubCompareFile file : plan.toIndex()) {
+        // Fetch and process changed indexable files (Phase J3: bounded concurrency + retry, results in plan order;
+        // Phase J5: a binary file is not retained and is counted).
+        BlobFetcher.fetchInOrder(plan.toIndex(), props.fetchConcurrency(),
+                file -> github.call(() -> gitHub.getBlobText(userId, fullName, file.sha())),
+                (file, fetched) -> {
 
-            String source = gitHub.getBlobText(
-                    userId,
-                    fullName,
-                    file.sha()
-            );
+                    String source = fetched.text();
+                    if (fetched.binary()) {
+                        binary[0]++;
+                    }
 
-            int sourceBytes =
-                    source.getBytes(StandardCharsets.UTF_8).length;
+                    if (source != null && policy.withinSize(file.filename(),
+                            (long) source.getBytes(StandardCharsets.UTF_8).length)) {
 
-            if (policy.withinSize(file.filename(), (long) sourceBytes)) {
+                        ChunkResult result = fileChunker.chunk(
+                                file.filename(),
+                                source
+                        );
 
-                ChunkResult result = fileChunker.chunk(
-                        file.filename(),
-                        source
-                );
+                        chunks.addAll(result.chunks());
+                        symbols.addAll(result.symbols());
 
-                chunks.addAll(result.chunks());
-                symbols.addAll(result.symbols());
+                        indexedPaths.add(file.filename());
 
-                indexedPaths.add(file.filename());
+                    }
 
-            }
+                    // Oversized and binary files are not retained in the index.
+                    processed[0]++;
 
-            // Oversized files are not retained in the index.
-            processed++;
+                    indexingService.updateProgress(
+                            jobId,
+                            processed[0]
+                    );
+                });
 
-            indexingService.updateProgress(
-                    jobId,
-                    processed
-            );
+        if (binary[0] > 0) {
+            indexingService.setSkippedBinary(jobId, binary[0]);
         }
 
         // Do not call the embedding provider for an empty chunk list.
         List<EmbeddedChunk> embedded = List.of();
+        // Phase J: the touched files' old chunks are still stored here, so unchanged chunks reuse their vectors
+        ChunkEmbedder.Run run = new ChunkEmbedder.Run(repo.getId(), userId, embeddingModelName);
 
         if (!chunks.isEmpty()) {
 
@@ -299,7 +313,8 @@ public class IncrementalIndexer {
                     IndexPhase.EMBEDDING
             );
 
-            embedded = embedder.embedAll(chunks);
+            embedded = embedder.embedAll(chunks, run);
+            indexingService.setEmbeddingStats(jobId, run.reused(), run.embedded(), run.tokens());
         }
 
         indexingService.setPhase(
@@ -340,11 +355,14 @@ public class IncrementalIndexer {
         );
 
         log.info(
-                "Job {} done (incremental): {} file(s) indexed, {} removed, {} chunks in {} ms",
+                "Job {} done (incremental): {} file(s) indexed, {} removed, {} chunks ({} reused, {} embedded, {} tokens) in {} ms",
                 jobId,
                 indexedPaths.size(),
                 removed,
                 embedded.size(),
+                run.reused(),
+                run.embedded(),
+                run.tokens(),
                 System.currentTimeMillis() - started
         );
 

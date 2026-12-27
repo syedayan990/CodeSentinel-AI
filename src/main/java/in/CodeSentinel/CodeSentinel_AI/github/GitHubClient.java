@@ -277,6 +277,12 @@ public class GitHubClient {
     // NEW METHOD 3: Fetch and decode file content
     // ==========================================
 
+    /**
+     * The blob as text ({@link BlobDecoder}). The token is resolved from {@link TokenVault} by the explicit
+     * {@code userId} (no SecurityContext), so this is safe on indexing worker threads; the token is never logged.
+     *
+     * @throws BinaryBlobException when the blob's bytes are binary
+     */
     public String getBlobText(
             Long userId,
             String fullName,
@@ -326,14 +332,10 @@ public class GitHubClient {
             );
         }
 
+        byte[] bytes;
         try {
-            byte[] bytes = Base64.getMimeDecoder()
+            bytes = Base64.getMimeDecoder()
                     .decode(blob.content());
-
-            return new String(
-                    bytes,
-                    StandardCharsets.UTF_8
-            );
 
         } catch (IllegalArgumentException e) {
             throw new ApiException(
@@ -342,6 +344,9 @@ public class GitHubClient {
                     "Could not decode GitHub blob content."
             );
         }
+
+        // Phase J5: BOM / strict UTF-8 / windows-1252; binary bytes throw BinaryBlobException (the file is skipped)
+        return BlobDecoder.decode(bytes);
     }
 
     // ==========================================
@@ -448,6 +453,32 @@ public class GitHubClient {
         return parts;
     }
 
+    /** {@code Retry-After} in seconds (GitHub sends seconds); anything else is ignored. */
+    static Duration retryAfter(String header) {
+        if (header == null) {
+            return null;
+        }
+        try {
+            long s = Long.parseLong(header.trim());
+            return s >= 0 ? Duration.ofSeconds(s) : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /** {@code X-RateLimit-Reset}: epoch seconds when the primary limit resets. */
+    static java.time.Instant resetAt(String header) {
+        if (header == null) {
+            return null;
+        }
+        try {
+            long s = Long.parseLong(header.trim());
+            return s > 0 ? java.time.Instant.ofEpochSecond(s) : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     // ==========================================
     // EXISTING ERROR HANDLER: Map GitHub errors
     // ==========================================
@@ -487,11 +518,15 @@ public class GitHubClient {
                 || (code == 403
                 && (primaryRateLimit || retryAfterPresent))) {
 
-            return new ApiException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    "GITHUB_RATE_LIMITED",
-                    "GitHub API rate limit reached. Please try again later."
+            // Phase J: same code and message, plus GitHub's wait hint for GitHubRetrier
+            return new GitHubRateLimitException(
+                    retryAfter(headers.getFirst("Retry-After")),
+                    resetAt(headers.getFirst("X-RateLimit-Reset"))
             );
+        }
+
+        if (code == 502 || code == 503 || code == 504) {
+            return new GitHubTransientException(code);
         }
 
         if (code == 403) {

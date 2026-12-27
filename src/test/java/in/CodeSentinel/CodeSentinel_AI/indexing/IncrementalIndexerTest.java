@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -201,7 +202,7 @@ class IncrementalIndexerTest {
         when(chunkStore.countIndexedFiles(REPO, List.of("src/A.java"))).thenReturn(1);
         when(gitHub.getBlobText(USER, FULL, "blob-src/A.java")).thenReturn("class A {}");
         when(chunker.chunk("src/A.java", "class A {}")).thenReturn(new ChunkResult(List.of(chunk("src/A.java")), List.of()));
-        when(embedder.embedAll(anyList())).thenAnswer(inv -> List.of(new EmbeddedChunk(chunk("src/A.java"), "h", new float[]{1f})));
+        when(embedder.embedAll(anyList(), any())).thenAnswer(inv -> List.of(new EmbeddedChunk(chunk("src/A.java"), "h", new float[]{1f})));
 
         assertThat(indexer(2, 1000).run(job, repo)).isTrue();
     }
@@ -244,7 +245,7 @@ class IncrementalIndexerTest {
         when(chunkStore.countIndexedFiles(REPO, List.of("README.md"))).thenReturn(1);
         when(gitHub.getBlobText(USER, FULL, "blob-README.md")).thenReturn("# Demo\nA demo app.\n\n## Setup\nRun it.\n");
         List<List<CodeChunk>> embeddedInput = new ArrayList<>();
-        when(embedder.embedAll(anyList())).thenAnswer(inv -> {
+        when(embedder.embedAll(anyList(), any())).thenAnswer(inv -> {
             List<CodeChunk> in = inv.getArgument(0);
             embeddedInput.add(in);
             return in.stream().map(c -> new EmbeddedChunk(c, "h", new float[]{1f})).toList();
@@ -281,14 +282,14 @@ class IncrementalIndexerTest {
         List<EmbeddedChunk> embedded = List.of(
                 new EmbeddedChunk(chunk("src/A.java"), "h1", new float[]{1f}),
                 new EmbeddedChunk(chunk("src/New.java"), "h2", new float[]{2f}));
-        when(embedder.embedAll(List.of(chunk("src/A.java"), chunk("src/New.java")))).thenReturn(embedded);
+        when(embedder.embedAll(eq(List.of(chunk("src/A.java"), chunk("src/New.java"))), any())).thenReturn(embedded);
 
         assertThat(indexer().run(job, repo)).isTrue();
 
         InOrder order = inOrder(indexingService, embedder, chunkStore);
         order.verify(indexingService).setPlan(JOB, 2, HEAD);
         order.verify(indexingService).setPhase(JOB, IndexPhase.EMBEDDING);
-        order.verify(embedder).embedAll(anyList());
+        order.verify(embedder).embedAll(anyList(), any());
         order.verify(indexingService).setPhase(JOB, IndexPhase.SAVING);
         order.verify(chunkStore).replaceFiles(REPO, HEAD, MODEL,
                 List.of("src/A.java", "src/C.java", "src/Old.java", "src/New.java"), embedded, List.of(symA));
@@ -311,6 +312,24 @@ class IncrementalIndexerTest {
         verify(indexingService).setRemovedFiles(JOB, 1);
         verify(indexingService).markDone(JOB, 0, HEAD);
         verifyNoInteractions(embedder);
+    }
+
+    @Test
+    void aFileThatBecameBinaryIsRemovedCountedAndNotEmbedded() {
+        // Phase J5
+        headIs(HEAD);
+        compareReturns("ahead", List.of(file("src/Data.java", "modified")));
+        when(chunkStore.countIndexedFiles(REPO)).thenReturn(5);
+        when(chunkStore.countIndexedFiles(REPO, List.of("src/Data.java"))).thenReturn(1);
+        when(gitHub.getBlobText(USER, FULL, "blob-src/Data.java"))
+                .thenThrow(new in.CodeSentinel.CodeSentinel_AI.github.BinaryBlobException());
+
+        assertThat(indexer().run(job, repo)).isTrue();
+
+        verify(indexingService).setSkippedBinary(JOB, 1);
+        verify(chunkStore).replaceFiles(REPO, HEAD, MODEL, List.of("src/Data.java"), List.of(), List.of());
+        verify(indexingService).setRemovedFiles(JOB, 1);
+        verifyNoInteractions(chunker, embedder);
     }
 
     @Test
@@ -353,7 +372,7 @@ class IncrementalIndexerTest {
         when(chunkStore.countIndexedFiles(REPO, List.of("src/A.java"))).thenReturn(1);
         when(gitHub.getBlobText(USER, FULL, "blob-src/A.java")).thenReturn("class A {}");
         when(chunker.chunk("src/A.java", "class A {}")).thenReturn(new ChunkResult(List.of(chunk("src/A.java")), List.of()));
-        when(embedder.embedAll(anyList())).thenThrow(new IllegalStateException("provider down"));
+        when(embedder.embedAll(anyList(), any())).thenThrow(new IllegalStateException("provider down"));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> indexer().run(job, repo))
                 .isInstanceOf(IllegalStateException.class);

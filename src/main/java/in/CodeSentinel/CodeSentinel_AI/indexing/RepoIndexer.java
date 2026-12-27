@@ -3,6 +3,7 @@ package in.CodeSentinel.CodeSentinel_AI.indexing;
 
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubClient;
+import in.CodeSentinel.CodeSentinel_AI.github.GitHubRetrier;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubTree;
 import in.CodeSentinel.CodeSentinel_AI.github.GitHubTreeEntry;
 import in.CodeSentinel.CodeSentinel_AI.indexing.chunking.*;
@@ -39,6 +40,14 @@ public class RepoIndexer {
     private final IndexableFiles policy;
     /** Java AST, Markdown sections or line windows, by {@link #policy}. */
     private final FileChunker fileChunker;
+    /** Phase J3: retries rate-limited / transient GitHub responses (one session per job). */
+    private final GitHubRetrier retrier;
+
+    /** The retrier configured by {@code app.indexing.github-retry.*}. */
+    static GitHubRetrier retrierFor(IndexingProperties props) {
+        IndexingProperties.GitHubRetry r = props.githubRetry();
+        return new GitHubRetrier(r.maxWait(), r.maxTotal(), r.maxAttempts());
+    }
 
     public RepoIndexer(
             IndexingService indexingService,
@@ -65,6 +74,24 @@ public class RepoIndexer {
             @Value("${spring.ai.openai.embedding.model}") String embeddingModelName,
             IncrementalIndexer incremental
     ) {
+        this(indexingService, repoRepository, gitHub, chunker, embedder, chunkStore, props, embeddingModelName,
+                incremental, retrierFor(props));
+    }
+
+    /** Phase J3: with an explicit retrier (tests pass one with a fake clock and sleeper). */
+    public RepoIndexer(
+            IndexingService indexingService,
+            RepoRepository repoRepository,
+            GitHubClient gitHub,
+            JavaAstChunker chunker,
+            ChunkEmbedder embedder,
+            ChunkStore chunkStore,
+            IndexingProperties props,
+            String embeddingModelName,
+            IncrementalIndexer incremental,
+            GitHubRetrier retrier
+    ) {
+        this.retrier = retrier;
         this.incremental = incremental;
         this.indexingService = indexingService;
         this.repoRepository = repoRepository;
@@ -113,20 +140,22 @@ public class RepoIndexer {
 
             Long userId = job.getUserId();
             String fullName = repo.getFullName();
+            // Phase J3: one retry session (shared rate-limit gate + wait budget) for all GitHub calls of this job
+            GitHubRetrier.Session github = retrier.session();
 
             // Fetch latest commit from GitHub.
-            String commitSha = gitHub.getBranchHeadSha(
+            String commitSha = github.call(() -> gitHub.getBranchHeadSha(
                     userId,
                     fullName,
                     repo.getDefaultBranch()
-            );
+            ));
 
             // Fetch repository file tree.
-            GitHubTree tree = gitHub.getTree(
+            GitHubTree tree = github.call(() -> gitHub.getTree(
                     userId,
                     fullName,
                     commitSha
-            );
+            ));
 
             // Never replace a complete index with a partial tree.
             if (tree.truncated()) {
@@ -135,8 +164,9 @@ public class RepoIndexer {
                 );
             }
 
-            // Select indexable files (shared IndexableFiles policy) within the size limit, README/docs first, then
-            // src/main, then build/config, then the rest; then apply the max-files cap and record what it skipped.
+            // Select indexable files (shared IndexableFiles policy) within the size limit in tier order (source code,
+            // build/config, README/docs, then SQL and the rest), spread round-robin across modules and packages; then
+            // apply the max-files cap and record what it skipped (count + a bounded sample of paths).
             List<GitHubTreeEntry> eligible = policy.ordered(tree.tree().stream()
                     .filter(e -> "blob".equals(e.type()))
                     .filter(e -> policy.isIndexable(e.path()))
@@ -153,7 +183,10 @@ public class RepoIndexer {
                     files.size(),
                     commitSha
             );
-            indexingService.setSkippedFiles(jobId, skipped);
+            indexingService.setSkippedFiles(jobId, skipped, eligible.subList(files.size(), eligible.size()).stream()
+                    .limit(IndexJob.MAX_SKIPPED_SAMPLE)
+                    .map(GitHubTreeEntry::path)
+                    .toList());
 
             if (skipped > 0) {
                 log.warn(
@@ -176,37 +209,46 @@ public class RepoIndexer {
             List<CodeChunk> allChunks = new ArrayList<>();
             List<SymbolEntry> allSymbols = new ArrayList<>();
 
-            int processed = 0;
+            int[] processed = {0};
+            int[] binary = {0};
 
-            for (GitHubTreeEntry file : files) {
+            // Phase J3: up to fetch-concurrency blob requests in flight, retried as GitHubRetrier allows; results are
+            // processed here in the capped order. Phase J5: a binary file is skipped and counted.
+            BlobFetcher.fetchInOrder(files, props.fetchConcurrency(),
+                    file -> github.call(() -> gitHub.getBlobText(userId, fullName, file.sha())),
+                    (file, fetched) -> {
 
-                String source = gitHub.getBlobText(
-                        userId,
-                        fullName,
-                        file.sha()
-                );
+                        String source = fetched.text();
+                        if (fetched.binary()) {
+                            binary[0]++;
+                        }
 
-                // Unknown tree sizes are re-checked on the fetched content (JSON 50 KB, others max-file-bytes).
-                if (source != null && policy.withinSize(file.path(),
-                        (long) source.getBytes(StandardCharsets.UTF_8).length)) {
+                        // Unknown tree sizes are re-checked on the fetched content (JSON 50 KB, others max-file-bytes).
+                        if (source != null && policy.withinSize(file.path(),
+                                (long) source.getBytes(StandardCharsets.UTF_8).length)) {
 
-                    ChunkResult result = fileChunker.chunk(
-                            file.path(),
-                            source
-                    );
+                            ChunkResult result = fileChunker.chunk(
+                                    file.path(),
+                                    source
+                            );
 
-                    allChunks.addAll(result.chunks());
-                    allSymbols.addAll(result.symbols());
-                }
+                            allChunks.addAll(result.chunks());
+                            allSymbols.addAll(result.symbols());
+                        }
 
-                processed++;
+                        processed[0]++;
 
-                indexingService.updateProgress(
-                        jobId,
-                        processed
-                );
+                        indexingService.updateProgress(
+                                jobId,
+                                processed[0]
+                        );
 
-                debugDelay();
+                        debugDelay();
+                    });
+
+            if (binary[0] > 0) {
+                indexingService.setSkippedBinary(jobId, binary[0]);
+                log.info("Job {}: {} binary file(s) skipped", jobId, binary[0]);
             }
 
             // Generate OpenAI embeddings.
@@ -215,8 +257,12 @@ public class RepoIndexer {
                     IndexPhase.EMBEDDING
             );
 
+            // Phase J: reuse stored vectors of this repository (same model, same content hash); embed only the
+            // misses, after reserving their estimated tokens on the user's daily indexing budget.
+            ChunkEmbedder.Run run = new ChunkEmbedder.Run(repo.getId(), userId, embeddingModelName);
             List<EmbeddedChunk> embedded =
-                    embedder.embedAll(allChunks);
+                    embedder.embedAll(allChunks, run);
+            indexingService.setEmbeddingStats(jobId, run.reused(), run.embedded(), run.tokens());
 
             // Save new repository index atomically.
             indexingService.setPhase(
@@ -240,10 +286,13 @@ public class RepoIndexer {
             );
 
             log.info(
-                    "Job {} done: {} files, {} chunks, {} symbols in {} ms",
+                    "Job {} done: {} files, {} chunks ({} reused, {} embedded, {} tokens), {} symbols in {} ms",
                     jobId,
                     files.size(),
                     embedded.size(),
+                    run.reused(),
+                    run.embedded(),
+                    run.tokens(),
                     allSymbols.size(),
                     System.currentTimeMillis() - started
             );
@@ -255,12 +304,28 @@ public class RepoIndexer {
             if (job.isWebhookTriggered()) {
                 // Part 11: the previous index is intact; keep the repository READY.
                 indexingService.markJobFailedKeepRepo(jobId, safeMessage(e));
+            } else if (hasCompletePreviousIndex(job.getRepoId())) {
+                // Phase J: a failed RE-index leaves the previous index untouched (it is replaced only in the final
+                // transaction), so the repository goes back to READY; the job keeps the safe reason for the UI.
+                indexingService.markJobFailedRestoreReady(jobId, safeMessage(e));
             } else {
                 indexingService.markFailed(
                         jobId,
                         safeMessage(e)
                 );
             }
+        }
+    }
+
+    /** The repository was indexed before (lastIndexedSha) and its chunks are still there. Never throws. */
+    private boolean hasCompletePreviousIndex(Long repoId) {
+        try {
+            Repo r = repoRepository.findById(repoId).orElse(null);
+            return r != null && r.getLastIndexedSha() != null && !r.getLastIndexedSha().isBlank()
+                    && chunkStore.countIndexedFiles(repoId) > 0;
+        } catch (RuntimeException e) {
+            log.warn("Could not check the previous index of repository {}: {}", repoId, e.getClass().getSimpleName());
+            return false;
         }
     }
 

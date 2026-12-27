@@ -176,4 +176,42 @@ class IndexJobTest {
         assertThat(job.getSkippedFiles()).isZero();
         assertThat(job.isLimitReached()).isFalse();
     }
+
+    // ---- Phase J (V12) ----
+
+    @Test
+    void theSkippedSampleKeepsAtMostFiftyPathsEachCutToThreeHundredCharacters() {
+        IndexJob job = new IndexJob(1L, 7L);
+        java.util.List<String> paths = new java.util.ArrayList<>();
+        paths.add("x/" + "a".repeat(400) + ".java");
+        for (int i = 0; i < 80; i++) {
+            paths.add("m/F" + i + ".java");
+        }
+        job.setSkippedSample(paths);
+        assertThat(job.getSkippedSample()).hasSize(IndexJob.MAX_SKIPPED_SAMPLE).startsWith("x/" + "a".repeat(298));
+        assertThat(job.getSkippedSample().get(0)).hasSize(300);
+        assertThat(job.getSkippedSample().get(1)).isEqualTo("m/F0.java");
+        job.setSkippedSample(null);
+        assertThat(job.getSkippedSample()).isEmpty();
+    }
+
+    @Test
+    void theResponseCarriesTheSampleBinaryCountAndEmbeddingReuse() {
+        IndexJob job = new IndexJob(1L, 7L);
+        job.setSkippedFiles(312);
+        job.setSkippedSample(java.util.List.of("a/B.java", "README.md"));
+        job.setSkippedBinary(2);
+        job.setEmbeddingStats(90, 10, 1234);
+        IndexJobResponse r = IndexJobResponse.from(job);
+        assertThat(r.skippedFiles()).isEqualTo(312);
+        assertThat(r.skippedSample()).containsExactly("a/B.java", "README.md");
+        assertThat(r.skippedBinary()).isEqualTo(2);
+        assertThat(r.chunksReused()).isEqualTo(90);
+        assertThat(r.chunksEmbedded()).isEqualTo(10);
+        assertThat(r.embeddingTokens()).isEqualTo(1234);
+
+        job.setEmbeddingStats(-1, -1, -1);
+        assertThat(IndexJobResponse.from(job).embeddingTokens()).isZero();
+        assertThat(new IndexJob(1L, 7L).getSkippedSample()).isEmpty();
+    }
 }

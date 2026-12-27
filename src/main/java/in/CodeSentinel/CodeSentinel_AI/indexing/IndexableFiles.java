@@ -1,8 +1,10 @@
 package in.CodeSentinel.CodeSentinel_AI.indexing;
 
 import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -35,8 +37,11 @@ public final class IndexableFiles {
     /** How a file is chunked: Java AST, Markdown sections, or line windows. */
     public enum Chunking { JAVA, MARKDOWN, LINES }
 
-    /** Ordering group before the {@code max-files} cap; lower first. */
-    public enum Group { DOCS, MAIN_SOURCES, BUILD_AND_CONFIG, OTHER }
+    /**
+     * Ordering tier before the {@code max-files} cap; lower first (Phase J): source code, then build and
+     * configuration files, then README and docs, then SQL and everything else.
+     */
+    public enum Group { MAIN_SOURCES, BUILD_AND_CONFIG, DOCS, OTHER }
 
     /**
      * What the indexer needs to know about one included file.
@@ -104,11 +109,11 @@ public final class IndexableFiles {
             return Optional.empty();
         }
 
-        boolean mainSource = isMainSource(segments);
-        Group configGroup = mainSource ? Group.MAIN_SOURCES : Group.BUILD_AND_CONFIG;
+        // Phase J tiers: every (non-test) source file is tier 1, every build/config file tier 2, wherever it lives.
+        Group configGroup = Group.BUILD_AND_CONFIG;
 
         if (lower.endsWith(".java")) {
-            return Optional.of(new FileKind(Chunking.JAVA, "java", null, mainSource ? Group.MAIN_SOURCES : Group.OTHER));
+            return Optional.of(new FileKind(Chunking.JAVA, "java", null, Group.MAIN_SOURCES));
         }
         if (lower.startsWith("readme")) {
             boolean md = lower.endsWith(".md") || lower.endsWith(".markdown");
@@ -139,7 +144,7 @@ public final class IndexableFiles {
             return Optional.of(new FileKind(Chunking.LINES, "json", "CONFIG", configGroup));
         }
         if (lower.endsWith(".sql")) {
-            return Optional.of(new FileKind(Chunking.LINES, "sql", "LINES", mainSource ? Group.MAIN_SOURCES : Group.OTHER));
+            return Optional.of(new FileKind(Chunking.LINES, "sql", "LINES", Group.OTHER));
         }
         return Optional.empty();
     }
@@ -166,14 +171,62 @@ public final class IndexableFiles {
     }
 
     /**
-     * Stable ordering before the {@code max-files} cap: README and docs, then {@code src/main/**}, then build and
-     * configuration files, then everything else; within a group the input (path) order is kept.
+     * Deterministic ordering before the {@code max-files} cap (Phase J). Tiers first ({@link Group}: source code,
+     * build and configuration, README and docs, then SQL and the rest). Within a tier files are NOT taken in path
+     * order: they are spread round-robin across top-level directories (modules), and within a module round-robin
+     * across directories (packages), so a cap never drops a whole module or package because of alphabetical order.
+     * Inside one directory the input order is kept.
      */
     public <T> List<T> ordered(List<T> files, Function<T, String> pathOf) {
-        List<T> out = new ArrayList<>(files);
-        out.sort(Comparator.comparingInt(f -> classify(pathOf.apply(f)).map(k -> k.group().ordinal())
-                .orElse(Group.OTHER.ordinal())));   // List.sort is stable
+        Map<Group, List<T>> byTier = new EnumMap<>(Group.class);
+        for (T f : files) {
+            Group g = classify(pathOf.apply(f)).map(FileKind::group).orElse(Group.OTHER);
+            byTier.computeIfAbsent(g, k -> new ArrayList<>()).add(f);
+        }
+        List<T> out = new ArrayList<>(files.size());
+        for (Group g : Group.values()) {
+            List<T> tier = byTier.get(g);
+            if (tier != null) {
+                out.addAll(spread(tier, pathOf));
+            }
+        }
         return out;
+    }
+
+    /** Round-robin across modules (first path segment), each module round-robin across its directories. */
+    static <T> List<T> spread(List<T> files, Function<T, String> pathOf) {
+        Map<String, Map<String, List<T>>> modules = new LinkedHashMap<>();
+        for (T f : files) {
+            String p = String.valueOf(pathOf.apply(f)).replace('\\', '/');
+            int first = p.indexOf('/');
+            int last = p.lastIndexOf('/');
+            String module = first < 0 ? "" : p.substring(0, first);
+            String dir = last < 0 ? "" : p.substring(0, last);
+            modules.computeIfAbsent(module, k -> new LinkedHashMap<>())
+                    .computeIfAbsent(dir, k -> new ArrayList<>()).add(f);
+        }
+        List<List<T>> perModule = new ArrayList<>(modules.size());
+        for (Map<String, List<T>> dirs : modules.values()) {
+            perModule.add(interleave(new ArrayList<>(dirs.values())));
+        }
+        return interleave(perModule);
+    }
+
+    /** One element from each list in turn until all are used up. */
+    private static <T> List<T> interleave(List<List<T>> lists) {
+        List<T> out = new ArrayList<>();
+        for (int i = 0; ; i++) {
+            boolean any = false;
+            for (List<T> l : lists) {
+                if (i < l.size()) {
+                    out.add(l.get(i));
+                    any = true;
+                }
+            }
+            if (!any) {
+                return out;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ rules
@@ -223,15 +276,6 @@ public final class IndexableFiles {
         for (int i = 0; i < segments.length - 1; i++) {
             if (segments[i].equalsIgnoreCase("test")) {
                 return true;            // src/test/** and any **/test/** directory
-            }
-        }
-        return false;
-    }
-
-    private static boolean isMainSource(String[] segments) {
-        for (int i = 0; i + 1 < segments.length - 1; i++) {
-            if (segments[i].equals("src") && segments[i + 1].equals("main")) {
-                return true;
             }
         }
         return false;

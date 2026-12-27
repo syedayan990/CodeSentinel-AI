@@ -133,6 +133,15 @@ app:
     # Which files are indexed is decided by indexing/IndexableFiles (Java, README/docs, build and config files,
     # SQL, small JSON; never .env, keys, secrets, lockfiles or build output). Test sources are left out unless true.
     include-tests: false
+    # Phase J. max-files keeps the most useful files (source, then build/config, then docs, then SQL/rest; spread
+    # across modules); what it skips is reported on the job (count + up to 50 paths) and in the UI.
+    # GitHub blob fetches in flight per job (1..16).
+    fetch-concurrency: ${APP_INDEX_FETCH_CONCURRENCY:4}
+    # Retry of 429 / rate-limit 403 / 502-504 / connection errors (never 401, 404 or a permission 403).
+    github-retry:
+      max-wait: 60s     # longest single wait; a longer Retry-After / rate-limit reset fails the job with a safe reason
+      max-total: 5m     # longest total waiting per job
+      max-attempts: 5   # tries per request, the first included
 
   # RAG configuration - Part 5
   rag:
@@ -194,6 +203,10 @@ app:
     chat:
       max-requests: 20
       window: 1m
+    # Phase J: POST /api/repos/{id}/index per user (429 + Retry-After, same error shape as chat).
+    index:
+      max-requests: ${APP_INDEX_RATE_LIMIT:5}
+      window: 1h
 
   # Daily token budget per user - existing Part 10 implementation
   # Shared across instances in Redis.
@@ -202,6 +215,8 @@ app:
   budget:
     enabled: true
     daily-tokens-per-user: ${APP_DAILY_TOKENS_PER_USER:600000}
+    # Phase J: separate daily budget for repository-indexing embeddings (only chunks that are not reused count).
+    daily-index-tokens-per-user: ${APP_DAILY_INDEX_TOKENS_PER_USER:2000000}
 
   # GitHub webhooks + incremental re-index - Part 11 (validated by WebhookProperties).
   # The secret must equal the one set on the GitHub webhook; empty = endpoint answers 503.

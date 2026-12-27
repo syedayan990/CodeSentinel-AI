@@ -116,7 +116,10 @@ export const REPO_FULL_NAME = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
  * GET  /api/index-jobs/{jobId}     -> IndexJobResponse
  * IndexJobResponse: {id, repoId, status, phase, processedFiles, totalFiles, progressPercent, chunksCreated,
  *   commitSha, errorMessage, startedAt, finishedAt, mode (FULL|INCREMENTAL), triggerSource (MANUAL|WEBHOOK),
- *   baseSha, removedFiles, skippedFiles, limitReached (eligible files left out by the max-files cap)}
+ *   baseSha, removedFiles, skippedFiles, limitReached (eligible files left out by the max-files cap),
+ *   skippedSample (up to 50 skipped paths), skippedBinary, chunksReused, chunksEmbedded, embeddingTokens}
+ * Errors: 409 INDEX_JOB_ALREADY_ACTIVE; 429 RATE_LIMITED (hourly re-index limit) or INDEX_BUDGET_EXCEEDED, both with
+ *   Retry-After (shown as "Try again in N s").
  */
 export function startIndexing(repoId, options) {
   return apiRequest(`/api/repos/${encodeURIComponent(repoId)}/index`, { ...options, method: 'POST' });
