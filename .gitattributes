@@ -1,3 +1,32 @@
-/mvnw text eol=lf
+# Line endings (Phase N1). The repository stores text with LF; only Windows scripts are CRLF.
+# Linux CI and Docker builds need LF (mvnw, shell scripts); Windows tools and IntelliJ read LF fine.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
 *.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Unix scripts must be LF (they run in Linux CI and in the Docker build)
+/mvnw text eol=lf
+*.sh text eol=lf
+
+# Binary files: never converted, never diffed as text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.jar binary
+*.zip binary
+*.gz binary
+*.pdf binary
+
+# Attack-suite fixture: trailing whitespace in this diff is part of the test, not a mistake
 src/test/resources/attack/pr-injection.diff whitespace=blank-at-eol,blank-at-eof,-space-before-tab
