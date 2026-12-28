@@ -70,7 +70,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         // Phase I: the default compact mode shows one source chip per paragraph (numbers are a Settings option)
         expect(screen.getByRole('button', {name: 'Sources: LedgerService.java'})).toBeInTheDocument();
         const evidence = screen.getByRole('complementary', {name: /evidence/i});
-        expect(within(evidence).getByText(/grounded in 1 source/i)).toBeInTheDocument();
+        expect(within(evidence).getByText(/backed by 1 source/i)).toBeInTheDocument();
         expect(within(evidence).getByText('LedgerService.java')).toBeInTheDocument();
         const link = within(evidence).getByRole('link', {name: /open on github/i});
         expect(link).toHaveAttribute('href', CITATION.url);
@@ -117,13 +117,13 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
 
         await ask(user, 'Where are ledger entries posted?');
         expect(await within(evidence).findByText('LedgerService.java')).toBeInTheDocument();
-        expect(within(evidence).getByText(/not fully grounded/i)).toBeInTheDocument();
+        expect(within(evidence).getByText(/not fully backed by sources/i)).toBeInTheDocument();
 
         await ask(user, 'How is the Kafka consumer configured?');
         expect(await screen.findByText(NOT_FOUND_TEXT)).toBeInTheDocument();
         await waitFor(() => expect(within(evidence).getByText(/not in indexed code/i)).toBeInTheDocument());
         expect(within(evidence).queryByText('LedgerService.java')).not.toBeInTheDocument();
-        expect(within(evidence).queryByText(/not fully grounded/i)).not.toBeInTheDocument();
+        expect(within(evidence).queryByText(/not fully backed by sources/i)).not.toBeInTheDocument();
         expect(within(evidence).getByText(/nothing is cited/i)).toBeInTheDocument();
         // the earlier answer still keeps its own citation in the transcript
         // Phase I: the default compact mode shows one source chip per paragraph (numbers are a Settings option)
@@ -156,7 +156,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
 
         await user.click(screen.getByRole('button', {name: /new conversation/i}));
         expect(within(evidence).queryByText('LedgerService.java')).not.toBeInTheDocument();
-        expect(within(evidence).queryByText(/grounded in/i)).not.toBeInTheDocument();
+        expect(within(evidence).queryByText(/backed by \d/i)).not.toBeInTheDocument();
         expect(within(evidence).getByText(/sources appear here once an answer arrives/i)).toBeInTheDocument();
     });
 
@@ -419,7 +419,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         const card = await within(evidence).findByTestId('repository-map-citation');
         expect(within(card).getByText('Repository map')).toBeInTheDocument();
         expect(within(card).queryByRole('link')).not.toBeInTheDocument();
-        expect(within(evidence).getByText(/grounded in 2 sources/i)).toBeInTheDocument();
+        expect(within(evidence).getByText(/backed by 2 sources/i)).toBeInTheDocument();
         expect(within(evidence).getByText('LedgerService.java')).toBeInTheDocument();             // the file card
         const cite = screen.getByRole('button', {name: 'Source 1: Repository map'});
         await user.click(cite);
@@ -437,7 +437,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(screen.getByText('Model: not found in code')).toBeInTheDocument();
         expect(screen.queryByText(/^model answer$/i)).not.toBeInTheDocument();
         const evidence = screen.getByRole('complementary', {name: /evidence/i});
-        expect(within(evidence).getByText('The model read the excerpts and found nothing relevant to this question.'))
+        expect(within(evidence).getByText('The model read the matching code and found nothing that answers this question.'))   // Phase M wording
             .toBeInTheDocument();
         expect(within(evidence).queryByText(/no model was called/i)).not.toBeInTheDocument();
     });
@@ -579,7 +579,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         s.push(frame('token', {t: 'Requests go from the gateway '}));
         // text shows before done, and the steps collapse to one line
         expect(await screen.findByText(/Requests go from the gateway/)).toBeInTheDocument();
-        const summary = await within(steps).findByRole('button', {name: /worked for 6\.2s · 7 files/i});
+        const summary = await within(steps).findByRole('button', {name: /worked for 6\.2 s, read 7 files/i});
         expect(summary).toHaveAttribute('aria-expanded', 'false');
         expect(within(steps).queryByText('Read 12 excerpts from 7 files', {selector: '.step-label'})).not.toBeInTheDocument();
         await user.click(summary);
@@ -593,7 +593,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(screen.getByText(/to analytics/)).toBeInTheDocument();
     });
 
-    it('after done the steps are exactly one line, "Worked for … · N files", with no step label left over', async () => {
+    it('after done the steps are exactly one line, "Worked for …, read N files", with no step label left over', async () => {
         workspace();
         server.use(http.post('/api/chat/stream', () => sseResponse([
             status('understanding', 2), status('searching', 400), status('reading', 900, {excerpts: 16, files: 14}),
@@ -606,8 +606,8 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         await screen.findByRole('button', {name: /copy answer/i});
         const steps = screen.getByTestId('steps');
         // what a reader copies: only the summary (the live region is empty once the answer is done)
-        expect(steps.textContent).toBe('Worked for 9.6s · 14 files');
-        expect(within(steps).getByRole('button', {name: 'Worked for 9.6s · 14 files'})).toHaveAttribute('aria-expanded', 'false');
+        expect(steps.textContent).toBe('Worked for 9.6 s, read 14 files');                              // Phase M wording
+        expect(within(steps).getByRole('button', {name: 'Worked for 9.6 s, read 14 files'})).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('a Stop keeps the steps open and marks where it stopped', async () => {

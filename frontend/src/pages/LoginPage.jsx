@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Clock, Eye, EyeOff, FileCode2, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Clock, Eye, EyeOff, FileCode2, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Brand, GitHubMark } from '../components/brand/Brand';
 import { Button } from '../components/ui/Button';
@@ -18,23 +18,23 @@ const ART_LINES = [
 /* The right-hand illustration is built from the product's own components, not stock art. */
 function ProductVignette() {
   return (
-    <div className="relative w-full max-w-[520px] stagger" aria-hidden="true">
-      <div className="panel overflow-hidden" style={{ '--i': 0 }}>
+    <div className="relative w-full max-w-[520px]" aria-hidden="true">
+      <div className="panel overflow-hidden">
         <CodeBlock lines={ART_LINES} path="payments/refund/RefundController.java" focus={[42, 42]} numbered />
       </div>
 
-      <div className="panel absolute -right-6 top-[62%] w-[290px] p-3.5" style={{ '--i': 2, boxShadow: 'var(--shadow-pop)' }}>
+      <div className="panel absolute -right-6 top-[62%] w-[290px] p-3.5" style={{ boxShadow: 'var(--shadow-pop)' }}>
         <div className="flex items-center justify-between">
-          <span className="sev sev--critical">critical</span>
+          <span className="sev sev--critical">Critical</span>
           <span className="mono text-[11px] text-ink-3">RefundController.java:42</span>
         </div>
         <p className="mt-2 text-[13px] font-medium">Refund endpoint does not check payment ownership</p>
         <p className="mt-1 text-xs text-ink-3">Waiting for your approval before anything is posted.</p>
       </div>
 
-      <div className="panel absolute -left-8 -top-10 w-[250px] p-3.5" style={{ '--i': 1, boxShadow: 'var(--shadow-pop)' }}>
-        <div className="flex items-center gap-2 text-xs text-teal">
-          <ShieldCheck size={13} /> Grounded in 3 sources
+      <div className="panel absolute -left-8 -top-10 w-[250px] p-3.5" style={{ boxShadow: 'var(--shadow-pop)' }}>
+        <div className="flex items-center gap-2 text-xs text-ok">
+          <ShieldCheck size={13} /> Backed by 3 sources
         </div>
         <div className="mt-2 flex flex-col gap-1.5">
           {['retry/ChargeRetryPolicy.java  L24–L58', 'PaymentService.java  L87–L112'].map((s, i) => (
@@ -60,7 +60,7 @@ const E2E_TOKEN_LOGIN = import.meta.env.VITE_E2E_TOKEN_LOGIN === 'true';
 /* Fixed codes the backend puts in #/login?error=...; anything else gets the generic message. */
 const SIGN_IN_ERRORS = {
   github_access_denied: 'GitHub sign-in was cancelled, so CodeSentinel did not get access. Continue with GitHub to try again.',
-  github_login_failed: 'GitHub sign-in could not be completed. Please try again.',
+  github_login_failed: 'GitHub sign-in could not be completed. Continue with GitHub to try again.',
 };
 
 export default function LoginPage() {
@@ -82,15 +82,9 @@ export default function LoginPage() {
       <div className="welcome-side">
         <Brand large to="/login" />
 
-        <div className="welcome-copy enter-rise">
-          <div className="welcome-eyebrow">Code intelligence for your repositories</div>
-          <h1 className="welcome-title">
-            Understand your codebase. <span>Review with confidence.</span>
-          </h1>
-          <p className="welcome-text">
-            Ask questions and get answers that cite the exact files and lines. Review pull requests with an agent that only proposes, and
-            approve anything it wants to post.
-          </p>
+        <div className="welcome-copy">
+          <h1 className="welcome-title">Sign in to CodeSentinel</h1>
+          <p className="welcome-text">Ask questions about your code and review pull requests, with the files and lines behind every answer.</p>
 
           {signInError && (
             <div className="gate mb-5 text-[13px]" role="alert">
@@ -105,13 +99,12 @@ export default function LoginPage() {
             </div>
           )}
 
-          <a className="btn btn--primary btn--lg w-full justify-center" href={OAUTH_START_URL}>
+          <a className="btn btn--primary btn--lg w-full justify-center mt-6" href={OAUTH_START_URL}>
             <GitHubMark size={17} /> Continue with GitHub
           </a>
           <p className="mt-3 text-xs text-ink-3 leading-relaxed">
-            GitHub asks you to authorize CodeSentinel, then brings you straight back here. CodeSentinel reads your profile and the public
-            repositories you choose; private repositories need a separate permission you can grant later. Your GitHub token stays
-            encrypted on the server and is never sent to this page.
+            Signs in with read access to your public repositories. Private repositories and posting to GitHub need extra permission, which
+            you grant separately.
           </p>
 
           {E2E_TOKEN_LOGIN && <TestHarnessSignIn onBusy={setHarnessBusy} />}
@@ -130,11 +123,12 @@ export default function LoginPage() {
               navigate('/', { replace: true });
             }}
           >
-            Explore with sample data <ArrowRight size={15} />
+            Explore with sample data
           </Button>
+          <p className="mt-2 text-xs text-ink-3 text-center">Sample data. Nothing here is sent to GitHub.</p>
         </div>
 
-        <p className="text-xs text-ink-3">Read-only until you approve. Nothing is posted to GitHub without a person saying yes.</p>
+        <span aria-hidden="true" />
       </div>
 
       <div className="welcome-art">

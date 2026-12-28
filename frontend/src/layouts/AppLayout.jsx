@@ -15,7 +15,7 @@ import ObservabilityPage from '../pages/ObservabilityPage';
 import SettingsPage from '../pages/SettingsPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
-const EXIT_MS = 150;
+const EXIT_MS = 0; // Phase M: no route transition; the view swaps at once
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 

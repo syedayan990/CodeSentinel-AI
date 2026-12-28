@@ -157,9 +157,8 @@
   height: 36px;
   padding: 0 16px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.03em;
   color: var(--text-3);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
@@ -203,13 +202,14 @@
   border-bottom: 0;
 }
 
-.repo-row:hover {
-  background: rgba(148, 163, 184, 0.025);
+.repo-row:hover,
+.repo-row:focus-within {
+  background: rgba(255, 255, 255, 0.03);
 }
 
+/* The repository is a name, not code: sans, with the owner quieter */
 .repo-name {
-  font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -219,6 +219,44 @@
 .repo-name b {
   color: var(--text);
   font-weight: 500;
+}
+
+/* A commit SHA you can copy: looks like text, behaves like a button */
+.sha-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 7ch;
+  padding: 0 4px;
+  margin: 0 -4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.sha-chip:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/*
+ * Row "more" menu: on a wide screen with a mouse it shows on row hover or focus; with touch, or below 768px,
+ * it is always visible, so no action exists only on hover. It keeps its space, so nothing shifts.
+ */
+@media (hover: hover) and (min-width: 768px) {
+  .repo-row .row-more {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .repo-row:hover .row-more,
+  .repo-row:focus-within .row-more,
+  .repo-row .row-more.is-open {
+    opacity: 1;
+  }
 }
 
 .repo-meta {
@@ -238,18 +276,18 @@
 }
 
 @container content (max-width: 700px) {
+  /* Phase M: one column, so the repository name is never squeezed by its buttons */
   .repo-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .repo-row > :nth-child(2),
-  .repo-row > :nth-child(3) {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
   }
 
   .repo-row > :nth-child(4) {
-    grid-row: 1;
-    grid-column: 2;
+    justify-content: flex-start;
+  }
+
+  .repo-row > :nth-child(4) .row-more {
+    margin-left: auto;
   }
 }
 
@@ -450,11 +488,9 @@
 }
 
 .welcome-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--teal-300);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
 .welcome-title {
@@ -483,11 +519,7 @@
   justify-content: center;
   padding: 48px;
   border-left: 1px solid var(--line);
-  background:
-    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(600px 400px at 60% 40%, rgba(91, 141, 239, 0.08), transparent 70%),
-    var(--bg-sunken);
+  background: var(--bg-sunken);
   overflow: hidden;
 }
 
@@ -534,4 +566,46 @@
   .welcome-title {
     font-size: 30px;
   }
+}
+
+/* ---------------------------------------------------------------- overview (Phase M) */
+
+/* The one thing that needs you: a card, because it is an object you act on */
+.decision-card {
+  border-color: rgba(216, 171, 79, 0.35);
+}
+
+.overview-repos {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 8px;
+}
+
+.overview-repo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-inline: -10px;
+  padding: 10px;
+  border-radius: var(--radius);
+  border-bottom: 1px solid var(--line-faint);
+}
+
+.overview-repo:last-child {
+  border-bottom: 0;
+}
+
+.quick-action {
+  display: block;
+  margin-inline: -10px;
+  padding: 10px;
+  border-radius: var(--radius);
+  color: inherit;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.quick-action:hover,
+.quick-action:focus-visible {
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none;
 }

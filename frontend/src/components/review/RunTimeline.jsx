@@ -27,8 +27,7 @@ export function RunTimeline({ steps }) {
               {step.label}
               {step.state === 'failed' && (
                 <span className="text-[11.5px] text-ink-3">
-                  {' '}
-                  · {step.statusText}
+                  : {step.statusText}
                   {step.errorCode ? ` (${step.errorCode})` : ''}
                 </span>
               )}

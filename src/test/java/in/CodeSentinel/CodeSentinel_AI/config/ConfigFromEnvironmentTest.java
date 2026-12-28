@@ -91,6 +91,18 @@ class ConfigFromEnvironmentTest {
     }
 
     @Test
+    void forwardedHeadersAreOnByDefaultAndCorsIsOffByDefault() throws IOException {
+        // Phase L2
+        StandardEnvironment e = env(Map.of());
+        assertThat(e.getProperty("server.forward-headers-strategy")).isEqualTo("framework");
+        assertThat(e.getProperty("app.cors.allowed-origins")).isEmpty();
+        StandardEnvironment set = env(Map.of("SERVER_FORWARD_HEADERS_STRATEGY", "native",
+                "APP_CORS_ALLOWED_ORIGINS", "https://app.example.com"));
+        assertThat(set.getProperty("server.forward-headers-strategy")).isEqualTo("native");
+        assertThat(set.getProperty("app.cors.allowed-origins")).isEqualTo("https://app.example.com");
+    }
+
+    @Test
     void anInvalidPublicBaseUrlOrFrontendOriginFailsStartupWithAClearMessage() throws IOException {
         StandardEnvironment plainHttp = env(Map.of("APP_PUBLIC_BASE_URL", "http://cs.example.com"));
         assertThatThrownBy(() -> Binder.get(plainHttp).bind("app.actions", ActionProperties.class))

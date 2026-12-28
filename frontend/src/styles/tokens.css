@@ -1,53 +1,57 @@
 /*
  * Design tokens. Every colour in the app comes from here; components never hard-code hex values.
- * The palette is built around a cool charcoal-navy base with two accents: a muted signal blue
- * (interaction, focus, links) and a muted teal (healthy / grounded / ready states).
+ *
+ * Phase M: a neutral graphite base, like a well-lit instrument rather than a night-mode dashboard. Colour carries
+ * meaning only: the blue accent marks what you can act on (links, focus, the primary button), and the four status
+ * colours mean the same thing on every page (ready, working, needs attention, failed). No gradients or glows; the
+ * shield mark keeps its own colours. Text colours meet WCAG AA on --bg and on the surfaces.
  */
 :root {
   color-scheme: dark;
 
   /* Base surfaces, darkest to lightest */
-  --bg-sunken: #070a10;
-  --bg: #0b0f17;
-  --surface-1: #0f141e;
-  --surface-2: #141a26;
-  --surface-3: #1a2131;
-  --surface-hover: #1d2536;
-  --surface-glass: rgba(16, 22, 34, 0.72);
+  --bg-sunken: #0f1012;
+  --bg: #141517;
+  --surface-1: #17181b;
+  --surface-2: #1b1c1f;
+  --surface-3: #222327;
+  --surface-hover: #26282c;
+  --surface-glass: #1b1c1f;
 
   /* Lines */
-  --line-faint: rgba(148, 163, 184, 0.07);
-  --line: rgba(148, 163, 184, 0.12);
-  --line-strong: rgba(148, 163, 184, 0.2);
+  --line-faint: rgba(255, 255, 255, 0.05);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
 
-  /* Text */
-  --text: #e4e9f2;
-  --text-2: #a5afc0;
-  --text-3: #6d788b;
-  --text-inverse: #0b0f17;
+  /* Text (all AA on --bg and --surface-2: 15.9, 8.6 and 5.3 to 1 on --bg) */
+  --text: #ecebe8;
+  --text-2: #b4b1ab;
+  --text-3: #8e8a83;
+  --text-inverse: #141517;
 
-  /* Accents */
-  --blue-300: #a9c8ff;
-  --blue-400: #7fb2ff;
-  --blue-500: #5b8def;
-  --blue-600: #3f6fd1;
-  --indigo-400: #959cf6;
-  --teal-300: #7fe0d4;
-  --teal-400: #45c7b8;
-  --teal-500: #2ea89a;
+  /* Accent: interaction only */
+  --blue-300: #a8c4fa;
+  --blue-400: #7ca7f8;
+  --blue-500: #5f8fe6;
+  --blue-600: #4775cc;
+  /* Chart series (data, not status) */
+  --indigo-400: #9a9ef0;
+  --teal-300: #86d3c8;
+  --teal-400: #55b8aa;
+  --teal-500: #3e9a8d;
 
   --accent: var(--blue-400);
   --accent-strong: var(--blue-500);
-  --accent-soft: rgba(127, 178, 255, 0.12);
-  --accent-ring: rgba(127, 178, 255, 0.45);
+  --accent-soft: rgba(124, 167, 248, 0.12);
+  --accent-ring: rgba(124, 167, 248, 0.55);
 
-  /* Status */
-  --ok: #4cc38a;
-  --ok-soft: rgba(76, 195, 138, 0.12);
-  --warn: #e3b55a;
-  --warn-soft: rgba(227, 181, 90, 0.12);
-  --danger: #ee6a72;
-  --danger-soft: rgba(238, 106, 114, 0.12);
+  /* Status: ready, working (= accent), needs attention, failed */
+  --ok: #4fb486;
+  --ok-soft: rgba(79, 180, 134, 0.13);
+  --warn: #d8ab4f;
+  --warn-soft: rgba(216, 171, 79, 0.13);
+  --danger: #e2686f;
+  --danger-soft: rgba(226, 104, 111, 0.13);
 
   /* Review severities */
   --sev-critical: #ef5f6b;
@@ -55,8 +59,8 @@
   --sev-medium: #dcbc5a;
   --sev-low: #7fb2ff;
 
-  /* Signature gradient: blue into teal, never purple */
-  --brand-gradient: linear-gradient(100deg, #9cc2ff 0%, #6fa8ff 38%, #49c6bb 100%);
+  /* Phase M: no gradient anywhere; kept as a plain colour so any leftover use stays flat */
+  --brand-gradient: var(--accent);
 
   /* Shape */
   --radius-xs: 4px;
@@ -66,9 +70,10 @@
   --radius-xl: 16px;
 
   /* Depth */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --shadow-pop: 0 0 0 1px var(--line-strong), 0 18px 48px -16px rgba(0, 0, 0, 0.75);
+  /* Depth only for things that float (menus, dialogs, toasts); page blocks are flat */
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-pop: 0 0 0 1px var(--line-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 
   /* Type */
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -85,8 +90,21 @@
   --dur-sidebar: 220ms;
   --dur-drawer: 220ms;
 
-  /* Elevation for interactive cards on hover */
-  --shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 32px -14px rgba(0, 0, 0, 0.7);
+  /* Phase M: nothing lifts on hover; hover is a background change */
+  --shadow-hover: none;
+
+  /* Type scale (size / line height); numbers use tabular figures */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --leading-xs: 16px;
+  --leading-sm: 20px;
+  --leading-base: 22px;
+  --leading-md: 24px;
+  --leading-lg: 28px;
+  --prose: 72ch;
 
   /* Layout */
   --sidebar-w: 248px;

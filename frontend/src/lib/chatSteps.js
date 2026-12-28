@@ -57,12 +57,12 @@ export function filesRead(steps) {
   return reading?.detail?.files ?? null;
 }
 
-/** "Worked for 6.2s · 7 files": the time until writing started (or the given end), and the files read. */
+/** "Worked for 6.2 s, read 7 files": the time until writing started (or the given end), and the files read. */
 export function workedSummary(steps, endMs) {
   const writing = (steps ?? []).find((s) => s.stage === 'writing');
   const ms = writing?.startedMs ?? endMs ?? 0;
   const seconds = Math.max(0, ms) / 1000;
   const files = filesRead(steps);
-  const time = seconds < 10 ? `${seconds.toFixed(1)}s` : `${Math.round(seconds)}s`;
-  return files != null ? `Worked for ${time} · ${plural(files, 'file', 'files')}` : `Worked for ${time}`;
+  const time = seconds < 10 ? `${seconds.toFixed(1)} s` : `${Math.round(seconds)} s`;
+  return files != null ? `Worked for ${time}, read ${plural(files, 'file', 'files')}` : `Worked for ${time}`;
 }

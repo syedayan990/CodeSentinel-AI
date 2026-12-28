@@ -11,6 +11,7 @@ import { Badge, Progress, Skeleton, Switch } from '../components/ui/Indicators';
 import { InlineError } from '../components/ui/LoadState';
 import { getUsage } from '../services/codesentinelApi';
 import { Segmented, Tabs } from '../components/ui/SlidingTabs';
+import { HoverCard } from '../components/ui/Tooltip';
 import { dateTime, formatNumber, remaining } from '../lib/format';
 
 function Row({ title, hint, children, htmlFor }) {
@@ -100,7 +101,7 @@ function PreferencesTab() {
   const { notify } = useToast();
   return (
     <>
-      <Row title="Motion" hint="System follows your operating system's reduced-motion setting.">
+      <Row title="Motion" hint="System uses your device's reduce-motion setting.">
         <Segmented
           label="Motion"
           value={prefs.motion}
@@ -112,7 +113,7 @@ function PreferencesTab() {
           ]}
         />
       </Row>
-      <Row title="Density" hint="Compact tightens lists and the chat transcript.">
+      <Row title="Density" hint="Compact puts more rows and chat messages on screen.">
         <Segmented
           label="Density"
           value={prefs.density}
@@ -126,12 +127,12 @@ function PreferencesTab() {
       <Row title="Line numbers in code" hint="Applies to citations and suggested changes." htmlFor="pref-ln">
         <Switch id="pref-ln" checked={prefs.codeLineNumbers} onChange={(v) => update({ codeLineNumbers: v })} label="Line numbers in code" />
       </Row>
-      <Row title="Open cited code automatically" hint="Expand a source's excerpt when you click its citation in an answer." htmlFor="pref-cite">
+      <Row title="Open cited code automatically" hint="Show the cited code when you click a source in an answer." htmlFor="pref-cite">
         <Switch id="pref-cite" checked={prefs.citationExcerpts} onChange={(v) => update({ citationExcerpts: v })} label="Open cited code automatically" />
       </Row>
       <Row
         title="Show citation numbers in answers"
-        hint="Numbered pills after each sentence. Off: one small source chip at the end of each paragraph, list item or table row."
+        hint="On: a number after each sentence. Off: one source chip at the end of each paragraph, list item or table row."
         htmlFor="pref-cite-numbers"
       >
         <Switch
@@ -175,8 +176,8 @@ function SessionTab() {
             <dd>
               {expiresAt ? (
                 <>
-                  <span className="mono tabular">{remaining(expiresAt.getTime() - now)}</span>
-                  <span className="text-ink-3"> · {dateTime(expiresAt.toISOString())}</span>
+                  <span className="tabular">{remaining(expiresAt.getTime() - now)}</span>
+                  <span className="text-ink-3"> ({dateTime(expiresAt.toISOString())})</span>
                 </>
               ) : (
                 'Unknown'
@@ -239,9 +240,19 @@ function UsageTab() {
     <div className="py-3">
       <div className="flex justify-between text-[13px] mb-1.5">
         <span>{label}</span>
-        <span className="mono tabular text-ink-2">
-          {b.used == null ? 'unavailable' : `${formatNumber(b.used)} of ${formatNumber(b.limit)} tokens`}
-        </span>
+        {b.used == null ? (
+          <span className="tabular text-ink-2">unavailable</span>
+        ) : (
+          <HoverCard
+            content={
+              b.limit
+                ? `${((100 * b.used) / b.limit).toFixed(1)}% used, ${formatNumber(Math.max(0, b.limit - b.used))} tokens left today.`
+                : 'No daily limit is set.'
+            }
+          >
+            <span className="tabular text-ink-2" tabIndex={0}>{`${formatNumber(b.used)} of ${formatNumber(b.limit)} tokens`}</span>
+          </HoverCard>
+        )}
       </div>
       <Progress value={b.used == null || !b.limit ? 0 : Math.min(100, (100 * b.used) / b.limit)} label={`${label} used today`} />
       <p className="text-xs text-ink-3 mt-1">Resets at 00:00 UTC.</p>
@@ -250,8 +261,8 @@ function UsageTab() {
   const quota = (label, q) => (
     <>
       <dt>{label}</dt>
-      <dd className="mono tabular">
-        {formatNumber(q.remaining)} of {formatNumber(q.limit)} left · resets in {remaining(q.resetsInSeconds * 1000)}
+      <dd className="tabular">
+        {formatNumber(q.remaining)} of {formatNumber(q.limit)} left, resets in {remaining(q.resetsInSeconds * 1000)}
       </dd>
     </>
   );
@@ -283,12 +294,12 @@ export default function SettingsPage() {
         <div className="page-head">
           <div>
             <h1 className="page-title">Settings</h1>
-            <p className="page-lede">Your GitHub identity, display preferences and how your session is handled.</p>
+
           </div>
         </div>
         <Tabs label="Settings sections" items={TABS} value={tab} onChange={setTab} />
-        <section className="panel mt-5" key={tab}>
-          <div className="panel-body enter-rise" role="tabpanel" aria-label={TABS.find((t) => t.key === tab).label}>
+        <section className="panel panel--plain mt-5" key={tab}>
+          <div className="panel-body" role="tabpanel" aria-label={TABS.find((t) => t.key === tab).label}>
             {tab === 'account' && <AccountTab />}
             {tab === 'usage' && <UsageTab />}
             {tab === 'preferences' && <PreferencesTab />}

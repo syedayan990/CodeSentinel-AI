@@ -20,11 +20,12 @@ describe('Overview (authenticated)', () => {
             ),
         );
         await signIn();
-        const summary = await screen.findByRole('region', {name: /workspace summary/i});
-        const stat = (label) => within(summary).getByText(label).closest('button');
-        expect(await within(stat('Connected repositories')).findByText('3')).toBeInTheDocument();
-        expect(await within(stat('Waiting for approval')).findByText('2')).toBeInTheDocument();
-        expect(within(stat('PR reviews')).getByText('—')).toBeInTheDocument();
+        // Phase M: the KPI strip is gone; the same real counts are in the Repositories summary and the decision card
+        const repos = await screen.findByRole('region', {name: /^repositories$/i});
+        expect(await within(repos).findByText(/^3 connected, 2 ready to ask$/)).toBeInTheDocument();
+        const decision = await screen.findByRole('region', {name: /needs your decision/i});
+        expect(within(decision).getByText('2')).toBeInTheDocument();
+        expect(within(decision).getByRole('link', {name: 'Review proposals'})).toHaveAttribute('href', '#/approvals');
         expect(fetchCalls.some((c) => c.url === '/api/approvals?status=PENDING')).toBe(true);
 
         expect(screen.getByText(/no activity feed yet/i)).toBeInTheDocument();

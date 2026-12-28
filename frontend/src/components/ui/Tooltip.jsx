@@ -2,7 +2,9 @@ import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'r
 import { createPortal } from 'react-dom';
 
 const SHOW_DELAY_MS = 120;
+const HOVER_CARD_DELAY_MS = 300;
 const GAP = 10;
+const CARD_MAX_W = 320;
 
 /**
  * Small text tooltip for an icon-only control. It opens on pointer hover AND on keyboard focus, closes on
@@ -12,7 +14,7 @@ const GAP = 10;
  *
  * `disabled` renders the child untouched (for example the expanded sidebar, where the label is visible).
  */
-export function Tooltip({ label, side = 'right', disabled = false, children }) {
+export function Tooltip({ label, side = 'right', disabled = false, delay = SHOW_DELAY_MS, className, children }) {
   const id = useId();
   const anchor = useRef(null);
   const timer = useRef(null);
@@ -30,6 +32,10 @@ export function Tooltip({ label, side = 'right', disabled = false, children }) {
     setPos(
       side === 'bottom'
         ? { top: r.bottom + GAP, left: r.left + r.width / 2, side }
+        : side === 'top'
+        ? { top: r.top - GAP, left: r.left + r.width / 2, side }
+        : side === 'bottom-start'
+        ? { top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - CARD_MAX_W - 8)), side }
         : { top: r.top + r.height / 2, left: r.right + GAP, side },
     );
   }, [side]);
@@ -38,9 +44,9 @@ export function Tooltip({ label, side = 'right', disabled = false, children }) {
     (immediate) => {
       clearTimeout(timer.current);
       if (immediate) place();
-      else timer.current = setTimeout(place, SHOW_DELAY_MS);
+      else timer.current = setTimeout(place, delay);
     },
-    [place],
+    [place, delay],
   );
 
   useEffect(() => {
@@ -89,11 +95,23 @@ export function Tooltip({ label, side = 'right', disabled = false, children }) {
       })}
       {pos &&
         createPortal(
-          <div id={id} role="tooltip" className={`tooltip tooltip--${pos.side}`} style={{ top: pos.top, left: pos.left }}>
+          <div id={id} role="tooltip" className={`tooltip tooltip--${pos.side}${className ? ` ${className}` : ''}`} style={{ top: pos.top, left: pos.left }}>
             {label}
           </div>,
           document.body,
         )}
     </>
+  );
+}
+
+/**
+ * A richer hint (several lines) shown after a short pause on hover, or at once on keyboard focus; Escape closes it.
+ * Its content is read-only: anything you can do from it must also be a real control (see CommitSha).
+ */
+export function HoverCard({ content, children, disabled = false }) {
+  return (
+    <Tooltip label={content} side="bottom-start" delay={HOVER_CARD_DELAY_MS} className="hovercard" disabled={disabled}>
+      {children}
+    </Tooltip>
   );
 }

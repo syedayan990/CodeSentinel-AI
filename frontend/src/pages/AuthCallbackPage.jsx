@@ -37,7 +37,7 @@ export default function AuthCallbackPage() {
     <div className="welcome">
       <div className="welcome-side">
         <Brand large to="/login" />
-        <div className="welcome-copy enter-rise" role="status" aria-live="polite">
+        <div className="welcome-copy" role="status" aria-live="polite">
           <div className="flex items-center gap-3 text-ink-2">
             <Loader2 size={18} className="spinner text-accent" aria-hidden="true" />
             Finishing GitHub sign-in…

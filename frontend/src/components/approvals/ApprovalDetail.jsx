@@ -149,8 +149,8 @@ function ExecutionStatus({ approval, isLive, onRefresh }) {
         ) : (
           <>
             {EXECUTION_TEXT[execution.status] ?? execution.status}
-            {execution.attempts ? ` · attempt ${execution.attempts}` : ''}
-            {execution.lastErrorCode ? <span className="mono text-ink-3"> · {execution.lastErrorCode}</span> : null}
+            {execution.attempts ? ` (attempt ${execution.attempts})` : ''}
+            {execution.lastErrorCode ? <span className="mono text-ink-3"> {execution.lastErrorCode}</span> : null}
           </>
         )}
       </span>
@@ -202,7 +202,7 @@ export function ApprovalDetail({ approval, onDecide, isLive = false, onRefresh }
   };
 
   return (
-    <section className="panel enter-rise" key={approval.id} aria-label="Proposal">
+    <section className="panel" key={approval.id} aria-label="Proposal">
       <div className="panel-head items-start">
         <div className="flex gap-3 min-w-0">
           <span className="run-pr" style={{ background: 'var(--accent-soft)', color: 'var(--blue-300)' }}>
@@ -238,7 +238,7 @@ export function ApprovalDetail({ approval, onDecide, isLive = false, onRefresh }
             <>
               <dt>Expires</dt>
               <dd>
-                <Expiry approval={approval} /> <span className="text-ink-3">· {dateTime(approval.expiresAt)}</span>
+                <Expiry approval={approval} /> <span className="text-ink-3">({dateTime(approval.expiresAt)})</span>
               </dd>
             </>
           ) : approval.status === 'EXPIRED' ? (
@@ -264,7 +264,7 @@ export function ApprovalDetail({ approval, onDecide, isLive = false, onRefresh }
 
         <div className="draft">
           <div className="draft-head">
-            <span>Draft · not posted</span>
+            <span>Draft, not posted yet</span>
             <span className="mono">{approval.actionType === 'COMMENT_ON_PR' ? `#${approval.prNumber}` : 'new issue'}</span>
           </div>
           <div className="draft-title">{approval.title}</div>

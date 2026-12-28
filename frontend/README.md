@@ -109,6 +109,21 @@ against. Only `getMe` is wired to the UI.
 6. **Chat cost.** `POST /api/chat` and `/api/chat/stream` can call a paid model. Wiring them is a
    deliberate step for the integration phase.
 
+## Production build
+
+`npm run build` writes a static site to `dist/` (relative asset URLs, no inline scripts). It is served by the reverse
+proxy in `deploy/nginx/` on the SAME origin as the API, so nothing in the app needs a backend URL:
+
+- API calls are relative (`/api/...`), including the chat stream (SSE) and the session cookies on `/api/auth`.
+- "Continue with GitHub" goes to the relative `/oauth2/authorization/github` in a production build (the dev server
+  keeps `http://localhost:8080/...`, because the Vite proxy forwards only `/api`). `VITE_OAUTH_START_URL` overrides
+  both. Scope-upgrade links from the API resolve against the page origin.
+- No CORS is needed. The token-paste sign-in exists only in the E2E harness build (`VITE_E2E_TOKEN_LOGIN=true`) and is
+  not part of a normal bundle (checked by `src/__tests__/verification.test.jsx`).
+
+Copy `dist/` to the proxy's web root; the whole setup (env vars, OAuth callback, HTTPS) is in `docs/deployment.md`.
+The development workflow (`npm run dev` + the Vite proxy) is unchanged.
+
 ## Project layout
 
 ```

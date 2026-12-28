@@ -6,8 +6,8 @@ import { CitationCard } from './CitationCard';
 function GroundingBadge({ result }) {
   if (!result) return null;
   if (!result.found) return <Badge tone="warn" dot>Not in indexed code</Badge>;
-  if (result.grounded) return <Badge tone="teal" dot>Grounded in {result.citations.length} {result.citations.length === 1 ? 'source' : 'sources'}</Badge>;
-  return <Badge tone="warn" dot>Not fully grounded</Badge>;
+  if (result.grounded) return <Badge tone="ok" dot>Backed by {result.citations.length} {result.citations.length === 1 ? 'source' : 'sources'}</Badge>;
+  return <Badge tone="warn" dot>Not fully backed by sources</Badge>;
 }
 
 /**
@@ -19,7 +19,7 @@ function emptyEvidenceText(result) {
   if (result.answeredBy === 'not_found_gate') {
     return 'Nothing in the indexed code matched closely enough, so no model was called and nothing is cited.';
   }
-  if (result.answeredBy === 'llm') return 'The model read the excerpts and found nothing relevant to this question.';
+  if (result.answeredBy === 'llm') return 'The model read the matching code and found nothing that answers this question.';
   return 'Nothing in the indexed code answers this question, so nothing is cited.';
 }
 
@@ -43,15 +43,15 @@ export function EvidencePanel({ turn, activeId, onSelect, open, onClose }) {
         {retrieval && (
           <dl className="grounding" aria-label="Retrieval">
             <div>
-              <dt>Semantic</dt>
+              <dt>Meaning matches</dt>
               <dd>{retrieval.vectorHits}</dd>
             </div>
             <div>
-              <dt>Keyword</dt>
+              <dt>Keyword matches</dt>
               <dd>{retrieval.keywordHits}</dd>
             </div>
             <div>
-              <dt>Sent</dt>
+              <dt>Sent to model</dt>
               <dd>{retrieval.excerptsSent}</dd>
             </div>
           </dl>

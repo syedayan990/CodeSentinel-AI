@@ -111,7 +111,7 @@ describe('PR Review (authenticated, /api/agent/runs)', () => {
         const steps = within(runPanel).getByRole('list', {name: /review steps/i});
         expect(within(steps).getByText('Read the pull request diff')).toBeInTheDocument();
         expect(within(steps).getByText(/refused by a guardrail \(PATH_NOT_ALLOWED\)/i)).toBeInTheDocument();
-        expect(within(runPanel).getByText(/gpt-review · 15,500 tokens/)).toBeInTheDocument();
+        expect(within(runPanel).getByText(/gpt-review, 15,500 tokens/)).toBeInTheDocument();
 
         expect(screen.getByText(REPORT.summary)).toBeInTheDocument();
         expect(screen.getByText('Missing ownership check')).toBeInTheDocument();

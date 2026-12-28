@@ -1,5 +1,6 @@
 package in.CodeSentinel.CodeSentinel_AI.auth;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,8 +21,16 @@ public class SecurityConfig {
     @Order(1)
     SecurityFilterChain apiSecurity(
             HttpSecurity http,
-            JwtAuthenticationConverter jwtAuthenticationConverter)
+            JwtAuthenticationConverter jwtAuthenticationConverter,
+            ObjectProvider<CorsAllowList> corsAllowList)
             throws Exception {
+
+        // Phase L2: CORS only for an explicit allow-list (APP_CORS_ALLOWED_ORIGINS); empty (default) = same-origin,
+        // nothing configured, exactly as before. The authorization rules below are unchanged.
+        CorsAllowList cors = corsAllowList.getIfAvailable();
+        if (cors != null && cors.enabled()) {
+            http.cors(c -> c.configurationSource(cors.source()));
+        }
 
         http
                 // Part 12: the MCP endpoint (/mcp) uses this same stateless JWT chain. Bearer tokens are read only

@@ -1,9 +1,13 @@
 import { useNavigate } from 'react-router-dom';
-import { GitBranch, GitCommitHorizontal, Globe, Lock, MessageSquareCode, RefreshCw, Unplug, Webhook } from 'lucide-react';
+import { Copy, ExternalLink, GitBranch, GitCommitHorizontal, Globe, Lock, MessageSquareCode, MoreHorizontal, RefreshCw, Unplug, Webhook } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { useToast } from '../../context/ToastContext';
 import { Button } from '../ui/Button';
+import { CommitSha } from '../ui/CommitSha';
 import { Badge, Progress } from '../ui/Indicators';
-import { formatNumber, shortSha, splitRepo, timeAgo } from '../../lib/format';
+import { Popover } from '../ui/Popover';
+import { HoverCard } from '../ui/Tooltip';
+import { dateTime, formatNumber, splitRepo, timeAgo } from '../../lib/format';
 
 export const REPO_STATUS = {
   READY: { tone: 'ok', label: 'Ready' },
@@ -12,7 +16,7 @@ export const REPO_STATUS = {
   FAILED: { tone: 'danger', label: 'Failed' },
 };
 
-const PHASE_LABEL = { FETCHING: 'Fetching files', EMBEDDING: 'Embedding chunks', SAVING: 'Saving' };
+const PHASE_LABEL = { FETCHING: 'Fetching files', EMBEDDING: 'Indexing code sections', SAVING: 'Saving' };
 
 // Shown when the API cannot say more: RepoResponse has no latest job, and job ids live in this tab only.
 const NO_JOB_LOOKUP = "CodeSentinel has no endpoint for a repository's latest index job, so details are only shown for jobs started in this tab.";
@@ -25,8 +29,8 @@ function IndexInfo({ repo, isLive }) {
         <div className="flex justify-between text-xs mb-1.5">
           <span className="text-ink-2">{job.status === 'QUEUED' ? 'Queued' : (PHASE_LABEL[job.phase] ?? 'Working')}</span>
           {job.totalFiles > 0 && (
-            <span className="mono text-ink-3 tabular">
-              {job.processedFiles}/{job.totalFiles} files
+            <span className="text-ink-3 tabular">
+              {job.processedFiles} of {job.totalFiles} files
             </span>
           )}
         </div>
@@ -38,7 +42,7 @@ function IndexInfo({ repo, isLive }) {
   if (repo.status === 'INDEXING') {
     return (
       <div className="min-w-0" title={NO_JOB_LOOKUP}>
-        <div className="text-xs text-ink-2 mb-1.5">Indexing · progress not available here</div>
+        <div className="text-xs text-ink-2 mb-1.5">Indexing, progress unknown</div>
         <Progress indeterminate label={`Indexing ${repo.fullName}`} />
       </div>
     );
@@ -48,7 +52,7 @@ function IndexInfo({ repo, isLive }) {
       <p className="text-xs text-[#f2a0a6] leading-snug line-clamp-2">{job.errorMessage || 'Indexing failed.'}</p>
     ) : (
       <span className="text-xs text-[#f2a0a6]" title={NO_JOB_LOOKUP}>
-        Last indexing failed · details unavailable
+        Last indexing failed (no details)
       </span>
     );
   }
@@ -56,7 +60,7 @@ function IndexInfo({ repo, isLive }) {
     if (!isLive) return <span className="text-xs text-ink-3">Never indexed</span>;
     return repo.status === 'READY' ? (
       <span className="text-xs text-ink-3" title={NO_JOB_LOOKUP}>
-        Indexed · commit and date unavailable
+        Indexed (no commit info)
       </span>
     ) : (
       <span className="text-xs text-ink-3">Not indexed yet</span>
@@ -73,21 +77,35 @@ function IndexInfo({ repo, isLive }) {
   }
   const reused = count(job.chunksReused);
   const embedded = count(job.chunksEmbedded);
+  // A chunk is a section of code; "reused" ones kept their embedding from the previous index, "embedded" ones were new or changed
+  const reuseCard = (
+    <>
+      <span className="block">
+        {formatNumber(embedded)} new or changed {embedded === 1 ? 'code section was' : 'code sections were'} embedded.
+      </span>
+      <span className="block mt-1">
+        {formatNumber(reused)} of {formatNumber(reused + embedded)} {reused + embedded === 1 ? 'was' : 'were'} reused from the previous index.
+      </span>
+      <span className="block text-ink-3 mt-1">Only embedding new or changed code uses tokens.</span>
+    </>
+  );
   return (
     <div className="text-xs text-ink-3 leading-relaxed">
       <div className="flex items-center gap-1.5">
         <GitCommitHorizontal size={13} aria-hidden="true" />
-        <span className="mono text-ink-2">{job.commitSha ? shortSha(job.commitSha) : 'commit unknown'}</span>
-        <span>· {timeAgo(job.finishedAt)}</span>
+        <CommitSha sha={job.commitSha} at={job.finishedAt} className="text-ink-2" />
+        <span>indexed {timeAgo(job.finishedAt)}</span>
       </div>
       <div className="flex items-center gap-1.5 mt-0.5">
         {job.triggerSource === 'WEBHOOK' ? <Webhook size={12} aria-hidden="true" /> : <RefreshCw size={12} aria-hidden="true" />}
-        {job.mode === 'INCREMENTAL' ? 'Incremental' : 'Full'}, {formatNumber(job.chunksCreated)} chunks
+        {job.mode === 'INCREMENTAL' ? 'Incremental' : 'Full'}, {formatNumber(job.chunksCreated)} code sections
       </div>
       {reused + embedded > 0 && (
-        <div className="mt-0.5 tabular">
-          {formatNumber(reused)} reused · {formatNumber(embedded)} embedded
-        </div>
+        <HoverCard content={reuseCard}>
+          <div className="mt-0.5 tabular w-fit" tabIndex={0}>
+            {formatNumber(embedded)} new, {formatNumber(reused)} reused
+          </div>
+        </HoverCard>
       )}
       <FileLimitNote job={job} />
     </div>
@@ -138,17 +156,40 @@ function FileLimitNote({ job }) {
 
 export function RepoRow({ repo, onIndex, onDisconnect, requesting = false }) {
   const { setSelectedRepoId, isLive } = useWorkspace();
+  const { notify } = useToast();
   const navigate = useNavigate();
   const { owner, name } = splitRepo(repo.fullName);
+  const sha = repo.lastJob?.commitSha;
+  const copySha = async () => {
+    try {
+      await navigator.clipboard.writeText(sha);
+      notify({ tone: 'success', title: 'Commit SHA copied' });
+    } catch {
+      notify({ tone: 'error', title: "Couldn't copy the SHA", body: 'Your browser blocked the clipboard.' });
+    }
+  };
+  const details = (
+    <>
+      <span className="block text-ink">{repo.fullName}</span>
+      <span className="block text-ink-3 mt-1">
+        {repo.isPrivate ? 'Private' : 'Public'}, default branch {repo.defaultBranch}
+        {repo.language ? `, ${repo.language}` : ''}
+      </span>
+      {repo.lastJob?.finishedAt && <span className="block text-ink-3 mt-1">Last indexed {dateTime(repo.lastJob.finishedAt)}</span>}
+      {repo.createdAt && <span className="block text-ink-3 mt-1">Connected {dateTime(repo.createdAt)}</span>}
+    </>
+  );
   const status = REPO_STATUS[repo.status] ?? { tone: undefined, label: repo.status };
   const busy = repo.status === 'INDEXING' || requesting;
 
   return (
     <div className="repo-row">
       <div className="min-w-0">
-        <div className="repo-name">
-          {owner}/<b>{name}</b>
-        </div>
+        <HoverCard content={details}>
+          <div className="repo-name w-fit max-w-full" tabIndex={0}>
+            {owner}/<b>{name}</b>
+          </div>
+        </HoverCard>
         <div className="repo-meta">
           <span>
             {repo.isPrivate ? <Lock size={12} aria-hidden="true" /> : <Globe size={12} aria-hidden="true" />}
@@ -156,7 +197,7 @@ export function RepoRow({ repo, onIndex, onDisconnect, requesting = false }) {
           </span>
           <span>
             <GitBranch size={12} aria-hidden="true" />
-            <span className="mono">{repo.defaultBranch}</span>
+            <span>{repo.defaultBranch}</span>
           </span>
           {repo.language && <span>{repo.language}</span>}
         </div>
@@ -180,23 +221,45 @@ export function RepoRow({ repo, onIndex, onDisconnect, requesting = false }) {
             <MessageSquareCode size={14} /> Ask
           </Button>
         )}
-        {onDisconnect && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            onClick={() => onDisconnect(repo)}
-            disabled={busy}
-            aria-label={`Disconnect ${repo.fullName}`}
-            title={busy ? 'Wait until indexing finishes to disconnect' : 'Disconnect from CodeSentinel'}
-          >
-            <Unplug size={14} />
-          </Button>
-        )}
         <Button size="sm" onClick={() => onIndex(repo)} disabled={busy}>
           <RefreshCw size={13} className={busy ? 'spinner' : ''} />
           {repo.status === 'READY' ? 'Re-index' : repo.status === 'INDEXING' ? 'Indexing' : repo.status === 'FAILED' ? 'Retry' : 'Index'}
         </Button>
+        {/* Phase M: the rarer actions live in a menu; visible on hover or focus, always visible on touch and narrow screens */}
+        <Popover
+          label={`Actions for ${repo.fullName}`}
+          renderTrigger={(props, open) => (
+            <Button {...props} variant="ghost" size="sm" icon className={`row-more${open ? ' is-open' : ''}`} aria-label={`More actions for ${repo.fullName}`}>
+              <MoreHorizontal size={15} />
+            </Button>
+          )}
+        >
+          {(close) => (
+            <>
+              {sha && (
+                <button type="button" role="menuitem" className="menu-item" onClick={() => { close(); copySha(); }}>
+                  <Copy size={14} aria-hidden="true" /> Copy commit SHA
+                </button>
+              )}
+              <a role="menuitem" className="menu-item" href={`https://github.com/${repo.fullName}`} target="_blank" rel="noreferrer" onClick={close}>
+                <ExternalLink size={14} aria-hidden="true" /> Open on GitHub
+              </a>
+              {onDisconnect && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="menu-item menu-item--danger"
+                  disabled={busy}
+                  title={busy ? 'Wait until indexing finishes to disconnect' : undefined}
+                  aria-label={`Disconnect ${repo.fullName}`}
+                  onClick={() => { close(); onDisconnect(repo); }}
+                >
+                  <Unplug size={14} aria-hidden="true" /> Disconnect…
+                </button>
+              )}
+            </>
+          )}
+        </Popover>
       </div>
     </div>
   );

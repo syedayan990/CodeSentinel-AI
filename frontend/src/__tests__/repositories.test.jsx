@@ -24,7 +24,7 @@ describe('Repositories (authenticated)', () => {
         expect(await within(list).findByText('ledger-api')).toBeInTheDocument();
         expect(within(list).getByText('web-app')).toBeInTheDocument();
         // RepoResponse has no language, commit or latest job: say so instead of inventing them
-        expect(within(list).getByText(/indexed · commit and date unavailable/i)).toBeInTheDocument();
+        expect(within(list).getByText(/^indexed \(no commit info\)$/i)).toBeInTheDocument(); // Phase M wording
         expect(within(list).getByText(/not indexed yet/i)).toBeInTheDocument();
         expect(within(list).queryByText('Java')).not.toBeInTheDocument();
         expect(screen.queryByText(/payments-gateway/)).not.toBeInTheDocument(); // demo repository
@@ -236,8 +236,8 @@ describe('Repositories (authenticated)', () => {
         const {user} = await signIn({route: '/repositories'});
         await user.click(await screen.findByRole('button', {name: /^index$/i}));
         expect(await screen.findByText('Queued')).toBeInTheDocument();
-        expect(await screen.findByText('40/100 files', {}, {timeout: 4000})).toBeInTheDocument();
-        expect(await screen.findByText(/812 chunks/, {}, {timeout: 4000})).toBeInTheDocument();
+        expect(await screen.findByText('40 of 100 files', {}, {timeout: 4000})).toBeInTheDocument();       // Phase M wording
+        expect(await screen.findByText(/812 code sections/, {}, {timeout: 4000})).toBeInTheDocument();
         expect(screen.getByText('abcdef1')).toBeInTheDocument(); // commit from the real job
         expect(fetchCalls.filter((c) => c.url === '/api/repos/11/index' && c.method === 'POST')).toHaveLength(1);
         await waitFor(() => expect(screen.getByRole('button', {name: /re-index/i})).toBeEnabled());
@@ -269,7 +269,7 @@ describe('Repositories (authenticated)', () => {
         // Phase J wording (was "37 files were not indexed because the file limit was reached")
         expect(await screen.findByText('Indexed 500 of 537 files. 37 files were skipped (file limit).', {},
             {timeout: 4000})).toBeInTheDocument();
-        expect(screen.getByText(/4,100 chunks|4100 chunks/)).toBeInTheDocument();
+        expect(screen.getByText(/4,100 code sections|4100 code sections/)).toBeInTheDocument();
     });
 
     // ---- Phase J ----
@@ -317,7 +317,7 @@ describe('Repositories (authenticated)', () => {
         });
         const {user} = await signIn({route: '/repositories'});
         await user.click(await screen.findByRole('button', {name: /re-index/i}));
-        expect(await screen.findByText('118 reused · 2 embedded', {}, {timeout: 4000})).toBeInTheDocument();
+        expect(await screen.findByText('2 new, 118 reused', {}, {timeout: 4000})).toBeInTheDocument();     // Phase M wording
     });
 
     it('keeps a repository usable after a failed re-index and says why it failed', async () => {

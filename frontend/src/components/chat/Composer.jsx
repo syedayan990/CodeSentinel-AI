@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { Tooltip } from '../ui/Tooltip';
+import { modKKey, useHotkey } from '../../hooks/useHotkey';
 
 const MIN = 3; // ChatRequest: @Size(min = 3, max = 2000)
 const MAX = 2000;
+const COUNTER_FROM = 1800; // the character counter appears only above this length
 
 export function Composer({ onSend, disabled, disabledReason, busy }) {
   const [text, setText] = useState('');
@@ -11,6 +14,13 @@ export function Composer({ onSend, disabled, disabledReason, busy }) {
   const trimmed = text.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < MIN;
   const canSend = !disabled && !busy && trimmed.length >= MIN && trimmed.length <= MAX;
+
+  // Phase M: Ctrl+K (Cmd+K on macOS) puts the cursor in the question box from anywhere on the chat page
+  useHotkey(modKKey, (event) => {
+    if (!area.current || area.current.disabled) return;
+    event.preventDefault();
+    area.current.focus();
+  });
 
   // Grow with the content up to the CSS max-height.
   useLayoutEffect(() => {
@@ -45,7 +55,8 @@ export function Composer({ onSend, disabled, disabledReason, busy }) {
           value={text}
           maxLength={MAX}
           disabled={disabled}
-          placeholder={disabled ? disabledReason : 'Ask about this codebase: how something works, where it lives, why it fails'}
+          aria-keyshortcuts="Control+K Meta+K"
+          placeholder={disabled ? disabledReason : 'Ask how something works, where it lives or why it fails'}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -55,21 +66,16 @@ export function Composer({ onSend, disabled, disabledReason, busy }) {
           }}
         />
         <div className="composer-foot">
-          <span>
-            {tooShort ? (
-              'Questions need at least 3 characters.'
-            ) : (
-              <>
-                <kbd>Enter</kbd> to send, <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line
-              </>
-            )}
+          {/* Phase M: no keyboard-hint line; Enter, Shift+Enter and Ctrl/Cmd+K still work (see aria-keyshortcuts) */}
+          {tooShort && <span className="composer-note">Questions need at least 3 characters.</span>}
+          <span className="composer-count ml-auto tabular" aria-live="polite">
+            {text.length > COUNTER_FROM ? `${text.length.toLocaleString('en-US')} of ${MAX.toLocaleString('en-US')}` : ''}
           </span>
-          <span className="ml-auto mono tabular" aria-live="polite">
-            {text.length > MAX * 0.8 ? `${text.length}/${MAX}` : ''}
-          </span>
-          <Button type="submit" variant="primary" size="sm" icon disabled={!canSend} aria-label="Send question">
-            <ArrowUp size={15} />
-          </Button>
+          <Tooltip label="Send (Enter)" side="top">
+            <Button type="submit" variant="primary" size="sm" icon disabled={!canSend} aria-label="Send question">
+              <ArrowUp size={15} />
+            </Button>
+          </Tooltip>
         </div>
       </form>
     </div>

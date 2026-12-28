@@ -29,6 +29,63 @@
   overflow-y: auto;
 }
 
+/* Empty conversation: a centred start screen (no load-in motion) */
+.chat-welcome {
+  box-sizing: border-box;
+  min-height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.chat-welcome-title {
+  max-width: 100%;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.chat-welcome-sub {
+  margin-top: 10px;
+  max-width: 100%;
+  color: var(--text-2);
+  text-wrap: balance;
+}
+
+.suggestions.suggestions--chips {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+  max-width: 100%;
+}
+
+.suggestions--chips .suggestion {
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@container content (max-width: 600px) {
+  .chat-welcome {
+    padding: 28px 16px 32px;
+  }
+
+  .chat-welcome-title {
+    font-size: 22px;
+    line-height: 30px;
+  }
+}
+
 .transcript {
   max-width: 820px;
   margin: 0 auto;
@@ -39,8 +96,9 @@
 }
 
 /* A turn reads like an engineering note: the question as a heading, the answer as a ruled block */
+/* A new turn comes from the user's own action, so it may fade in briefly */
 .turn {
-  animation: rise-in 240ms var(--ease-out) both;
+  animation: fade-in 160ms var(--ease-out) both;
 }
 
 .turn-question {
@@ -484,7 +542,7 @@
 .composer-wrap {
   padding: 12px 24px 18px;
   border-top: 1px solid var(--line-faint);
-  background: linear-gradient(to bottom, transparent, rgba(7, 10, 16, 0.5));
+  background: var(--bg);
 }
 
 .composer {
@@ -523,42 +581,38 @@
   color: var(--text-3);
 }
 
+.composer-note {
+  color: var(--warn);
+}
+
 .suggestions {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
+/* Suggested questions: quiet text buttons, a hairline only */
 .suggestion {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface-1);
+  border-radius: var(--radius);
+  background: transparent;
   color: var(--text-2);
   text-align: left;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast);
+  transition: border-color var(--dur-fast), color var(--dur-fast);
 }
 
 .suggestion:hover {
   border-color: var(--line-strong);
-  background: var(--surface-2);
   color: var(--text);
 }
 
-.suggestion svg:last-child {
-  margin-left: auto;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition: opacity var(--dur-fast), transform var(--dur-fast);
-}
-
-.suggestion:hover svg:last-child {
-  opacity: 1;
-  transform: none;
+.suggestion:active {
+  background: rgba(255, 255, 255, 0.03);
 }
 
 /* ---------------------------------------------------------------- evidence panel */
@@ -605,15 +659,13 @@
 }
 
 .grounding dt {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-3);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .grounding dd {
   margin: 2px 0 0;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   color: var(--text);
 }

@@ -15,7 +15,7 @@ function useNow(ms) {
 
 /**
  * Phase I: what the answer is doing, live (the backend's status events). While it works: a checklist with a spinner
- * and a seconds counter on the current step. Once text starts: one line, "Worked for 6.2s · 7 files", that can be
+ * and a seconds counter on the current step. Once text starts: one line, "Worked for 6.2 s, read 7 files", that can be
  * expanded again. On an error or Stop the list stays open and shows where it ended. Only stage changes are announced
  * to screen readers, never the ticking counter.
  */

@@ -11,7 +11,14 @@ export function Popover({ renderTrigger, children, align = 'end', width, classNa
   const panel = useRef(null);
   const id = useId();
 
-  const close = useCallback(() => setOpen(false), []);
+  // Phase M: closing from inside the panel (Escape, or a chosen item) puts focus back on the trigger
+  const close = useCallback(() => {
+    const panelEl = document.getElementById(id);
+    const focusInside = Boolean(panelEl?.contains(document.activeElement));
+    const trigger = panelEl?.parentElement?.querySelector('[aria-haspopup]');
+    setOpen(false);
+    if (focusInside) trigger?.focus();
+  }, [id]);
   useDismiss(open, [root], close);
 
   const onPanelKeyDown = (event) => {

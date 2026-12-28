@@ -129,7 +129,7 @@ describe('Approvals (authenticated)', () => {
         expect(await screen.findByText(/posted to github/i)).toBeInTheDocument();
         expect(screen.getByRole('link', {name: /view on github/i})).toHaveAttribute('href', 'https://github.com/octo-org/ledger-api/pull/57#issuecomment-1');
         await user.click(screen.getByRole('option', {name: /failed one/i}));
-        expect(await screen.findByText(/posting failed · attempt 5/i)).toBeInTheDocument();
+        expect(await screen.findByText(/posting failed \(attempt 5\)/i)).toBeInTheDocument();
         expect(screen.getByText(/GITHUB_FORBIDDEN/)).toBeInTheDocument();
     });
 

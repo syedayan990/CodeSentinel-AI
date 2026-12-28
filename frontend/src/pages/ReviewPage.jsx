@@ -84,10 +84,9 @@ function ReviewForm({ onStart, running }) {
         </div>
         <div className="field">
           <label htmlFor="goal" className="field-label">
-            Focus
+            What should the review focus on?
           </label>
           <textarea id="goal" className="textarea" rows={3} maxLength={500} value={goal} onChange={(e) => setGoal(e.target.value)} />
-          <span className="field-hint">Tell the reviewer what matters for this change.</span>
         </div>
         <div className="field">
           <div className="flex justify-between">
@@ -134,7 +133,7 @@ function DraftActions() {
   const busy = actions.status === 'starting' || actions.status === 'running';
 
   return (
-    <section className="panel enter-rise" aria-label="Draft GitHub actions">
+    <section className="panel" aria-label="Draft GitHub actions">
       <div className="panel-head">
         <h2 className="panel-title">Propose GitHub actions</h2>
         <Badge outline>Approval required</Badge>
@@ -192,7 +191,7 @@ export default function ReviewPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">PR Review</h1>
-          <p className="page-lede">An agent reads the diff, opens the files it needs and reports validated findings with exact locations.</p>
+          <p className="page-lede">Pick a pull request. An agent reads the change and reports findings with the file and line.</p>
         </div>
       </div>
 
@@ -211,7 +210,7 @@ export default function ReviewPage() {
             </div>
           ) : (
             <>
-              <section className="panel enter-rise" aria-label="Review run">
+              <section className="panel" aria-label="Review run">
                 <div className="run-head">
                   <span className="run-pr">
                     <GitPullRequest size={18} />
@@ -227,7 +226,7 @@ export default function ReviewPage() {
                       {run.meta ? (
                         <>
                           <span className="inline-flex items-center gap-1 mono">
-                            <GitBranch size={12} /> {run.meta.headBranch} → {run.meta.baseBranch}
+                            <GitBranch size={12} /> {run.meta.headBranch} into {run.meta.baseBranch}
                           </span>
                           <span>{pluralize(run.meta.changedFiles, 'file')} changed</span>
                           <span className="mono">
@@ -266,7 +265,7 @@ export default function ReviewPage() {
                     {finished && (run.model || run.totalTokens != null) && (
                       <span className="mono">
                         {run.model}
-                        {run.model && run.totalTokens != null ? ' · ' : ''}
+                        {run.model && run.totalTokens != null ? ', ' : ''}
                         {run.totalTokens != null ? `${formatNumber(run.totalTokens)} tokens` : ''}
                       </span>
                     )}
@@ -285,18 +284,18 @@ export default function ReviewPage() {
               </section>
 
               {END_NOTE[run.status] && (
-                <div className="gate text-[13px] enter-rise" role="status">
+                <div className="gate text-[13px]" role="status">
                   <CircleAlert size={16} className="text-warn flex-none mt-0.5" />
                   <span className="text-ink-2">
                     {END_NOTE[run.status]}
-                    {run.errorCode ? <span className="mono text-ink-3"> · {run.errorCode}</span> : null}
+                    {run.errorCode ? <span className="mono text-ink-3"> ({run.errorCode})</span> : null}
                   </span>
                 </div>
               )}
 
               {finished && run.result && (
                 <>
-                  <section className="panel enter-rise" aria-label="Summary">
+                  <section className="panel" aria-label="Summary">
                     <div className="panel-head">
                       <h2 className="panel-title">Summary</h2>
                       <div className="flex flex-wrap gap-1.5 justify-end">
@@ -334,7 +333,7 @@ export default function ReviewPage() {
                             <span className="block mt-1 text-[11.5px] font-normal text-ink-3">
                               {Object.entries(validation.rejected)
                                 .map(([k, v]) => `${v} ${k.toLowerCase().replaceAll('_', ' ')}`)
-                                .join(' · ')}
+                                .join(', ')}
                             </span>
                           </dd>
                         </div>
@@ -342,7 +341,7 @@ export default function ReviewPage() {
                     )}
                   </section>
 
-                  <section aria-label="Findings" className="enter-rise">
+                  <section aria-label="Findings">
                     <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
                       <h2 className="text-[15px] font-semibold">Findings</h2>
                       <Segmented

@@ -300,6 +300,44 @@ class AnswerPolicySqlPostgresIT {
                 Boolean.class, r, r)).isFalse();
     }
 
+    // ------------------------------------------------------------------ Phase L1: /api/me/observability SQL
+
+    @Test
+    void observabilityAggregatesCountOnlyTheUsersRowsInsideTheWindow() {
+        long me = user();
+        long other = user();
+        long mine = repo(me);
+        long theirs = repo(other);
+        jdbc.update("INSERT INTO index_jobs (repo_id, user_id, status, chunks_reused, chunks_embedded, embedding_tokens, "
+                + "skipped_files) VALUES (?, ?, 'DONE', 100, 5, 900, 2)", mine, me);
+        jdbc.update("INSERT INTO index_jobs (repo_id, user_id, status, chunks_reused, chunks_embedded, embedding_tokens, "
+                + "created_at) VALUES (?, ?, 'FAILED', 7, 1, 30, now() - interval '40 days')", mine, me);   // outside
+        jdbc.update("INSERT INTO index_jobs (repo_id, user_id, status, chunks_reused, chunks_embedded, embedding_tokens) "
+                + "VALUES (?, ?, 'DONE', 5000, 5000, 99999)", theirs, other);                             // foreign
+        jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, total_tokens) "
+                + "VALUES (?, ?, ?, 'g', 1, 'COMPLETED', 8, 1200)", java.util.UUID.randomUUID(), me, mine);
+        jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, total_tokens) "
+                + "VALUES (?, ?, ?, 'g', 1, 'COMPLETED', 8, 777)", java.util.UUID.randomUUID(), other, theirs);
+
+        var q = new in.CodeSentinel.CodeSentinel_AI.api.ObservabilityQueries(jdbc);
+        java.time.Instant since = java.time.Instant.now().minus(java.time.Duration.ofDays(7));
+        var t = q.indexTotals(me, since);
+        assertThat(t.jobs()).isEqualTo(1);
+        assertThat(t.chunksReused()).isEqualTo(100);
+        assertThat(t.embeddingTokens()).isEqualTo(900);
+        assertThat(t.skippedFiles()).isEqualTo(2);
+        assertThat(q.indexDays(me, since)).hasSize(1).first().satisfies(d -> assertThat(d.jobs()).isEqualTo(1));
+        assertThat(q.runs(me, since)).singleElement().satisfies(r -> {
+            assertThat(r.count()).isEqualTo(1);
+            assertThat(r.tokens()).isEqualTo(1200);
+            assertThat(r.kind()).isEqualTo("REVIEW");
+        });
+        assertThat(q.runDays(me, since)).singleElement().satisfies(d -> assertThat(d.tokens()).isEqualTo(1200));
+        assertThat(q.repos(me)).singleElement().satisfies(r -> assertThat(r.status()).isEqualTo("READY"));
+        assertThat(q.approvals(me, since)).isEmpty();
+        assertThat(q.executions(me, since)).isEmpty();
+    }
+
     // ------------------------------------------------------------------ repository map
 
     @Test

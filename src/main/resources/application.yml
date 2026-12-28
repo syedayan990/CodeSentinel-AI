@@ -118,6 +118,10 @@ app:
     base-url: ${APP_FRONTEND_ORIGIN:${FRONTEND_BASE_URL:http://localhost:5173}}
   # Phase K3: the public base URL of this backend; absolute URLs the backend hands out are built from it.
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
+  # Phase L2: optional CORS allow-list for split deployments (comma separated exact origins). Empty = disabled: the
+  # documented setup is same-origin behind the proxy and needs no CORS. "*" fails startup.
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
   auth:
     handoff-ttl: 60s
     # Secure attribute of the hand-off and refresh cookies. Default true (Phase K); set AUTH_COOKIE_SECURE=false only
@@ -330,6 +334,10 @@ app:
 
 server:
   port: 8080
+  # Phase L2: behind the reverse proxy (deploy/nginx) the external scheme/host/port come from X-Forwarded-* headers, so
+  # OAuth redirect URIs and Secure cookies are right. These headers are TRUSTED: ports 8080 and 8081 must never be
+  # reachable except through the proxy (docs/deployment.md). framework | native | none.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:framework}
 
 
 # Part 12: actuator runs on its own port (8081 by default). Only 8080 is tunnelled (ngrok); never expose 8081.

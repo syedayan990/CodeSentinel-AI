@@ -57,7 +57,7 @@ export function InlineError({ error, onRetry, className = '' }) {
       <span className="flex-1 min-w-0 text-ink-2">
         {error.message}
         {error.retryAfterSeconds != null ? ` Try again in ${error.retryAfterSeconds} s.` : ''}
-        {error.code ? <span className="mono text-ink-3"> · {error.code}</span> : null}
+        {error.code ? <span className="mono text-ink-3"> ({error.code})</span> : null}
       </span>
       {onRetry && (
         <Button size="sm" variant="ghost" onClick={() => onRetry()}>

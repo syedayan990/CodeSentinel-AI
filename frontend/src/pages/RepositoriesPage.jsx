@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FolderGit2, Plus, Search } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button';
 import { Badge, DemoFlag, EmptyState } from '../components/ui/Indicators';
 import { InlineError, LoadState } from '../components/ui/LoadState';
 import { Segmented } from '../components/ui/SlidingTabs';
+import { slashKey, useHotkey } from '../hooks/useHotkey';
 
 const STATUS_FILTERS = [
   { value: 'ALL', label: 'All' },
@@ -39,6 +40,12 @@ export default function RepositoriesPage() {
   const [visibility, setVisibility] = useState('ALL');
   const [connectOpen, setConnectOpen] = useState(false);
   const [disconnecting, setDisconnecting] = useState(null); // Phase K: the repository in the confirm modal
+  const searchRef = useRef(null);
+  // Phase M: "/" jumps to the search box (ignored while typing in another field)
+  useHotkey(slashKey, (event) => {
+    event.preventDefault();
+    searchRef.current?.focus();
+  });
 
   const q = query.trim().toLowerCase();
   const filtered = repos.filter((r) => {
@@ -58,8 +65,8 @@ export default function RepositoriesPage() {
         tone: 'info',
         title: repo.status === 'READY' ? `Re-indexing ${name}` : `Indexing ${name}`,
         body: isLive
-          ? 'Index job queued on CodeSentinel. Progress is followed while this tab stays open.'
-          : 'Simulated in this browser. No request was sent to CodeSentinel.',
+          ? 'Queued on CodeSentinel. Progress shows here while this tab is open.'
+          : 'Simulated in this browser. Nothing was sent to CodeSentinel.',
       });
     } else if (result.error) {
       // Phase J: 429 RATE_LIMITED (hourly re-index limit) and INDEX_BUDGET_EXCEEDED carry Retry-After
@@ -74,7 +81,7 @@ export default function RepositoriesPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Repositories</h1>
-          <p className="page-lede">Connected repositories, how fresh their index is, and what pushes have changed since.</p>
+          <p className="page-lede">Your repositories and how up to date each index is.</p>
         </div>
         <div className="flex items-center gap-3">
           {isLive ? (
@@ -93,7 +100,15 @@ export default function RepositoriesPage() {
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="input-group flex-1 min-w-[220px] max-w-[360px]">
           <Search size={14} />
-          <input className="input" placeholder="Search by owner or name" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search repositories" />
+          <input
+            ref={searchRef}
+            className="input"
+            placeholder="Search by owner or name"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search repositories"
+            aria-keyshortcuts="/"
+          />
         </div>
         <Segmented label="Filter by status" options={STATUS_FILTERS} value={status} onChange={setStatus} />
         <select className="select w-auto" value={visibility} onChange={(e) => setVisibility(e.target.value)} aria-label="Filter by visibility">
@@ -107,7 +122,7 @@ export default function RepositoriesPage() {
 
       {reposError && reposStatus === 'ready' && <InlineError error={reposError} onRetry={reloadRepos} className="mb-4" />}
 
-      <section className="panel" aria-label="Connected repositories">
+      <section className="panel panel--plain" aria-label="Connected repositories">
         {reposStatus !== 'ready' ? (
           <LoadState status={reposStatus} error={reposError} onRetry={reloadRepos} what="your repositories" />
         ) : repos.length === 0 ? (
@@ -133,9 +148,9 @@ export default function RepositoriesPage() {
             Nothing matches the current search and filters.
           </EmptyState>
         ) : (
-          <div className="stagger">
-            {filtered.map((repo, i) => (
-              <div key={repo.id} style={{ '--i': i }}>
+          <div>
+            {filtered.map((repo) => (
+              <div key={repo.id}>
                 <RepoRow repo={repo} onIndex={index} onDisconnect={setDisconnecting} requesting={indexingRepoIds.has(repo.id)} />
               </div>
             ))}
@@ -154,7 +169,7 @@ export default function RepositoriesPage() {
         onDisconnect={disconnectRepo}
         onClose={(done) => {
           setDisconnecting(null);
-          if (done) notify({ tone: 'success', title: `${done.fullName} disconnected`, body: 'Its index was deleted. Connect it again any time.' });
+          if (done) notify({ tone: 'success', title: `${done.fullName} disconnected`, body: 'Its index was deleted. You can connect it again at any time.' });
         }}
       />
 

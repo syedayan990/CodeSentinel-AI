@@ -65,9 +65,7 @@ export default function ApprovalsPage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Approvals</h1>
-          <p className="page-lede">
-            The review agent can only propose. Each comment or issue it drafts waits here, and nothing reaches GitHub unless a person approves it.
-          </p>
+          <p className="page-lede">The review agent only drafts comments and issues. Nothing goes to GitHub until you approve it.</p>
         </div>
         {isLive ? (
           <Badge tone="ok" dot title="Read from the CodeSentinel API. Approving here can post to GitHub.">
@@ -102,8 +100,8 @@ export default function ApprovalsPage() {
         </div>
       ) : (
         <div className="approvals">
-          <div className="approval-list stagger" role="listbox" aria-label="Proposals">
-            {visible.map((a, i) => {
+          <div className="approval-list" role="listbox" aria-label="Proposals">
+            {visible.map((a) => {
               const Icon = ACTION_ICON[a.actionType] ?? MessageSquare;
               return (
                 <button
@@ -112,7 +110,6 @@ export default function ApprovalsPage() {
                   role="option"
                   aria-selected={selected?.id === a.id}
                   className={`approval-item${selected?.id === a.id ? ' is-selected' : ''}`}
-                  style={{ '--i': i }}
                   onClick={() => setSelectedId(a.id)}
                 >
                   <div className="flex items-center gap-2 text-xs text-ink-3">

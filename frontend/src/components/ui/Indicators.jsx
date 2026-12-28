@@ -12,12 +12,27 @@ export function Badge({ tone, dot = false, mono = false, outline = false, classN
 }
 
 /** Marks a surface whose numbers are generated, so nobody mistakes them for production data. */
-export function DemoFlag({ children = 'Demo data', title = 'Sample values generated in the browser, not read from CodeSentinel' }) {
+export function DemoFlag({ children = 'Sample data', title = 'Made up in your browser. Nothing here is sent to GitHub or CodeSentinel.' }) {
   return (
     <span className="demo-flag" title={title}>
       {children}
     </span>
   );
+}
+
+/** Smallest visible width (percent) of a bar whose value is above zero but would round to nothing. */
+const MIN_VISIBLE = 2;
+
+/** Bar width in percent: 0 for 0 (or no value), a minimal visible sliver for a tiny non-zero value, at most 100. */
+function progressWidth(value) {
+  const v = Number.isFinite(value) ? Math.min(100, value) : 0;
+  return v <= 0 ? 0 : Math.max(MIN_VISIBLE, v);
+}
+
+/** aria-valuenow: the real value (0..100); one decimal below 1 so a tiny value is not announced as 0. */
+function ariaValue(value) {
+  const v = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+  return v > 0 && v < 1 ? Number(v.toFixed(1)) : Math.round(v);
 }
 
 export function Progress({ value, indeterminate = false, label, className }) {
@@ -28,9 +43,10 @@ export function Progress({ value, indeterminate = false, label, className }) {
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={indeterminate ? undefined : Math.round(value)}
+      aria-valuenow={indeterminate ? undefined : ariaValue(value)}
     >
-      <div className="progress-fill" style={{ width: `${Math.max(2, Math.min(100, value ?? 0))}%` }} />
+      {/* Phase L3: 0 is an empty bar (it used to show a 2% sliver) */}
+      <div className="progress-fill" style={{ width: `${indeterminate ? Math.max(MIN_VISIBLE, Math.min(100, value ?? 0)) : progressWidth(value)}%` }} />
     </div>
   );
 }

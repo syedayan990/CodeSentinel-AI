@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, FolderGit2, GitCommitHorizontal, MessageSquareCode, RotateCcw } from 'lucide-react';
+import { ArrowDown, FolderGit2, GitCommitHorizontal, RotateCcw } from 'lucide-react';
 import { useChat } from '../context/ChatContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useAuth } from '../context/AuthContext';
@@ -13,31 +13,38 @@ import { Badge, DemoFlag, EmptyState } from '../components/ui/Indicators';
 import { LoadState } from '../components/ui/LoadState';
 import { SUGGESTED_QUESTIONS } from '../data/chatScripts';
 import { shortSha, timeAgo } from '../lib/format';
+import { chatWelcomeHeading } from '../lib/chatGreeting';
 import { cancelFrame, nextFrame } from '../lib/frame';
 
-function Welcome({ repoName, onAsk, suggestions }) {
-  return (
-    <div className="transcript">
-      <div className="pt-6 enter-rise">
-        <div className="empty-icon" style={{ marginBottom: 16 }}>
-          <MessageSquareCode size={20} />
-        </div>
-        <h1 className="text-xl font-semibold tracking-tight">Ask {repoName}</h1>
-        <p className="mt-2 text-ink-2 max-w-[60ch]">
-          Answers are written only from the indexed code and cite the exact files and lines they rely on. If the code does not
-          contain the answer, you are told so instead of getting a guess.
+/** Live mode start screen: generic questions that work for any repository (demo mode keeps its scripted ones). */
+const LIVE_STARTERS = ['What does this project do?', 'How is the code organised?', 'Where is the configuration?', 'What are the main entry points?'];
+
+/**
+ * Empty conversation: a centred start screen. A repository that is not indexed yet gets no greeting, only the
+ * existing guidance (the same sentence the disabled composer shows).
+ */
+function Welcome({ heading, ready, notReadyText, onAsk, suggestions }) {
+  if (!ready) {
+    return (
+      <div className="chat-welcome">
+        <p className="chat-welcome-sub">
+          {notReadyText} <Link to="/repositories">Go to Repositories</Link>
         </p>
       </div>
+    );
+  }
+  return (
+    <div className="chat-welcome">
+      <h1 className="chat-welcome-title">{heading}</h1>
+      <p className="chat-welcome-sub">Answers come straight from the code, with the exact files and lines.</p>
       {suggestions.length > 0 && (
-      <div className="suggestions stagger" aria-label="Suggested questions">
-        {suggestions.map((q, i) => (
-          <button key={q} type="button" className="suggestion" style={{ '--i': i }} onClick={() => onAsk(q)}>
-            <MessageSquareCode size={15} className="text-ink-3 flex-none" />
-            <span>{q}</span>
-            <ArrowRight size={15} />
-          </button>
-        ))}
-      </div>
+        <div className="suggestions suggestions--chips" aria-label="Suggested questions">
+          {suggestions.map((q) => (
+            <button key={q} type="button" className="suggestion" onClick={() => onAsk(q)}>
+              {q}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -51,13 +58,12 @@ export default function ChatPage() {
         <div className="page-head">
           <div>
             <h1 className="page-title">Code Chat</h1>
-            <p className="page-lede">Ask questions about an indexed repository and get answers that cite files and lines.</p>
           </div>
         </div>
-        <section className="panel">
+        <section className="panel panel--plain">
           {reposStatus === 'ready' ? (
             <EmptyState icon={FolderGit2} title="No repository to ask about" action={<Link to="/repositories" className="btn btn--primary">Go to Repositories</Link>}>
-              Connect a repository and index it first. Only indexed repositories can answer questions.
+              Connect a repository and index it, then ask about it here.
             </EmptyState>
           ) : (
             <LoadState status={reposStatus} error={reposError} onRetry={reloadRepos} what="your repositories" />
@@ -88,6 +94,7 @@ function Conversation({ selectedRepo }) {
   const turns = useMemo(() => threads[repoId] ?? [], [threads, repoId]);
   const busy = turns.some((t) => t.status === 'retrieving' || t.status === 'streaming');
   const ready = selectedRepo.status === 'READY';
+  const notReadyText = `${selectedRepo.fullName} is not indexed yet. Index it from Repositories first.`;
 
   // The evidence panel follows a citation the reader picked, otherwise the latest turn, even when that
   // turn has no sources (a not-found answer must not show an earlier answer's citations or badge).
@@ -189,7 +196,13 @@ function Conversation({ selectedRepo }) {
 
           <div ref={scroller} className="chat-scroll" onScroll={onScroll}>
             {turns.length === 0 ? (
-              <Welcome repoName={selectedRepo.fullName.split('/')[1]} onAsk={ask} suggestions={isLive ? [] : SUGGESTED_QUESTIONS} />
+              <Welcome
+                heading={chatWelcomeHeading({ mode, identity, repoName: selectedRepo.fullName.split('/')[1] })}
+                ready={ready}
+                notReadyText={notReadyText}
+                onAsk={ask}
+                suggestions={isLive ? LIVE_STARTERS : SUGGESTED_QUESTIONS}
+              />
             ) : (
               <div className="transcript" aria-live="polite">
                 {turns.map((turn) => (
@@ -222,7 +235,7 @@ function Conversation({ selectedRepo }) {
             onSend={ask}
             busy={busy}
             disabled={!ready}
-            disabledReason={`${selectedRepo.fullName} is not indexed yet. Index it from Repositories first.`}
+            disabledReason={notReadyText}
           />
         </section>
 

@@ -17,10 +17,7 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* One soft light source from the top edge; the only atmospheric effect in the app */
-  background:
-    radial-gradient(900px 340px at 70% -140px, rgba(91, 141, 239, 0.07), transparent 70%),
-    var(--bg);
+  background: var(--bg);
 }
 
 /*
@@ -72,17 +69,17 @@
 }
 
 .page-title {
-  font-size: 22px;
+  font-size: var(--text-lg);
   font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  line-height: var(--leading-lg);
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 .page-lede {
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--text-2);
-  max-width: 62ch;
+  max-width: var(--prose);
 }
 
 /* ---------------------------------------------------------------- sidebar */
@@ -144,10 +141,8 @@
   display: flex;
   align-items: flex-end;
   padding: 0 0 6px 15px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-3);
   white-space: nowrap;
   overflow: hidden;
@@ -220,7 +215,7 @@
   width: 3px;
   height: 18px;
   border-radius: 0 3px 3px 0;
-  background: var(--brand-gradient);
+  background: var(--accent);
   pointer-events: none;
   transition:
     transform 260ms var(--ease-out),
@@ -347,6 +342,22 @@
   transform: translateX(-50%);
 }
 
+.tooltip--top {
+  transform: translate(-50%, -100%);
+}
+
+/* HoverCard: several lines of detail, start-aligned under its trigger */
+.tooltip.hovercard {
+  max-width: 320px;
+  padding: 9px 11px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 @keyframes tooltip-in {
   from {
     opacity: 0;
@@ -370,8 +381,7 @@
   gap: 16px;
   padding: 0 20px 0 16px;
   border-bottom: 1px solid var(--line);
-  background: rgba(11, 15, 23, 0.82);
-  backdrop-filter: saturate(140%) blur(10px);
+  background: var(--bg);
 }
 
 .header-brand {

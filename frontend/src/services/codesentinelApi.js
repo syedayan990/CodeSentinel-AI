@@ -192,6 +192,17 @@ export function getUsage(options) {
   return apiRequest('/api/me/usage', options);
 }
 
+/**
+ * Phase L: GET /api/me/observability?days= (1..30) -> the signed-in user's own activity over the last `days` UTC days:
+ * {days, dayZone: 'UTC', from, to, repos: {STATUS: n}, indexing: {jobs, done, failed, active, chunksReused,
+ * chunksEmbedded, embeddingTokens, skippedFiles, skippedBinary, perDay: [{day, jobs, chunksReused, chunksEmbedded,
+ * embeddingTokens}]}, agentRuns: {total, byStatus, byKind, tokens, perDay: [{day, runs, tokens}]},
+ * approvals: {byStatus, executions}, today: <same shape as /api/me/usage>}. Numbers only.
+ */
+export function getObservability(days = 7, options) {
+  return apiRequest(`/api/me/observability?days=${encodeURIComponent(days)}`, options);
+}
+
 /** POST /api/agent/runs/{id}/actions  body {goal (<=500)}: drafts proposals that then wait for approval. */
 export function draftActions(runId, goal, options) {
   return apiRequest(`/api/agent/runs/${encodeURIComponent(runId)}/actions`, { ...options, method: 'POST', body: { goal } });

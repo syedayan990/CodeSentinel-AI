@@ -1,4 +1,4 @@
-/* CodeSentinel AI signature: shield mark + wordmark with a slow ambient glow */
+/* CodeSentinel AI signature: the shield mark (its own blue-teal colours) and a plain wordmark */
 
 .brand {
   display: inline-flex;
@@ -16,11 +16,6 @@
 .brand-mark {
   flex: none;
   display: block;
-  transition: transform var(--dur-slow) var(--ease-out);
-}
-
-.brand:hover .brand-mark {
-  transform: rotate(-4deg);
 }
 
 .brand-wordmark {
@@ -32,25 +27,6 @@
   isolation: isolate;
 }
 
-/* The glow is a blurred copy of the gradient sitting behind the text, never a text-shadow halo */
-.brand-wordmark::before {
-  content: '';
-  position: absolute;
-  inset: -6px -14px;
-  z-index: -1;
-  background: radial-gradient(60% 70% at 55% 55%, rgba(98, 160, 255, 0.32), rgba(73, 198, 187, 0.12) 60%, transparent 80%);
-  filter: blur(12px);
-  opacity: 0.4;
-  animation: brand-breathe 7s var(--ease-in-out) infinite;
-  pointer-events: none;
-  transition: opacity 400ms var(--ease-out);
-}
-
-.brand:hover .brand-wordmark::before {
-  opacity: 0.8;
-  animation-play-state: paused;
-}
-
 .brand-name {
   font-size: 15.5px;
   font-weight: 600;
@@ -60,26 +36,15 @@
 
 .brand-name em {
   font-style: normal;
-  background: var(--brand-gradient);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  transition: background-position 900ms var(--ease-out);
-}
-
-.brand:hover .brand-name em {
-  background-position: 100% 0;
+  color: var(--text);
 }
 
 .brand-tag {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--teal-300);
-  padding: 1px 5px;
-  border: 1px solid rgba(69, 199, 184, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
   line-height: 1.4;
   transform: translateY(-1px);

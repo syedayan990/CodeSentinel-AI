@@ -29,7 +29,7 @@ describe('repositories (Phase K)', () => {
       ),
     );
     await signIn({ route: '/repositories' });
-    expect(await screen.findByText('4,000 reused · 100 embedded')).toBeInTheDocument();
+    expect(await screen.findByText('100 new, 4,000 reused')).toBeInTheDocument();          // Phase M wording
     expect(screen.getByText('Indexed 500 of 512 files. 12 files were skipped (file limit).')).toBeInTheDocument();
     expect(fetchCalls.some((c) => c.url.startsWith('/api/index-jobs/'))).toBe(false);
   });
@@ -45,7 +45,8 @@ describe('repositories (Phase K)', () => {
       }),
     );
     const { user } = await signIn({ route: '/repositories' });
-    await user.click(await screen.findByRole('button', { name: 'Disconnect octo-org/ledger-api' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // Phase M: in the row menu
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect octo-org/ledger-api' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Disconnect octo-org/ledger-api?')).toBeInTheDocument();
     expect(deleted).toBe(0);                                         // nothing before the confirmation
@@ -64,7 +65,8 @@ describe('repositories (Phase K)', () => {
       ),
     );
     const { user } = await signIn({ route: '/repositories' });
-    await user.click(await screen.findByRole('button', { name: 'Disconnect octo-org/ledger-api' }));
+    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // Phase M: in the row menu
+    await user.click(screen.getByRole('menuitem', { name: 'Disconnect octo-org/ledger-api' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: /^disconnect ledger-api$/i }));
     expect(await within(dialog).findByText(/being indexed or reviewed/i)).toBeInTheDocument();

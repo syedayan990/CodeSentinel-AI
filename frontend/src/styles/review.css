@@ -157,10 +157,8 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--sev);
   background: color-mix(in srgb, var(--sev) 13%, transparent);
 }
@@ -268,10 +266,8 @@
 }
 
 .finding-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--text-3);
   margin-bottom: 4px;
 }

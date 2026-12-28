@@ -88,7 +88,7 @@ export function FindingGroups({ findings, filter }) {
         <div className="finding-group-head">
           <SeverityTag severity={s.key} />
           <span>
-            {group.length} · {s.risk}
+            {group.length}: {s.risk}
           </span>
         </div>
         {group.map((f, i) => (

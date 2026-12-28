@@ -42,17 +42,18 @@
 }
 
 .btn--primary {
-  --btn-bg: var(--blue-500);
-  --btn-bg-hover: #6a99f3;
-  --btn-fg: #fff;
+  /* dark text on the accent: 7.6 to 1 (white on the old blue was 3.4 to 1, below AA) */
+  --btn-bg: var(--blue-400);
+  --btn-bg-hover: var(--blue-300);
+  --btn-fg: var(--text-inverse);
   --btn-border: transparent;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 6px 16px -8px rgba(91, 141, 239, 0.7);
+  font-weight: 600;
 }
 
 .btn--approve {
-  --btn-bg: #2f9e6c;
-  --btn-bg-hover: #36ad78;
-  --btn-fg: #fff;
+  --btn-bg: var(--ok);
+  --btn-bg-hover: #63c296;
+  --btn-fg: var(--text-inverse);
   --btn-border: transparent;
 }
 
@@ -320,9 +321,9 @@
 }
 
 .panel-title {
-  font-size: 13.5px;
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
   font-weight: 600;
-  letter-spacing: -0.005em;
 }
 
 .panel-sub {
@@ -409,14 +410,47 @@
   height: 20px;
   padding: 0 7px;
   border-radius: 5px;
-  border: 1px dashed rgba(227, 181, 90, 0.5);
+  border: 1px solid rgba(216, 171, 79, 0.4);
   color: var(--warn);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* Phase M: tap targets of at least 40px wherever the pointer is a finger */
+@media (pointer: coarse) {
+  .btn,
+  .btn--sm,
+  .menu-item,
+  .suggestion,
+  .steps-summary,
+  .segmented button,
+  .tab {
+    min-height: 40px;
+  }
+
+  .btn--icon,
+  .btn--icon.btn--sm {
+    min-width: 40px;
+  }
+
+  .sha-chip {
+    min-height: 32px;
+  }
+
+  .input,
+  .select,
+  .brand,
+  input[type='range'] {
+    min-height: 40px;
+  }
+
+  /* links beside a section heading (Manage, Details, Start a review) */
+  .panel-head > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
 }
 
 /* ---------------------------------------------------------------- menu / dropdown */
@@ -650,8 +684,8 @@
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--blue-500), var(--teal-400));
-  transition: width 500ms var(--ease-out);
+  background: var(--accent);
+  transition: width 200ms var(--ease-out);
 }
 
 .progress--indeterminate .progress-fill {
@@ -674,8 +708,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--teal-400);
-  animation: pulse-ring 1.6s var(--ease-out) infinite;
+  background: var(--accent);
 }
 
 /* ---------------------------------------------------------------- avatar */
@@ -687,8 +720,8 @@
   place-items: center;
   border-radius: 50%;
   overflow: hidden;
-  background: linear-gradient(140deg, #24324d, #1b3b42);
-  color: var(--blue-300);
+  background: var(--surface-3);
+  color: var(--text-2);
   font-weight: 600;
   box-shadow: 0 0 0 1px var(--line-strong);
 }
@@ -700,9 +733,9 @@
 }
 
 .avatar--demo {
-  background: repeating-linear-gradient(135deg, #1c2333 0 6px, #19202e 6px 12px);
+  background: var(--surface-3);
   color: var(--warn);
-  box-shadow: 0 0 0 1px rgba(227, 181, 90, 0.45);
+  box-shadow: 0 0 0 1px rgba(216, 171, 79, 0.4);
 }
 
 /* ---------------------------------------------------------------- empty states */
@@ -764,10 +797,44 @@ kbd {
   min-width: 0;
 }
 
-.panel {
-  transition:
-    border-color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out);
+/*
+ * Phase M: a plain section is a heading and hairline-ruled content on the page itself, not a card.
+ * Cards (.panel) stay for objects you act on: the approval proposal, a review run, charts, forms.
+ * Rows inside a plain section bleed 10px past the text so their hover tint has room without the text
+ * moving away from the page edge.
+ */
+.panel.panel--plain {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.panel--plain > .panel-head {
+  padding: 14px 0 10px;
+  border-bottom: 0;
+}
+
+.panel--plain > .panel-body {
+  padding: 4px 0 16px;
+}
+
+.panel--plain .repo-row,
+.panel--plain .feed-item {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-radius: var(--radius);
+}
+
+.panel--plain .table th:first-child,
+.panel--plain .table td:first-child {
+  padding-left: 0;
+}
+
+.panel--plain .table th:last-child,
+.panel--plain .table td:last-child {
+  padding-right: 0;
 }
 
 .panel-head {
@@ -807,22 +874,13 @@ button.stat:focus-visible {
   border-radius: 0;
 }
 
-/* Interactive cards: a quiet lift on hover, never on touch-only devices */
+/* Interactive cards: hover only changes the border; nothing lifts */
 @media (hover: hover) {
-  .suggestions .suggestion:hover,
   .panel--interactive:hover {
     border-color: var(--line-strong);
-    box-shadow: var(--shadow-hover);
-    transform: translateY(-1px);
   }
 }
 
-.suggestions .suggestion,
 .panel--interactive {
-  transition:
-    border-color var(--dur) var(--ease-out),
-    box-shadow var(--dur) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out),
-    transform var(--dur) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out);
 }
