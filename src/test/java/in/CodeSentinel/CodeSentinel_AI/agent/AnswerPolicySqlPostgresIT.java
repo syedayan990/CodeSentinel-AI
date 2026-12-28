@@ -246,6 +246,60 @@ class AnswerPolicySqlPostgresIT {
                 Integer.class)).isEqualTo(1);
     }
 
+    // ------------------------------------------------------------------ V13 (Phase K)
+
+    @Test
+    void v13RefreshTokensRotateAndRevokeInPostgresWithHashesOnly() {
+        assertThat(migration.migrations).anyMatch(m -> "13".equals(m.version));
+        long u = user();
+        var store = new in.CodeSentinel.CodeSentinel_AI.auth.JdbcRefreshTokenStore(jdbc);
+        java.util.UUID family = java.util.UUID.randomUUID();
+        java.time.Instant now = java.time.Instant.now();
+        String h1 = "a".repeat(64);
+        String h2 = "b".repeat(64);
+        long first = store.insert(u, family, h1, now.plusSeconds(600), now.plusSeconds(3600));
+        long second = store.insert(u, family, h2, now.plusSeconds(600), now.plusSeconds(3600));
+        assertThat(store.findForUpdate(h1)).get().extracting(r -> r.userId()).isEqualTo(u);
+        assertThat(store.markReplaced(first, second, now)).isTrue();
+        assertThat(store.markReplaced(first, second, now)).isFalse();          // already revoked
+        assertThat(store.findForUpdate(h1).orElseThrow().replacedById()).isEqualTo(second);
+        assertThat(store.familyActive(family)).isTrue();
+        assertThat(store.revokeAllOfUser(u, now)).containsExactly(family);
+        assertThat(store.familyActive(family)).isFalse();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.insert(u, family, "not-a-hash",
+                now.plusSeconds(600), now.plusSeconds(3600)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> store.insert(u, family, h2,
+                now.plusSeconds(600), now.plusSeconds(3600)))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);   // unique hash
+    }
+
+    @Test
+    void v13LetsReviewRunsBeCancelledAndReposBeDisconnectedButKeepsActionOnlyStates() {
+        long u = user();
+        long r = repo(u);
+        java.util.UUID run = java.util.UUID.randomUUID();
+        jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps) "
+                + "VALUES (?, ?, ?, 'review', 1, 'RUNNING', 8)", run, u, r);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
+                        "UPDATE agent_runs SET status = 'WAITING_APPROVAL' WHERE id = ?", run))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(jdbc.update("UPDATE agent_runs SET status = 'CANCELLED' WHERE id = ?", run)).isEqualTo(1);
+
+        chunk(r, "README.md", "markdown", "DOC", null, 1, 2, "x", SHA);
+        symbol(r, "X", "CLASS", null, "src/X.java", 1);
+        for (String sql : in.CodeSentinel.CodeSentinel_AI.repos.RepoDisconnectService.DELETES) {
+            jdbc.update(sql, r);
+        }
+        assertThat(jdbc.update("UPDATE repos SET status = 'DISCONNECTED', last_indexed_sha = NULL WHERE id = ?", r))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM code_chunks WHERE repo_id = ?", Integer.class, r)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_runs WHERE repo_id = ?", Integer.class, r))
+                .isEqualTo(1);                                                // agent history is kept
+        assertThat(jdbc.queryForObject(in.CodeSentinel.CodeSentinel_AI.repos.RepoDisconnectService.ACTIVE,
+                Boolean.class, r, r)).isFalse();
+    }
+
     // ------------------------------------------------------------------ repository map
 
     @Test

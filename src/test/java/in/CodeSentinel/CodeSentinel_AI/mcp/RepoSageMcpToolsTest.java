@@ -124,7 +124,7 @@ class RepoSageMcpToolsTest {
     private static void authenticate(String subject) {
         Instant now = Instant.now();
         Jwt jwt = Jwt.withTokenValue("unit-test-placeholder").header("alg", "HS256").subject(subject)
-                .issuer("codesentinel").issuedAt(now).expiresAt(now.plus(Duration.ofMinutes(15)))
+                .issuer("codesentinel").audience(java.util.List.of("codesentinel-api")).issuedAt(now).expiresAt(now.plus(Duration.ofMinutes(15)))
                 .claim("login", "user-" + subject).claim("roles", List.of("USER")).build();
         AbstractAuthenticationToken auth = PRODUCTION_CONVERTER.convert(jwt);
         assertThat(auth).isInstanceOf(JwtAuthenticationToken.class);

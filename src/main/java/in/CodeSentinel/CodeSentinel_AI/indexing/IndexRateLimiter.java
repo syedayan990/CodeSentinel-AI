@@ -53,4 +53,9 @@ public class IndexRateLimiter {
     public void acquire(long userId) {
         limiter.acquire(userId);
     }
+
+    /** Phase K: read-only view of the current hourly window (GET /api/me/usage). */
+    public ChatRateLimiter.Quota quota(long userId) {
+        return limiter.quota(userId);
+    }
 }

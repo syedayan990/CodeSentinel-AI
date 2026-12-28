@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { GitBranch, GitCommitHorizontal, Globe, Lock, MessageSquareCode, RefreshCw, Webhook } from 'lucide-react';
+import { GitBranch, GitCommitHorizontal, Globe, Lock, MessageSquareCode, RefreshCw, Unplug, Webhook } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { Button } from '../ui/Button';
 import { Badge, Progress } from '../ui/Indicators';
@@ -136,7 +136,7 @@ function FileLimitNote({ job }) {
   );
 }
 
-export function RepoRow({ repo, onIndex, requesting = false }) {
+export function RepoRow({ repo, onIndex, onDisconnect, requesting = false }) {
   const { setSelectedRepoId, isLive } = useWorkspace();
   const navigate = useNavigate();
   const { owner, name } = splitRepo(repo.fullName);
@@ -178,6 +178,19 @@ export function RepoRow({ repo, onIndex, requesting = false }) {
             }}
           >
             <MessageSquareCode size={14} /> Ask
+          </Button>
+        )}
+        {onDisconnect && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon
+            onClick={() => onDisconnect(repo)}
+            disabled={busy}
+            aria-label={`Disconnect ${repo.fullName}`}
+            title={busy ? 'Wait until indexing finishes to disconnect' : 'Disconnect from CodeSentinel'}
+          >
+            <Unplug size={14} />
           </Button>
         )}
         <Button size="sm" onClick={() => onIndex(repo)} disabled={busy}>

@@ -41,18 +41,24 @@ public class AuthExchangeController {
     private final UserRepository users;
     private final JwtService jwtService;
     private final LoginRedirects redirects;
+    /** Phase K: the sign-in session (refresh cookie) started together with the access JWT. */
+    private final AuthSessionService sessions;
+    private final RefreshCookies refreshCookies;
 
     public AuthExchangeController(
             LoginHandoffStore handoffs,
             UserRepository users,
             JwtService jwtService,
-            @Value("${app.frontend.base-url:http://localhost:5173}") String frontendBaseUrl,
-            @Value("${app.auth.cookie-secure:false}") boolean secureCookie
+            AuthSessionService sessions,
+            @Value("${app.frontend.base-url}") String frontendBaseUrl,
+            @Value("${app.auth.cookie-secure:true}") boolean secureCookie
     ) {
         this.handoffs = handoffs;
         this.users = users;
         this.jwtService = jwtService;
+        this.sessions = sessions;
         this.redirects = new LoginRedirects(frontendBaseUrl, secureCookie);
+        this.refreshCookies = new RefreshCookies(frontendBaseUrl, secureCookie);
     }
 
     @PostMapping("/exchange")
@@ -77,9 +83,14 @@ public class AuthExchangeController {
                 HttpStatus.UNAUTHORIZED, "LOGIN_HANDOFF_INVALID",
                 "This sign-in link has expired or was already used. Continue with GitHub again."));
 
+        // Phase K: the same hand-off now also starts a session: the refresh token goes ONLY into the HttpOnly cookie
+        AuthSessionService.Session session = sessions.start(user);
+        // added to the servlet response like the cleared hand-off cookie above, so both Set-Cookie headers are sent
+        response.addHeader(HttpHeaders.SET_COOKIE,
+                refreshCookies.cookie(session.refreshToken(), session.refreshMaxAge()).toString());
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.PRAGMA, "no-cache")
-                .body(jwtService.issue(user));
+                .body(session.access());
     }
 }

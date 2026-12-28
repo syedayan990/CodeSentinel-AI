@@ -21,6 +21,7 @@ public class PermissionFilter {
     public Repo requireIndexedRepo(Long userId, Long repoId) {
         Repo repo = repoRepository.findById(repoId)
                 .filter(r -> Objects.equals(r.getUserId(), userId))
+                .filter(r -> !r.isDisconnected())          // Phase K: a disconnected repository is not found
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "REPO_NOT_FOUND",

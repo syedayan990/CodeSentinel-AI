@@ -87,7 +87,8 @@ class GitHubWebhookSecurityTest {
         Instant exp = Instant.now().plusSeconds(600);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject("7")
-                .issuer("codesentinel-test")
+                .issuer("codesentinel-test") // Phase K: aud is required
+                .audience(java.util.List.of("codesentinel-api"))
                 .issuedAt(exp.minusSeconds(900))
                 .expiresAt(exp)
                 .claim("roles", List.of("USER"))

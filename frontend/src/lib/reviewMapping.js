@@ -38,7 +38,7 @@ export const RUN_STATUS = {
   FAILED: { label: 'Failed', tone: 'danger' },
   WAITING_APPROVAL: { label: 'Waiting for approval', tone: 'warn' },
   EXECUTING: { label: 'Executing', tone: 'info' },
-  CANCELLED: { label: 'Cancelled', tone: undefined }, // demo only: the backend has no cancel endpoint
+  CANCELLED: { label: 'Cancelled', tone: undefined }, // Phase K: POST /api/agent-runs/{id}/cancel (also demo)
 };
 
 const ACTIVE = new Set(['QUEUED', 'RUNNING', 'EXECUTING']);

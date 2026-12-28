@@ -2,8 +2,9 @@ spring:
   application:
     name: codesentinel
 
+  # Phase K3: everything from the environment (.env.example); the URL defaults to the local database
   datasource:
-    url: jdbc:postgresql://localhost:5432/codesentinel_db
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/codesentinel_db}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
@@ -41,7 +42,7 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6380}
-      password: ${REDIS_PASSWORD}
+      password: ${REDIS_PASSWORD:}   # empty = local Redis without a password
       connect-timeout: 5s
       timeout: 10s
 
@@ -105,16 +106,28 @@ app:
     secret: ${JWT_SECRET}
     expiry: ${JWT_EXPIRY:15m}
     issuer: codesentinel
+    # Phase K: every access token carries aud; tokens without iss or aud are rejected.
+    audience: codesentinel-api
 
   # GitHub sign-in hand-off: after the OAuth callback the browser is sent to {base-url}/#/auth/callback with a
   # single-use HttpOnly cookie, which the frontend exchanges for the JWT (POST /api/auth/exchange).
   # Open the frontend on the same host name as the backend (both "localhost"), or the cookie is not sent.
+  # Phase K3: the frontend origin (redirects after sign-in, the Origin check of the refresh cookie). APP_FRONTEND_ORIGIN
+  # wins; FRONTEND_BASE_URL is still read for older .env files. Validated at startup (absolute http(s), no path tricks).
   frontend:
-    base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
+    base-url: ${APP_FRONTEND_ORIGIN:${FRONTEND_BASE_URL:http://localhost:5173}}
+  # Phase K3: the public base URL of this backend; absolute URLs the backend hands out are built from it.
+  public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
   auth:
     handoff-ttl: 60s
-    # true when the backend is served over HTTPS
-    cookie-secure: ${AUTH_COOKIE_SECURE:false}
+    # Secure attribute of the hand-off and refresh cookies. Default true (Phase K); set AUTH_COOKIE_SECURE=false only
+    # for local http development (the .env.example default).
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+    # Phase K sessions: refresh token in an HttpOnly cookie (rotated on every use), at most session-max-age after
+    # sign-in; refresh-grace lets a second tab that refreshed at the same moment through without a new cookie.
+    refresh-ttl: ${AUTH_REFRESH_TTL:7d}
+    session-max-age: ${AUTH_SESSION_MAX_AGE:30d}
+    refresh-grace: 10s
 
   crypto:
     token-key: ${TOKEN_ENC_KEY}
@@ -284,7 +297,7 @@ app:
     outbox-lease: 2m
     outbox-retry-base: 10s
     expiry-sweep-interval: 1m
-    scope-upgrade-url: "http://localhost:8080/oauth2/authorization/github"
+    scope-upgrade-url: "${app.public-base-url}/oauth2/authorization/github"
 
   # Metrics, cost estimation and Prometheus scrape protection - Part 12 (validated by ObservabilityProperties).
   # Prices: USD per 1M tokens, copied from eval/pricing/openai-2026-12-26.json (Standard tier). Model names contain
@@ -332,7 +345,13 @@ management:
 
   endpoint:
     health:
-      show-details: always
+      # Phase K4: anonymous callers see only UP/DOWN; the Prometheus scrape user (HTTP Basic, HealthSecurityConfiguration)
+      # sees details and components. Liveness / readiness: /actuator/health/liveness and /actuator/health/readiness.
+      show-details: when-authorized
+      show-components: when-authorized
+      roles: PROMETHEUS_SCRAPE
+      probes:
+        enabled: true
 
   metrics:
     tags:

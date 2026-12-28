@@ -82,6 +82,9 @@ public enum AgentErrorCode {
     /** A human rejected the proposed action. */
     REJECTED_BY_USER,
 
+    /** Phase K: the user cancelled the run (POST /api/agent-runs/{id}/cancel). */
+    CANCELLED_BY_USER,
+
     /** Nobody decided before the approval expired. */
     APPROVAL_EXPIRED,
 

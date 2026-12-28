@@ -166,6 +166,13 @@ export function DemoWorkspaceProvider({ children }) {
   );
   const indexingRepoIds = useMemo(() => new Set(), []);
 
+  /** Simulated disconnect (demo data only, nothing is sent). */
+  const disconnectRepo = useCallback(async (target) => {
+    reposRef.current = reposRef.current.filter((r) => r.id !== target.id);
+    setRepos((current) => current.filter((r) => r.id !== target.id));
+    return { ok: true };
+  }, []);
+
   const value = useMemo(
     () => ({
       isLive: false,
@@ -178,6 +185,7 @@ export function DemoWorkspaceProvider({ children }) {
       indexingRepoIds,
       startIndexing,
       connectRepo,
+      disconnectRepo,
       loadGitHubRepos,
       approvals,
       approvalFilter,
@@ -193,7 +201,7 @@ export function DemoWorkspaceProvider({ children }) {
       notificationsAvailable: true,
       markNotificationsRead,
     }),
-    [repos, noop, selectedRepo, indexingRepoIds, startIndexing, connectRepo, loadGitHubRepos, approvals, approvalFilter, approvalCounts, decideApproval, notifications, markNotificationsRead],
+    [repos, noop, selectedRepo, indexingRepoIds, startIndexing, connectRepo, disconnectRepo, loadGitHubRepos, approvals, approvalFilter, approvalCounts, decideApproval, notifications, markNotificationsRead],
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

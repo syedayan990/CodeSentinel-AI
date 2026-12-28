@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, extractToken, getAccessToken, onUnauthorized, readTokenClaims, reportUnauthorized, setAccessToken } from '../session';
+import { clearAccessToken, getAccessToken, onUnauthorized, readTokenClaims, reportUnauthorized, setAccessToken } from '../session';
+import { extractToken } from '../e2eTokenLogin'; // Phase K: moved out of session.js (E2E-only module)
 import { makeJwt } from '../../test/fixtures';
 
 describe('session (memory-only token)', () => {

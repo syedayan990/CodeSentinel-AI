@@ -10,10 +10,16 @@ public record RepoResponse(
         String defaultBranch,
         boolean isPrivate,
         RepoStatus status,
-        Instant createdAt
+        Instant createdAt,
+        /* Phase K: the newest index job (null when none), so the job details survive a reload */
+        in.CodeSentinel.CodeSentinel_AI.indexing.IndexJobResponse latestJob
 ) {
 
     public static RepoResponse from(Repo repo) {
+        return from(repo, null);
+    }
+
+    public static RepoResponse from(Repo repo, in.CodeSentinel.CodeSentinel_AI.indexing.IndexJob latestJob) {
         return new RepoResponse(
                 repo.getId(),
                 repo.getGithubRepoId(),
@@ -21,7 +27,8 @@ public record RepoResponse(
                 repo.getDefaultBranch(),
                 repo.isPrivate(),
                 repo.getStatus(),
-                repo.getCreatedAt()
+                repo.getCreatedAt(),
+                latestJob == null ? null : in.CodeSentinel.CodeSentinel_AI.indexing.IndexJobResponse.from(latestJob)
         );
     }
 }

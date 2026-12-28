@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   connectRepo as apiConnectRepo,
+  disconnectRepo as apiDisconnectRepo,
   decideApproval as apiDecideApproval,
   getApproval,
   getIndexJob,
@@ -197,7 +198,8 @@ export function LiveWorkspaceProvider({ children }) {
   const repos = useMemo(
     () =>
       repoList.map((r) => {
-        const job = jobs[r.id] ?? null;
+        // a job followed in this tab wins; otherwise the newest job the API returned with the list (Phase K latestJob)
+        const job = jobs[r.id] ?? r.latestJob ?? null;
         return {
           ...r,
           lastJob: job,
@@ -340,6 +342,27 @@ export function LiveWorkspaceProvider({ children }) {
   }, [pendingCount, approvalState, approvalFilter]);
   const notifications = useMemo(() => [], []);
 
+  /** Phase K: DELETE /api/repos/{id} (soft disconnect); the row disappears. 409 REPO_BUSY while indexing or reviewing. */
+  const disconnectRepo = useCallback(
+    async (repo) => {
+      try {
+        await call((o) => apiDisconnectRepo(repo.id, o));
+        if (!alive.current) return { ok: false };
+        setRepoList((list) => list.filter((r) => r.id !== repo.id));
+        setJobs((all) => {
+          const next = { ...all };
+          delete next[repo.id];
+          return next;
+        });
+        return { ok: true };
+      } catch (error) {
+        if (error?.name === 'AbortError') return { ok: false };
+        return { ok: false, error: errorInfo(error) };
+      }
+    },
+    [call],
+  );
+
   const value = useMemo(
     () => ({
       isLive: true,
@@ -352,6 +375,7 @@ export function LiveWorkspaceProvider({ children }) {
       indexingRepoIds,
       startIndexing,
       connectRepo,
+      disconnectRepo,
       loadGitHubRepos,
       approvals,
       approvalFilter,
@@ -376,6 +400,7 @@ export function LiveWorkspaceProvider({ children }) {
       indexingRepoIds,
       startIndexing,
       connectRepo,
+      disconnectRepo,
       loadGitHubRepos,
       approvals,
       approvalFilter,

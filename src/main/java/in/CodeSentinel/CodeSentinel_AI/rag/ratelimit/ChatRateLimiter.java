@@ -202,6 +202,35 @@ public class ChatRateLimiter {
         }
     }
 
+    /** Phase K: what is left of the current window (GET /api/me/usage). */
+    public record Quota(long limit, long remaining, long resetsInSeconds) {
+    }
+
+    /**
+     * Phase K: READ-ONLY view of the user's current window (one Redis GET, never an increment; the local count when
+     * Redis cannot be read). Does not change what {@link #acquire} admits.
+     */
+    public Quota quota(long userId) {
+        long windowMs = props.window().toMillis();
+        long now = clock.millis();
+        long windowIndex = Math.floorDiv(now, windowMs);
+        long used = 0;
+        LocalWindow local = localWindows.get(userId);
+        if (local != null && local.windowIndex == windowIndex) {
+            used = local.count;
+        }
+        try {
+            String v = redis.opsForValue().get(keyPrefix + userId + ":" + windowIndex);
+            if (v != null) {
+                used = Math.max(used, Long.parseLong(v));
+            }
+        } catch (RuntimeException e) {
+            // unreadable: the local count is the best answer
+        }
+        long resetsIn = Math.ceilDiv((windowIndex + 1) * windowMs - now, 1000L);
+        return new Quota(props.maxRequests(), Math.max(0, props.maxRequests() - used), resetsIn);
+    }
+
     static String key(long userId, long windowIndex) {
         return KEY_PREFIX + userId + ":" + windowIndex;
     }

@@ -1,7 +1,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { exchangeLoginHandoff, getMe } from '../services/codesentinelApi';
-import { clearAccessToken, extractToken, onUnauthorized, readTokenClaims, setAccessToken } from '../services/session';
+import { clearAccessToken, onAccessTokenChange, onUnauthorized, readTokenClaims, setAccessToken } from '../services/session';
+import { logoutSession, refreshAccessToken } from '../services/authSession';
+import { clearChatTranscripts } from '../lib/chatTranscripts';
 import { DEMO_IDENTITY } from '../data/demoIdentity';
+
+/** Refresh this long before the access token expires (Phase K silent refresh). */
+const REFRESH_AHEAD_MS = 60_000;
+
+/** The first render: restore the session from the HttpOnly refresh cookie, except on the GitHub callback route. */
+function initialMode() {
+  if (typeof window !== 'undefined' && window.location.hash.startsWith('#/auth/callback')) return 'signed-out';
+  return 'restoring';
+}
 
 /*
  * Two ways into the app:
@@ -11,9 +22,10 @@ import { DEMO_IDENTITY } from '../data/demoIdentity';
  *    from the API. (Pasting a token exists only for the E2E test harness, behind VITE_E2E_TOKEN_LOGIN.)
  *  - 'demo': no backend involved. A clearly-labelled demo identity and sample data.
  *
- * The JWT lives only in services/session.js memory. When it expires, or the backend answers 401,
- * the session ends: the token is dropped and you are sent back to sign-in with a short notice.
- * There is no refresh endpoint and no server-side logout; signing out only forgets the token here.
+ * The JWT lives only in services/session.js memory. Phase K: the session itself lives in an HttpOnly refresh cookie.
+ * On load ('restoring') one refresh restores it without GitHub; a minute before the access token expires it is
+ * refreshed silently; a 401 gets one refresh and a retry (services/authSession.js). Only when a refresh fails does the
+ * session end, with a short notice. Signing out calls POST /api/auth/logout (the server revokes the session).
  *
  * `sessionKey` changes on every sign-in, demo entry and sign-out. The data providers are keyed on
  * it, so nothing from one session (or from demo mode) can leak into the next.
@@ -24,7 +36,7 @@ import { DEMO_IDENTITY } from '../data/demoIdentity';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [mode, setMode] = useState('signed-out'); // 'signed-out' | 'demo' | 'session'
+  const [mode, setMode] = useState(initialMode); // 'restoring' | 'signed-out' | 'demo' | 'session'
   const [profile, setProfile] = useState(null);
   const [profileStatus, setProfileStatus] = useState('idle');
   const [profileError, setProfileError] = useState(null);
@@ -33,6 +45,8 @@ export function AuthProvider({ children }) {
   const [sessionKey, setSessionKey] = useState(0);
   const inflight = useRef(null);
   const modeRef = useRef(mode);
+  // true while a new session loads its profile: a refused profile is reported by the sign-in flow itself
+  const starting = useRef(false);
 
   useEffect(() => {
     modeRef.current = mode;
@@ -82,7 +96,12 @@ export function AuthProvider({ children }) {
       setSessionNotice(null);
       setSessionKey((k) => k + 1);
       setMode('session');
-      return loadProfile();
+      starting.current = true;
+      try {
+        return await loadProfile();
+      } finally {
+        starting.current = false;
+      }
     },
     [loadProfile],
   );
@@ -105,9 +124,16 @@ export function AuthProvider({ children }) {
     [startSession],
   );
 
-  /** Test-harness only (VITE_E2E_TOKEN_LOGIN): sign in with a token issued by the E2E backend. */
+  /**
+   * Test-harness only (VITE_E2E_TOKEN_LOGIN): sign in with a token issued by the E2E backend. The parser is loaded by a
+   * dynamic import inside a branch that is constant-false in a normal build, so it is not in the production bundle.
+   */
   const signInWithToken = useCallback(
     async (pasted) => {
+      if (import.meta.env.VITE_E2E_TOKEN_LOGIN !== 'true') {
+        return { ok: false, message: 'Signing in with a token is only available in the test harness.' };
+      }
+      const { extractToken } = await import('../services/e2eTokenLogin');
       const token = extractToken(pasted);
       if (!token) {
         return { ok: false, message: 'That does not look like a CodeSentinel access token. Paste the accessToken value, or the whole JSON response.' };
@@ -118,23 +144,62 @@ export function AuthProvider({ children }) {
   );
 
   const enterDemo = useCallback(() => reset('demo'), [reset]);
-  const signOut = useCallback(() => reset('signed-out'), [reset]);
 
-  // When the JWT expires there is no refresh endpoint: end the session instead of failing later.
+  /** Phase K: ends the session on the server too, and forgets the chat transcripts of this tab. */
+  const signOut = useCallback(() => {
+    const wasSession = modeRef.current === 'session';
+    reset('signed-out');
+    clearChatTranscripts();
+    if (wasSession) return logoutSession();
+    return Promise.resolve();
+  }, [reset]);
+
+  // On load: one refresh restores the session from the HttpOnly cookie, without going to GitHub.
+  useEffect(() => {
+    if (modeRef.current !== 'restoring') return undefined;
+    let cancelled = false;
+    (async () => {
+      const token = await refreshAccessToken();
+      if (cancelled || modeRef.current !== 'restoring') return;
+      if (!token) {
+        setMode('signed-out');
+        return;
+      }
+      const started = await startSession(token);
+      if (!started.ok && started.error?.status === 401) reset('signed-out');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [startSession, reset]);
+
+  // A token refreshed anywhere (silent refresh, 401 retry) moves the expiry along.
+  useEffect(
+    () =>
+      onAccessTokenChange((token) => {
+        if (token) setExpiresAt(readTokenClaims(token)?.expiresAt ?? null);
+      }),
+    [],
+  );
+
+  // A minute before the JWT expires: refresh silently; only a failed refresh ends the session.
   useEffect(() => {
     if (mode !== 'session' || !expiresAt) return undefined;
-    const ms = expiresAt.getTime() - Date.now();
-    const id = setTimeout(() => {
-      reset('signed-out', { code: 'SESSION_EXPIRED', message: 'Your session expired. Sign in with GitHub again to continue.' });
+    const ms = expiresAt.getTime() - Date.now() - REFRESH_AHEAD_MS;
+    const id = setTimeout(async () => {
+      const token = await refreshAccessToken();
+      if (!token && modeRef.current === 'session') {
+        reset('signed-out', { code: 'SESSION_EXPIRED', message: 'Your session expired. Sign in with GitHub again to continue.' });
+      }
     }, Math.max(0, ms));
     return () => clearTimeout(id);
   }, [mode, expiresAt, reset]);
 
-  // Any 401 from the API for the current token ends the session the same way.
+  // A 401 that a refresh could not fix ends the session the same way.
   useEffect(
     () =>
       onUnauthorized(() => {
-        if (modeRef.current !== 'session') return;
+        if (modeRef.current !== 'session' || starting.current) return;
         reset('signed-out', { code: 'UNAUTHORIZED', message: 'CodeSentinel no longer accepts this session. Sign in with GitHub again.' });
       }),
     [reset],

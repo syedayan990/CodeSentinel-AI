@@ -85,6 +85,23 @@ public class Repo {
         this.status = RepoStatus.FAILED;
     }
 
+    /** Phase K: soft disconnect (the indexed content is deleted separately, in the same transaction). */
+    public void disconnect() {
+        this.status = RepoStatus.DISCONNECTED;
+        this.lastIndexedSha = null;
+    }
+
+    public boolean isDisconnected() {
+        return status == RepoStatus.DISCONNECTED;
+    }
+
+    /** Phase K: connecting a DISCONNECTED repository again reuses its row: not indexed yet, fresh metadata. */
+    public void reconnect(String fullName, String defaultBranch, boolean isPrivate) {
+        updateMetadata(fullName, defaultBranch, isPrivate);
+        this.status = RepoStatus.CONNECTED;
+        this.lastIndexedSha = null;
+    }
+
     public void updateMetadata(
             String fullName,
             String defaultBranch,

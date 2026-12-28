@@ -46,8 +46,11 @@ public record ActionProperties(
     private static final Set<String> ALLOWED_SCOPES =
             Set.of("public_repo", "repo");
 
-    private static final String DEFAULT_SCOPE_UPGRADE_URL =
-            "http://localhost:8080/oauth2/authorization/github";
+    /**
+     * Phase K3: the URL has no built-in default any more (no host is hard-coded in Java). application.yml builds it
+     * from {@code APP_PUBLIC_BASE_URL}; {@link #defaults()} (tests) uses this reserved, never-resolvable host.
+     */
+    static final String TEST_SCOPE_UPGRADE_URL = "https://codesentinel.invalid/oauth2/authorization/github";
 
     public ActionProperties {
 
@@ -89,9 +92,10 @@ public record ActionProperties(
                 ? Duration.ofMinutes(1)
                 : expirySweepInterval;
 
-        scopeUpgradeUrl = scopeUpgradeUrl == null || scopeUpgradeUrl.isBlank()
-                ? DEFAULT_SCOPE_UPGRADE_URL
-                : scopeUpgradeUrl.strip();
+        if (scopeUpgradeUrl == null || scopeUpgradeUrl.isBlank()) {
+            throw invalid("scope-upgrade-url is required (application.yml builds it from APP_PUBLIC_BASE_URL).");
+        }
+        scopeUpgradeUrl = scopeUpgradeUrl.strip();
 
         // ----------------------------------------------------------
         // Integer validation
@@ -220,7 +224,7 @@ public record ActionProperties(
                 null,
                 null,
                 null,
-                null
+                TEST_SCOPE_UPGRADE_URL
         );
     }
 

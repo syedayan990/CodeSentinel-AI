@@ -189,6 +189,21 @@ class GitHubWebhookServiceTest {
     }
 
     @Test
+    void aDisconnectedRepositoryIgnoresPushes() {
+        // Phase K: a disconnected repository is treated as not connected; no job is queued
+        claimed();
+        Repo disconnected = repo(1, 7, "main", INDEXED);
+        disconnected.disconnect();
+        when(repos.findAllByGithubRepoId(GITHUB_ID)).thenReturn(List.of(disconnected));
+
+        GitHubWebhookService.Result r = service.handle(DELIVERY, "push", push(MAIN, AFTER));
+
+        assertThat(r.status()).isEqualTo("ignored");
+        assertThat(r.reason()).isEqualTo("repository not connected");
+        verifyNoInteractions(indexing);
+    }
+
+    @Test
     void anUnconnectedRepositoryIsIgnored() {
         claimed();
         when(repos.findAllByGithubRepoId(GITHUB_ID)).thenReturn(List.of());

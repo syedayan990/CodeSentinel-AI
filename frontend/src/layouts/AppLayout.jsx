@@ -161,6 +161,16 @@ export default function AppLayout() {
   }, [mobileOpen, isDrawer]);
 
   if (mode === 'signed-out') return <Navigate to="/login" replace />;
+  // Phase K: one refresh call restores the session after a reload; nothing of the workspace is shown meanwhile
+  if (mode === 'restoring') {
+    return (
+      <div className="welcome" role="status" aria-live="polite">
+        <div className="welcome-side">
+          <div className="welcome-copy text-ink-2">Restoring your session…</div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`shell${collapsed ? ' is-collapsed' : ''}${mobileOpen ? ' is-mobile-open' : ''}`}>

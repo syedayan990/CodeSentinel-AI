@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { draftActions as apiDraftActions, getReviewRun, listApprovals, startReviewRun } from '../services/codesentinelApi';
+import { cancelAgentRun, draftActions as apiDraftActions, getReviewRun, listApprovals, startReviewRun } from '../services/codesentinelApi';
 import { isActiveRun, isSettledActionRun, mapRun } from '../lib/reviewMapping';
 import { ReviewContext } from './reviewStore';
 
@@ -10,8 +10,9 @@ import { ReviewContext } from './reviewStore';
  *   POST /api/agent/runs/{id}/actions    drafts GitHub actions from a finished review; they become
  *                                        PENDING approvals and nothing is posted until one is approved
  *
- * The backend cannot cancel a run and cannot list past runs, so there is no Cancel button and no
- * history: the current run's id lives in this tab's memory only.
+ *   POST /api/agent-runs/{id}/cancel     (Phase K) cooperative cancel of a QUEUED/RUNNING run
+ *
+ * The current run's id lives in this tab's memory only.
  */
 
 const POLL_MS = 2000;
@@ -120,6 +121,34 @@ export function LiveReviewProvider({ children }) {
     [call, poll],
   );
 
+  /**
+   * Phase K: cancels the current QUEUED/RUNNING run on the server, then shows its final state. A run that finished
+   * meanwhile (409) is simply shown as it is now.
+   */
+  const cancel = useCallback(async () => {
+    const id = run.id;
+    if (!id) return;
+    const gen = generation.current;
+    try {
+      await call((o) => cancelAgentRun(id, o));
+    } catch (error) {
+      if (error?.name === 'AbortError' || !alive.current) return;
+      if (error?.status !== 409) {
+        setPollError(errorInfo(error));
+        return;
+      }
+    }
+    try {
+      const response = await call((o) => getReviewRun(id, o));
+      if (alive.current && gen === generation.current) {
+        setRun(mapRun(response, config.current));
+        setPollError(null);
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError' && alive.current) setPollError(errorInfo(error));
+    }
+  }, [run.id, call]);
+
   /** Forgets the finished run in this tab. The run itself stays on the server. */
   const reset = useCallback(() => {
     generation.current += 1;
@@ -189,12 +218,12 @@ export function LiveReviewProvider({ children }) {
       pollError,
       start,
       reset,
-      canCancel: false,
-      cancel: null,
+      canCancel: isActiveRun(run.status),
+      cancel,
       actions,
       draftActions,
     }),
-    [run, starting, startError, pollError, start, reset, actions, draftActions],
+    [run, starting, startError, pollError, start, reset, cancel, actions, draftActions],
   );
   return <ReviewContext.Provider value={value}>{children}</ReviewContext.Provider>;
 }

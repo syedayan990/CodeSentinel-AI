@@ -132,7 +132,8 @@ public class ApprovalRepository {
             """;
 
     /**
-     * User-scoped approval lookup.
+     * User-scoped approval lookup (also the decision lock). Phase K: an approval of a DISCONNECTED repository is not
+     * found, so it can no longer be approved (404 APPROVAL_NOT_FOUND); the expiry sweep cancels it later.
      */
     private static final String FIND = "SELECT " + COLUMNS + """
              FROM approvals a
@@ -141,6 +142,7 @@ public class ApprovalRepository {
               AND r.user_id = a.user_id
             WHERE a.id = ?
               AND a.user_id = ?
+              AND r.status <> 'DISCONNECTED'
             """;
 
     /**

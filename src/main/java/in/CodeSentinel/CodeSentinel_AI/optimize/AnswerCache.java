@@ -271,6 +271,11 @@ public class  AnswerCache {
         return QuestionKey.sha256(PromptBuilder.PROMPT_VERSION + "|" + QuestionKey.guardHash(question));
     }
 
+    /** Phase K: Redis key pattern of every exact-cache entry of one repository (current prompt version). */
+    public static String repoKeyPattern(long repoId) {
+        return KEY_PREFIX + repoId + ":*";
+    }
+
     static String exactKey(long repoId, String commitSha, String question) {
         return KEY_PREFIX + repoId + ":" + commitSha + ":" + QuestionKey.exactHash(question);
     }

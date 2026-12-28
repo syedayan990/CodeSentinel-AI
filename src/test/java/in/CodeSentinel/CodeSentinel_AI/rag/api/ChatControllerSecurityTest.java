@@ -90,7 +90,8 @@ class ChatControllerSecurityTest {
     private static String mint(JwtEncoder encoder, String subject, String issuer, Instant exp) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(subject)
-                .issuer(issuer)
+                .issuer(issuer) // Phase K: aud is required
+                .audience(java.util.List.of("codesentinel-api"))
                 .issuedAt(exp.minusSeconds(900))
                 .expiresAt(exp)
                 .claim("roles", List.of("USER"))

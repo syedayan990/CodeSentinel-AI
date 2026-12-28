@@ -56,6 +56,8 @@ class AuthExchangeControllerSecurityTest {
     @MockitoBean private LoginHandoffStore handoffs;
     @MockitoBean private UserRepository users;
     @MockitoBean private JwtService jwtService;
+    /** Phase K: the exchange now starts a sign-in session (access JWT + HttpOnly refresh cookie). */
+    @MockitoBean private AuthSessionService sessions;
     @MockitoBean private ClientRegistrationRepository clientRegistrationRepository;
     @MockitoBean private OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
@@ -71,7 +73,8 @@ class AuthExchangeControllerSecurityTest {
         User user = mock(User.class);
         when(handoffs.consume(CODE)).thenReturn(Optional.of(42L));
         when(users.findById(42L)).thenReturn(Optional.of(user));
-        when(jwtService.issue(user)).thenReturn(new JwtService.IssuedToken("header.payload.sig", "Bearer", 900));
+        when(sessions.start(user)).thenReturn(new AuthSessionService.Session(
+                new JwtService.IssuedToken("header.payload.sig", "Bearer", 900), "R".repeat(43), java.time.Duration.ofDays(7)));
 
         MvcResult result = mvc.perform(post("/api/auth/exchange")
                         .header(AuthExchangeController.HEADER, "1")
@@ -85,6 +88,11 @@ class AuthExchangeControllerSecurityTest {
         assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store");
         assertThat(result.getResponse().getHeader(HttpHeaders.LOCATION)).isNull();
         assertCookieCleared(result);
+        // Phase K: the refresh token is only in the HttpOnly cookie, never in the body
+        assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).anySatisfy(c -> assertThat(c)
+                .startsWith(RefreshCookies.COOKIE + "=" + "R".repeat(43))
+                .contains("HttpOnly", "SameSite=Strict", "Path=/api/auth", "Max-Age=604800", "Secure"));
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("R".repeat(43));
     }
 
     @Test
@@ -99,7 +107,7 @@ class AuthExchangeControllerSecurityTest {
                 .andReturn();
 
         assertCookieCleared(result);
-        verify(jwtService, never()).issue(any());
+        verify(sessions, never()).start(any());
     }
 
     @Test
@@ -108,7 +116,7 @@ class AuthExchangeControllerSecurityTest {
         mvc.perform(post("/api/auth/exchange").header(AuthExchangeController.HEADER, "1"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("LOGIN_HANDOFF_INVALID"));
-        verify(jwtService, never()).issue(any());
+        verify(sessions, never()).start(any());
     }
 
     @Test
@@ -117,7 +125,7 @@ class AuthExchangeControllerSecurityTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("LOGIN_EXCHANGE_HEADER_REQUIRED"));
         verify(handoffs, never()).consume(any());
-        verify(jwtService, never()).issue(any());
+        verify(sessions, never()).start(any());
     }
 
     @Test

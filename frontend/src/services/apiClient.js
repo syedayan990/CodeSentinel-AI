@@ -1,4 +1,5 @@
-import { getAccessToken, reportUnauthorized } from './session';
+import { getAccessToken } from './session';
+import { sendWithSession } from './authSession';
 
 /**
  * Error raised for any non-2xx response. The backend answers errors with RFC 9457 ProblemDetail
@@ -90,31 +91,31 @@ export function noSessionError() {
  * the browser never needs CORS. The JWT goes in the Authorization header only, never the URL.
  */
 export async function apiRequest(path, { method = 'GET', body, signal, headers = {} } = {}) {
-  const token = getAccessToken();
-  if (!token) throw noSessionError();
+  if (!getAccessToken()) throw noSessionError();
 
+  // Phase K: a 401 gets one silent refresh (single-flight) and one retry; only a failed refresh ends the session
   let response;
   try {
-    response = await fetch(path, {
-      method,
-      signal,
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...headers,
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    response = await sendWithSession((token) =>
+      fetch(path, {
+        method,
+        signal,
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...headers,
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      }),
+    );
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw networkError();
   }
 
   if (!response.ok) {
-    const error = await readApiError(response);
-    if (response.status === 401) reportUnauthorized(token);
-    throw error;
+    throw await readApiError(response);
   }
   if (response.status === 204) return null;
   try {

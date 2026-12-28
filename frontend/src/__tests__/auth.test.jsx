@@ -24,7 +24,9 @@ describe('sign-in page (GitHub OAuth, no token pasting)', () => {
         expect(screen.queryByLabelText(/access token/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/jwt|accessToken|paste/i)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /^continue$/i})).not.toBeInTheDocument();
-        expect(fetchCalls).toHaveLength(0);
+        // Phase K: the only request is the one session-restore refresh (answered 401: no session cookie)
+        expect(fetchCalls.filter((c) => c.url !== '/api/auth/refresh')).toHaveLength(0);
+        expect(fetchCalls.filter((c) => c.url === '/api/auth/refresh')).toHaveLength(1);
     });
 
     it('explains a cancelled GitHub sign-in from the fixed error code', async () => {
@@ -120,9 +122,15 @@ describe('session lifetime', () => {
         expect(getAccessToken()).toBeNull();
     });
 
-    it('ends the session when the token expires (no refresh exists)', async () => {
+    it('ends the session when the token expires and the silent refresh fails', async () => {
+        // Phase K: a minute before expiry the token is refreshed silently; the default test server has no session
+        // cookie, so that refresh fails and the session ends with the same notice as before (was: no refresh existed)
         quietWorkspace();
-        await signIn({token: makeJwt({expInSeconds: 2})});
+        server.use(
+            http.post('/api/auth/exchange', () => HttpResponse.json({accessToken: makeJwt({expInSeconds: 2}), tokenType: 'Bearer', expiresIn: 2})),
+            http.get('/api/me', () => HttpResponse.json(ME)),
+        );
+        renderApp('/auth/callback');
         await waitFor(() => expect(window.location.hash).toBe('#/login'), {timeout: 5000});
         const status = await screen.findByRole('status');
         expect(within(status).getByText(/your session expired/i)).toBeInTheDocument();

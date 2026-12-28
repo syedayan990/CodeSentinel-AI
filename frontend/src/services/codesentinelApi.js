@@ -158,6 +158,40 @@ export function getReviewRun(runId, options) {
   return apiRequest(`/api/agent/runs/${encodeURIComponent(runId)}`, options);
 }
 
+/**
+ * Phase K: POST /api/agent-runs/{id}/cancel -> 200 run summary (status CANCELLED); 409 RUN_FINISHED / RUN_EXECUTING.
+ * Cooperative: a running review stops before its next step; nothing already posted to GitHub is undone.
+ */
+export function cancelAgentRun(runId, options) {
+  return apiRequest(`/api/agent-runs/${encodeURIComponent(runId)}/cancel`, { ...options, method: 'POST' });
+}
+
+/** Phase K: GET /api/agent-runs?repoId=&status=&page=&size= -> {items, page, size, total} (summaries only). */
+export function listAgentRuns({ repoId, status, page = 0, size = 20 } = {}, options) {
+  const q = new URLSearchParams({ page: String(page), size: String(size) });
+  if (repoId != null) q.set('repoId', String(repoId));
+  if (status) q.set('status', status);
+  return apiRequest(`/api/agent-runs?${q}`, options);
+}
+
+/** Phase K: DELETE /api/repos/{id} -> 204 (soft disconnect); 409 REPO_BUSY while indexing or reviewing. */
+export function disconnectRepo(repoId, options) {
+  return apiRequest(`/api/repos/${encodeURIComponent(repoId)}`, { ...options, method: 'DELETE' });
+}
+
+/** Phase K: GET /api/repos/{id}/index-jobs?page=&size= -> {items: IndexJobResponse[], page, size, total}. */
+export function listIndexJobs(repoId, { page = 0, size = 20 } = {}, options) {
+  return apiRequest(`/api/repos/${encodeURIComponent(repoId)}/index-jobs?page=${page}&size=${size}`, options);
+}
+
+/**
+ * Phase K: GET /api/me/usage -> {chat: {used, limit, resetsAt}, indexing: {used, limit, resetsAt},
+ * chatRequests: {limit, remaining, resetsInSeconds}, indexRequests: {...}}. used is null when it cannot be read.
+ */
+export function getUsage(options) {
+  return apiRequest('/api/me/usage', options);
+}
+
 /** POST /api/agent/runs/{id}/actions  body {goal (<=500)}: drafts proposals that then wait for approval. */
 export function draftActions(runId, goal, options) {
   return apiRequest(`/api/agent/runs/${encodeURIComponent(runId)}/actions`, { ...options, method: 'POST', body: { goal } });

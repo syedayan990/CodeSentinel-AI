@@ -409,6 +409,19 @@ public class AgentWorker implements SmartLifecycle {
         return Integer.MAX_VALUE - 100;
     }
 
+    /**
+     * Phase K: a user cancelled this run. If it executes on THIS instance it stops before its next step at once;
+     * on another instance its next lease renewal fails (the run is no longer RUNNING), which stops it the same way.
+     * Its result can never be written: the final update only matches a RUNNING run.
+     */
+    public void requestStop(UUID runId) {
+        RunHandle handle = active.get(runId);
+        if (handle != null) {
+            handle.stop.set(true);
+            handle.lost.set(true);
+        }
+    }
+
     // ------------------------------------------------------------------ test hooks
 
     int activeRuns() {

@@ -56,8 +56,8 @@ public class OAuth2LoginSuccessHandler
             TokenVault tokenVault,
             OAuth2AuthorizedClientRepository authorizedClients,
             LoginHandoffStore handoffs,
-            @Value("${app.frontend.base-url:http://localhost:5173}") String frontendBaseUrl,
-            @Value("${app.auth.cookie-secure:false}") boolean secureCookie
+            @Value("${app.frontend.base-url}") String frontendBaseUrl,
+            @Value("${app.auth.cookie-secure:true}") boolean secureCookie
     ) {
         this.userService = userService;
         this.tokenVault = tokenVault;

@@ -28,18 +28,41 @@ public class IndexingBudget {
     static final String PURPOSE = "indexing";
 
     private final DailyTokenLedger ledger;
+    /** Phase K: the daily limit, for GET /api/me/usage (0 when unknown). */
+    private final long limit;
 
     @Autowired
     public IndexingBudget(StringRedisTemplate redis, BudgetProperties props) {
         this(props.enabled()
                 ? new RedisDailyTokenLedger(RedisDailyTokenLedger.store(redis), props.dailyIndexTokensPerUser(),
                 Clock.systemUTC(), PREFIX, Duration.ofDays(2))
-                : DailyTokenLedger.DISABLED);
+                : DailyTokenLedger.DISABLED, props.dailyIndexTokensPerUser());
     }
 
     /** Tests: any ledger (an in-memory store, or DISABLED). */
     public IndexingBudget(DailyTokenLedger ledger) {
+        this(ledger, 0);
+    }
+
+    public IndexingBudget(DailyTokenLedger ledger, long limit) {
         this.ledger = ledger;
+        this.limit = limit;
+    }
+
+    public long limit() {
+        return limit;
+    }
+
+    /** Phase K: tokens charged today, or null when the budget is off or Redis cannot be read. Read-only. */
+    public Long usedToday(long userId) {
+        if (!(ledger instanceof RedisDailyTokenLedger redisLedger)) {
+            return null;
+        }
+        try {
+            return redisLedger.usedToday(userId);
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** A budget that accounts nothing (tests and callers without a user). */

@@ -352,8 +352,9 @@ public class GitHubWebhookService {
             return Outcome.ignored("no valid repository id");
         }
 
+        // Phase K: a DISCONNECTED repository ignores pushes
         List<Repo> connected =
-                repos.findAllByGithubRepoId(githubRepoId);
+                repos.findAllByGithubRepoId(githubRepoId).stream().filter(r -> !r.isDisconnected()).toList();
 
         if (connected == null || connected.isEmpty()) {
 

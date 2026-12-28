@@ -83,7 +83,8 @@ class ChatStreamControllerSecurityTest {
     private String token(String subject, Instant exp) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(subject)
-                .issuer("codesentinel-test")
+                .issuer("codesentinel-test") // Phase K: aud is required
+                .audience(java.util.List.of("codesentinel-api"))
                 .issuedAt(exp.minusSeconds(900))
                 .expiresAt(exp)
                 .claim("roles", List.of("USER"))

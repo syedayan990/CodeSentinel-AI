@@ -4,6 +4,8 @@ import { ChatContext } from './chatStore';
 import { buildHistory } from './chatHistory';
 import { mergeStatus } from '../lib/chatSteps';
 import { cancelFrame, nextFrame } from '../lib/frame';
+import { loadChatTranscripts, saveChatTranscripts } from '../lib/chatTranscripts';
+import { useAuth } from './AuthContext';
 
 /*
  * Authenticated Code Chat over POST /api/chat/stream.
@@ -15,8 +17,9 @@ import { cancelFrame, nextFrame } from '../lib/frame';
  *  - error -> the turn shows the backend's code and message
  * Stop aborts the request, which closes the stream; the backend then cancels the model call.
  *
- * Transcripts are kept in this tab's memory only. The backend does not store chat history, so
- * nothing here survives a reload or a sign-out.
+ * Transcripts are kept in this tab: in memory, and (Phase K) the last 20 finished turns per repository in this
+ * tab's sessionStorage for the signed-in user (lib/chatTranscripts.js), so they survive a reload but not a sign-out
+ * or another user. Restored turns are shown, never sent again as follow-up history. The backend stores no chat history.
  *
  * Follow-ups: each question after the first sends the last 3 completed turns of the current thread
  * (context/chatHistory.js). "New conversation" and switching to another repository start a new context:
@@ -53,6 +56,31 @@ export function LiveChatProvider({ children }) {
   useEffect(() => {
     threadsRef.current = threads;
   }, [threads]);
+
+  // Phase K: restore this user's saved transcripts once the profile is known, then keep saving the finished turns.
+  const { profile } = useAuth() ?? {};
+  const userId = profile?.id ?? null;
+  const restoredFor = useRef(null);
+  useEffect(() => {
+    if (userId == null || restoredFor.current === userId) return;
+    restoredFor.current = userId;
+    const saved = loadChatTranscripts(userId);
+    if (!Object.keys(saved).length) return;
+    setThreads((all) => {
+      const next = { ...all };
+      for (const [repoId, turns] of Object.entries(saved)) {
+        if (next[repoId]?.length) continue;          // something was already asked here: keep it
+        next[repoId] = turns;
+        historyFrom.current[repoId] = turns.length;  // restored turns are not sent again as history
+      }
+      return next;
+    });
+  }, [userId]);
+  useEffect(() => {
+    if (userId == null || restoredFor.current !== userId) return;
+    const busy = Object.values(threads).some((turns) => turns.some((t) => t.status === 'retrieving' || t.status === 'streaming'));
+    if (!busy) saveChatTranscripts(userId, threads);
+  }, [userId, threads]);
 
   // Phase I: tokens are collected and applied once per animation frame, not one state update per token.
   const pendingText = useRef(new Map()); // "repoId|turnId" -> {repoId, turnId, text}

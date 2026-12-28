@@ -278,7 +278,9 @@ export default function ReviewPage() {
                   />
                 </div>
                 <RunTimeline steps={run.steps} />
-                {isLive && live && <p className="px-5 pb-4 -mt-2 text-xs text-ink-3">A run can't be cancelled from here; it stops at its step limit or token budget.</p>}
+                {isLive && live && canCancel && (
+                  <p className="px-5 pb-4 -mt-2 text-xs text-ink-3">Cancel stops the run before its next step; nothing it already posted to GitHub is undone.</p>
+                )}
                 {pollError && <InlineError error={pollError} className="mx-5 mb-4" />}
               </section>
 

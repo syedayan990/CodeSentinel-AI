@@ -33,6 +33,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/webhooks/github").permitAll()
                         // GitHub sign-in hand-off: the HttpOnly cookie is the credential (AuthExchangeController).
                         .requestMatchers(HttpMethod.POST, "/api/auth/exchange").permitAll()
+                        // Phase K: the HttpOnly refresh cookie is the credential; RefreshCookies checks the CSRF
+                        // header and the Origin. logout-all needs the access JWT like every other endpoint.
+                        .requestMatchers(HttpMethod.POST, "/api/auth/refresh", "/api/auth/logout").permitAll()
                         .anyRequest().authenticated())
                 .sessionManagement(s -> s.sessionCreationPolicy(
                         SessionCreationPolicy.STATELESS))
@@ -49,8 +52,8 @@ public class SecurityConfig {
             HttpSecurity http,
             ClientRegistrationRepository clientRegistrations,
             OAuth2LoginSuccessHandler successHandler,
-            @Value("${app.frontend.base-url:http://localhost:5173}") String frontendBaseUrl,
-            @Value("${app.auth.cookie-secure:false}") boolean secureCookie)
+            @Value("${app.frontend.base-url}") String frontendBaseUrl,
+            @Value("${app.auth.cookie-secure:true}") boolean secureCookie)
             throws Exception {
 
         // Cancel on GitHub, a failed state check or an unreachable GitHub: back to the frontend sign-in page.

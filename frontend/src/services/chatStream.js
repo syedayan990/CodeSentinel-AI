@@ -1,5 +1,6 @@
 import { ApiError, networkError, noSessionError, readApiError } from './apiClient';
-import { getAccessToken, reportUnauthorized } from './session';
+import { getAccessToken } from './session';
+import { sendWithSession } from './authSession';
 
 /*
  * POST /api/chat/stream is Server-Sent Events over a POST request, so EventSource (GET only, no
@@ -23,31 +24,32 @@ import { getAccessToken, reportUnauthorized } from './session';
  * which the caller must treat as an interrupted answer.
  */
 export async function streamChat({ repoId, question, history, signal, onStatus, onMeta, onToken, onDone, onError }) {
-  const token = getAccessToken();
-  if (!token) throw noSessionError();
+  if (!getAccessToken()) throw noSessionError();
 
+  // Phase K: an expired access token gets one silent refresh and the request is sent once more (a 401 is answered
+  // before the stream starts, so nothing was streamed yet)
   let response;
   try {
-    response = await fetch('/api/chat/stream', {
-      method: 'POST',
-      signal,
-      headers: {
-        Accept: 'text/event-stream',
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      // history (earlier turns of a follow-up) only when there is any: a first question sends none
-      body: JSON.stringify(Array.isArray(history) && history.length ? { repoId, question, history } : { repoId, question }),
-    });
+    response = await sendWithSession((token) =>
+      fetch('/api/chat/stream', {
+        method: 'POST',
+        signal,
+        headers: {
+          Accept: 'text/event-stream',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        // history (earlier turns of a follow-up) only when there is any: a first question sends none
+        body: JSON.stringify(Array.isArray(history) && history.length ? { repoId, question, history } : { repoId, question }),
+      }),
+    );
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
     throw networkError();
   }
 
   if (!response.ok) {
-    const error = await readApiError(response, 'The answer could not be started.');
-    if (response.status === 401) reportUnauthorized(token);
-    throw error;
+    throw await readApiError(response, 'The answer could not be started.');
   }
 
   const type = response.headers.get('Content-Type') || '';

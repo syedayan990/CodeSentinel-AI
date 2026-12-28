@@ -4,6 +4,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { useToast } from '../context/ToastContext';
 import { RepoRow } from '../components/repos/RepoRow';
 import { ConnectRepoModal } from '../components/repos/ConnectRepoModal';
+import { DisconnectRepoModal } from '../components/repos/DisconnectRepoModal';
 import { Button } from '../components/ui/Button';
 import { Badge, DemoFlag, EmptyState } from '../components/ui/Indicators';
 import { InlineError, LoadState } from '../components/ui/LoadState';
@@ -31,12 +32,13 @@ function retryHint(seconds) {
 }
 
 export default function RepositoriesPage() {
-  const { isLive, repos, reposStatus, reposError, reloadRepos, startIndexing, indexingRepoIds } = useWorkspace();
+  const { isLive, repos, reposStatus, reposError, reloadRepos, startIndexing, indexingRepoIds, disconnectRepo } = useWorkspace();
   const { notify } = useToast();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('ALL');
   const [visibility, setVisibility] = useState('ALL');
   const [connectOpen, setConnectOpen] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(null); // Phase K: the repository in the confirm modal
 
   const q = query.trim().toLowerCase();
   const filtered = repos.filter((r) => {
@@ -134,7 +136,7 @@ export default function RepositoriesPage() {
           <div className="stagger">
             {filtered.map((repo, i) => (
               <div key={repo.id} style={{ '--i': i }}>
-                <RepoRow repo={repo} onIndex={index} requesting={indexingRepoIds.has(repo.id)} />
+                <RepoRow repo={repo} onIndex={index} onDisconnect={setDisconnecting} requesting={indexingRepoIds.has(repo.id)} />
               </div>
             ))}
           </div>
@@ -145,6 +147,16 @@ export default function RepositoriesPage() {
           Showing {filtered.length} of {repos.length}
         </p>
       )}
+
+      <DisconnectRepoModal
+        repo={disconnecting}
+        isLive={isLive}
+        onDisconnect={disconnectRepo}
+        onClose={(done) => {
+          setDisconnecting(null);
+          if (done) notify({ tone: 'success', title: `${done.fullName} disconnected`, body: 'Its index was deleted. Connect it again any time.' });
+        }}
+      />
 
       <ConnectRepoModal
         open={connectOpen}

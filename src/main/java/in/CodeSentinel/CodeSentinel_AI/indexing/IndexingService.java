@@ -223,6 +223,7 @@ public class IndexingService {
 
         repoRepository.findById(repoId)
                 .filter(r -> r.getUserId().equals(userId))
+                .filter(r -> !r.isDisconnected())          // Phase K: a disconnected repository is not found
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "REPO_NOT_FOUND",
@@ -243,6 +244,7 @@ public class IndexingService {
 
         Repo repo = repoRepository.findById(repoId)
                 .filter(r -> r.getUserId().equals(userId))
+                .filter(r -> !r.isDisconnected())          // Phase K: a disconnected repository is not found
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "REPO_NOT_FOUND",

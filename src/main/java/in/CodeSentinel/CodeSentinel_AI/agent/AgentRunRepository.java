@@ -82,7 +82,7 @@ public class AgentRunRepository {
 
     private static final String FIND_OWNED_REPO =
             "SELECT id, full_name, status, last_indexed_sha " +
-                    "FROM repos WHERE id = ? AND user_id = ?";
+                    "FROM repos WHERE id = ? AND user_id = ? AND status <> 'DISCONNECTED'";   // Phase K
 
     private static final String INSERT_RUN = """
             INSERT INTO agent_runs (
@@ -444,6 +444,118 @@ public class AgentRunRepository {
     /**
      * The repository only when it belongs to userId.
      */
+    // ------------------------------------------------------------------
+    // Phase K: list and cancel
+    // ------------------------------------------------------------------
+
+    /** Summary of a run for lists: numbers, states and times only (no goal, prompt, code or model output). */
+    public record RunSummary(UUID id, long repoId, String kind, int prNumber, AgentRunStatus status, int stepsUsed,
+                             int maxSteps, Integer totalTokens, String errorCode, Instant createdAt,
+                             Instant startedAt, Instant finishedAt) {
+    }
+
+    private static final String SUMMARY_WHERE = """
+            FROM agent_runs r
+            JOIN repos p ON p.id = r.repo_id AND p.user_id = r.user_id
+            WHERE r.user_id = ?
+              AND p.status <> 'DISCONNECTED'
+              AND (CAST(? AS BIGINT) IS NULL OR r.repo_id = ?)
+              AND (CAST(? AS VARCHAR) IS NULL OR r.status = ?)
+            """;
+
+    private static final String LIST_SUMMARIES = """
+            SELECT r.id, r.repo_id, r.run_kind, r.pr_number, r.status, r.steps_used, r.max_steps, r.total_tokens,
+                   r.error_code, r.created_at, r.started_at, r.finished_at
+            """ + SUMMARY_WHERE + """
+            ORDER BY r.created_at DESC, r.id DESC
+            LIMIT ? OFFSET ?
+            """;
+
+    private static final String COUNT_SUMMARIES = "SELECT count(*) " + SUMMARY_WHERE;
+
+    /** QUEUED or RUNNING -> CANCELLED (the worker's lease renewal and result write then no longer match). */
+    private static final String CANCEL_ACTIVE = """
+            WITH cancelled AS (
+                UPDATE agent_runs
+                SET status = 'CANCELLED',
+                    finished_at = now(),
+                    error_code = 'CANCELLED_BY_USER',
+                    lease_expires_at = NULL
+                WHERE id = ? AND user_id = ? AND status IN ('QUEUED', 'RUNNING')
+                RETURNING id
+            )
+            UPDATE agent_steps s
+            SET status = 'INTERRUPTED'
+            FROM cancelled c
+            WHERE s.run_id = c.id AND s.status = 'STARTED'
+            RETURNING s.run_id
+            """;
+
+    private static final String CANCELLED_NOW = """
+            SELECT status FROM agent_runs WHERE id = ? AND user_id = ?
+            """;
+
+    /** The user's runs, newest first, optionally of one repository and/or in one status. */
+    public List<RunSummary> listSummaries(long userId, Long repoId, AgentRunStatus status, int limit, int offset) {
+        String s = status == null ? null : status.name();
+        return jdbc.query(LIST_SUMMARIES, (rs, n) -> new RunSummary(
+                rs.getObject("id", UUID.class),
+                rs.getLong("repo_id"),
+                rs.getString("run_kind"),
+                rs.getInt("pr_number"),
+                AgentRunStatus.valueOf(rs.getString("status")),
+                rs.getInt("steps_used"),
+                rs.getInt("max_steps"),
+                (Integer) rs.getObject("total_tokens"),
+                rs.getString("error_code"),
+                instant(rs, "created_at"),
+                instant(rs, "started_at"),
+                instant(rs, "finished_at")), userId, repoId, repoId, s, s, limit, offset);
+    }
+
+    private static final String FIND_SUMMARY = """
+            SELECT r.id, r.repo_id, r.run_kind, r.pr_number, r.status, r.steps_used, r.max_steps, r.total_tokens,
+                   r.error_code, r.created_at, r.started_at, r.finished_at
+            FROM agent_runs r
+            JOIN repos p ON p.id = r.repo_id AND p.user_id = r.user_id
+            WHERE r.id = ? AND r.user_id = ? AND p.status <> 'DISCONNECTED'
+            """;
+
+    /** One run of the user as a summary; empty for another user's run or a disconnected repository. */
+    public Optional<RunSummary> findSummary(long userId, UUID runId) {
+        return jdbc.query(FIND_SUMMARY, (rs, n) -> new RunSummary(
+                rs.getObject("id", UUID.class),
+                rs.getLong("repo_id"),
+                rs.getString("run_kind"),
+                rs.getInt("pr_number"),
+                AgentRunStatus.valueOf(rs.getString("status")),
+                rs.getInt("steps_used"),
+                rs.getInt("max_steps"),
+                (Integer) rs.getObject("total_tokens"),
+                rs.getString("error_code"),
+                instant(rs, "created_at"),
+                instant(rs, "started_at"),
+                instant(rs, "finished_at")), runId, userId).stream().findFirst();
+    }
+
+    public long countSummaries(long userId, Long repoId, AgentRunStatus status) {
+        String s = status == null ? null : status.name();
+        Long n = jdbc.queryForObject(COUNT_SUMMARIES, Long.class, userId, repoId, repoId, s, s);
+        return n == null ? 0 : n;
+    }
+
+    /**
+     * Cancels a QUEUED or RUNNING run of the user (its STARTED steps become INTERRUPTED) in one statement.
+     *
+     * @return true when this call cancelled it
+     */
+    public boolean cancelActive(UUID runId, long userId) {
+        // the CTE cancels the run even when it has no STARTED step; check the outcome by reading the status back
+        jdbc.query(CANCEL_ACTIVE, rs -> null, runId, userId);
+        List<String> status = jdbc.queryForList(CANCELLED_NOW, String.class, runId, userId);
+        return !status.isEmpty() && "CANCELLED".equals(status.get(0));
+    }
+
     public Optional<RepoRef> findOwnedRepo(long userId, long repoId) {
         return jdbc.query(
                 FIND_OWNED_REPO,

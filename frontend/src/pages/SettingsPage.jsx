@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExternalLink, KeyRound, LogOut, RefreshCw, SlidersHorizontal, UserRound } from 'lucide-react';
+import { ExternalLink, Gauge, KeyRound, LogOut, RefreshCw, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useToast } from '../context/ToastContext';
 import { useNow } from '../hooks/useNow';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
-import { Badge, Skeleton, Switch } from '../components/ui/Indicators';
+import { Badge, Progress, Skeleton, Switch } from '../components/ui/Indicators';
+import { InlineError } from '../components/ui/LoadState';
+import { getUsage } from '../services/codesentinelApi';
 import { Segmented, Tabs } from '../components/ui/SlidingTabs';
-import { dateTime, remaining } from '../lib/format';
+import { dateTime, formatNumber, remaining } from '../lib/format';
 
 function Row({ title, hint, children, htmlFor }) {
   return (
@@ -183,13 +185,13 @@ function SessionTab() {
           </>
         )}
         <dt>Where the session lives</dt>
-        <dd className="text-ink-2">In this tab's memory only. It is never written to storage or put in a URL, so reloading the page signs you out.</dd>
+        <dd className="text-ink-2">The short-lived access token is kept in this tab's memory only, never in storage or a URL. The session itself is an HttpOnly cookie that scripts cannot read, so a reload keeps you signed in.</dd>
         <dt>GitHub token</dt>
         <dd className="text-ink-2">Never sent to the browser. CodeSentinel keeps it encrypted on the server and uses it on your behalf.</dd>
         <dt>Renewal</dt>
-        <dd className="text-ink-2">There is no refresh token. When the session expires, sign in with GitHub again.</dd>
+        <dd className="text-ink-2">The access token is renewed silently before it expires. A session lasts at most 30 days, then sign in with GitHub again.</dd>
         <dt>Signing out</dt>
-        <dd className="text-ink-2">Forgets the token in this tab. CodeSentinel has no server-side sign-out, so a copied token stays valid until it expires.</dd>
+        <dd className="text-ink-2">Ends the session on the server: the refresh cookie and every access token of this session stop working at once.</dd>
       </dl>
 
       <div className="flex flex-wrap gap-2 pt-6 mt-5 border-t border-[var(--line-faint)]">
@@ -212,8 +214,63 @@ function SessionTab() {
   );
 }
 
+/** Phase K: today's budgets and request quotas (GET /api/me/usage). Numbers only. */
+function UsageTab() {
+  const { mode } = useAuth();
+  const [state, setState] = useState({ status: 'loading', usage: null, error: null });
+
+  useEffect(() => {
+    if (mode !== 'session') return undefined;
+    const controller = new AbortController();
+    getUsage({ signal: controller.signal })
+      .then((usage) => setState({ status: 'ready', usage, error: null }))
+      .catch((error) => {
+        if (error?.name !== 'AbortError') setState({ status: 'error', usage: null, error });
+      });
+    return () => controller.abort();
+  }, [mode]);
+
+  if (mode !== 'session') return <p className="text-ink-2 text-sm">Demo mode has no usage: nothing is sent to CodeSentinel.</p>;
+  if (state.status === 'loading') return <Skeleton width={260} height={12} />;
+  if (state.status === 'error') return <InlineError error={state.error} />;
+  const { chat, indexing, chatRequests, indexRequests } = state.usage;
+
+  const budget = (label, b) => (
+    <div className="py-3">
+      <div className="flex justify-between text-[13px] mb-1.5">
+        <span>{label}</span>
+        <span className="mono tabular text-ink-2">
+          {b.used == null ? 'unavailable' : `${formatNumber(b.used)} of ${formatNumber(b.limit)} tokens`}
+        </span>
+      </div>
+      <Progress value={b.used == null || !b.limit ? 0 : Math.min(100, (100 * b.used) / b.limit)} label={`${label} used today`} />
+      <p className="text-xs text-ink-3 mt-1">Resets at 00:00 UTC.</p>
+    </div>
+  );
+  const quota = (label, q) => (
+    <>
+      <dt>{label}</dt>
+      <dd className="mono tabular">
+        {formatNumber(q.remaining)} of {formatNumber(q.limit)} left · resets in {remaining(q.resetsInSeconds * 1000)}
+      </dd>
+    </>
+  );
+
+  return (
+    <>
+      {budget('Chat', chat)}
+      {budget('Indexing', indexing)}
+      <dl className="kv mt-4">
+        {quota('Chat requests', chatRequests)}
+        {quota('Index starts', indexRequests)}
+      </dl>
+    </>
+  );
+}
+
 const TABS = [
   { key: 'account', label: 'Account', icon: UserRound },
+  { key: 'usage', label: 'Usage', icon: Gauge },
   { key: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
   { key: 'session', label: 'Session and security', icon: KeyRound },
 ];
@@ -233,6 +290,7 @@ export default function SettingsPage() {
         <section className="panel mt-5" key={tab}>
           <div className="panel-body enter-rise" role="tabpanel" aria-label={TABS.find((t) => t.key === tab).label}>
             {tab === 'account' && <AccountTab />}
+            {tab === 'usage' && <UsageTab />}
             {tab === 'preferences' && <PreferencesTab />}
             {tab === 'session' && <SessionTab />}
           </div>

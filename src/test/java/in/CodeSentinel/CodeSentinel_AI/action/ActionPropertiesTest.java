@@ -15,7 +15,8 @@ class ActionPropertiesTest {
     private static final class Values {
         Integer maxSteps, maxTitleChars, maxBodyChars, outboxBatchSize, outboxMaxAttempts;
         Duration approvalTtl, outboxPollInterval, outboxLease, outboxRetryBase, expirySweepInterval;
-        String scopeUpgradeUrl;
+        // Phase K3: the URL is now required (no built-in localhost default); other cases keep a valid one
+        String scopeUpgradeUrl = ActionProperties.TEST_SCOPE_UPGRADE_URL;
 
         ActionProperties build() {
             return new ActionProperties(maxSteps, maxTitleChars, maxBodyChars, approvalTtl, outboxPollInterval,
@@ -44,19 +45,24 @@ class ActionPropertiesTest {
         assertThat(p.outboxLease()).isEqualTo(Duration.ofMinutes(2));
         assertThat(p.outboxRetryBase()).isEqualTo(Duration.ofSeconds(10));
         assertThat(p.expirySweepInterval()).isEqualTo(Duration.ofMinutes(1));
-        assertThat(p.scopeUpgradeUrl()).isEqualTo("http://localhost:8080/oauth2/authorization/github");
+        // Phase K3: no host is hard-coded in Java any more; defaults() (tests) uses a reserved .invalid host
+        assertThat(p.scopeUpgradeUrl()).isEqualTo("https://codesentinel.invalid/oauth2/authorization/github");
 
         assertThat(p.scopeUpgradeUrl("public_repo"))
-                .isEqualTo("http://localhost:8080/oauth2/authorization/github?scope_upgrade=public_repo");
+                .isEqualTo("https://codesentinel.invalid/oauth2/authorization/github?scope_upgrade=public_repo");
         assertThat(p.scopeUpgradeUrl("repo"))
-                .isEqualTo("http://localhost:8080/oauth2/authorization/github?scope_upgrade=repo");
+                .isEqualTo("https://codesentinel.invalid/oauth2/authorization/github?scope_upgrade=repo");
         for (String bad : new String[]{null, "", "admin:org", "repo public_repo", "delete_repo"}) {
             assertThatThrownBy(() -> p.scopeUpgradeUrl(bad)).as(String.valueOf(bad))
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
-        // blank URL falls back to the default; HTTPS and surrounding whitespace are accepted
-        assertThat(with(v -> v.scopeUpgradeUrl = "  ").scopeUpgradeUrl()).isEqualTo(p.scopeUpgradeUrl());
+        // Phase K3: a blank URL now fails startup (was: fell back to a localhost default);
+        // HTTPS, local http and surrounding whitespace are accepted
+        assertThatThrownBy(() -> with(v -> v.scopeUpgradeUrl = "  "))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("APP_PUBLIC_BASE_URL");
+        assertThat(with(v -> v.scopeUpgradeUrl = "http://localhost:8080/oauth2/authorization/github").scopeUpgradeUrl())
+                .isEqualTo("http://localhost:8080/oauth2/authorization/github");
         assertThat(with(v -> v.scopeUpgradeUrl = " https://cs.example.com/oauth2/authorization/github ")
                 .scopeUpgradeUrl()).isEqualTo("https://cs.example.com/oauth2/authorization/github");
     }

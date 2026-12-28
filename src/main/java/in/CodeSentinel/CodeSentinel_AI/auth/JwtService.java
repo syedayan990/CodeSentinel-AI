@@ -20,10 +20,27 @@ public class JwtService {
         this.props = props;
     }
 
+    /** Name of the claim that carries the sign-in session (refresh-token family) of an access token. */
+    public static final String SESSION_CLAIM = "sid";
+
+    /** An access token without a sign-in session (E2E harness, ITs). It cannot be revoked by a logout. */
     public IssuedToken issue(User user) {
+        return issue(user, null);
+    }
+
+    /**
+     * Phase K: an access token of the sign-in session {@code sessionId} (the refresh-token family). It carries
+     * {@code aud} and {@code iss}, which the API requires, and {@code sid}, by which a logout revokes it.
+     */
+    public IssuedToken issue(User user, UUID sessionId) {
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder();
+        if (sessionId != null) {
+            builder.claim(SESSION_CLAIM, sessionId.toString());
+        }
+        JwtClaimsSet claims = builder
                 .issuer(props.issuer())
+                .audience(List.of(props.audience()))
                 .subject(String.valueOf(user.getId()))
                 .issuedAt(now)
                 .expiresAt(now.plus(props.expiry()))
