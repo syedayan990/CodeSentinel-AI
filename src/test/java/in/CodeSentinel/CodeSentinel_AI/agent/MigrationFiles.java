@@ -52,6 +52,22 @@ public final class MigrationFiles {
         return versions().size();
     }
 
+    /**
+     * The bytes with every CRLF turned into LF, so a migration's checksum is the same on a Windows working copy (CRLF)
+     * and on a Linux checkout (LF). Only "\r\n" changes: any other byte, including a lone '\r', is kept, so a real
+     * content change still changes the hash.
+     */
+    public static byte[] lfBytes(byte[] raw) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(raw.length);
+        for (int i = 0; i < raw.length; i++) {
+            if (raw[i] == '\r' && i + 1 < raw.length && raw[i + 1] == '\n') {
+                continue;
+            }
+            out.write(raw[i]);
+        }
+        return out.toByteArray();
+    }
+
     /** The newest version, as Flyway reports it ("13"). */
     public static String latestVersion() {
         List<Integer> v = versions();

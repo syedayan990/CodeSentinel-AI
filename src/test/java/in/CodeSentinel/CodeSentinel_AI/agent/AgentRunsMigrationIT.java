@@ -368,11 +368,17 @@ class AgentRunsMigrationIT {
     class DisposableDatabase {
 
         /** SHA-256 of V1–V5 as approved; later migrations must never require changing them. */
+        /*
+         * Phase O0 follow-up: SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
+         * CRLF -> LF ({@link MigrationFiles#lfBytes}). V1-V4 were first recorded from a Windows working copy where they were
+         * CRLF, so CI's LF checkout failed although the content never changed (each file was committed once; identical
+         * after line-ending normalisation). Any other change to a migration still fails this check.
+         */
         private static final Map<String, String> IMMUTABLE = Map.of(
-                "V1__init.sql", "a041dec0b67a4aad7adb372dbaf5142db1cf51c4c52ef2ba262d6fa9f7ede556",
-                "V2__oauth_tokens_and_repos.sql", "054d71f7121c36f45f3e4ae932a4ea5849dcbe995a871a6c7dcf6a668add95e4",
-                "V3__indexing.sql", "a09244b4b2e984c4e730b891339aea15b0530545b919f952c6dfb82c63a28ab7",
-                "V4__chunk_fulltext_search.sql", "d9517d7d6bb835bc1aef5b4b7a3e836e75d6245f8045640eac099a92b1324b7b",
+                "V1__init.sql", "d5b9ec6bd90ab9e7fa6cf2a15b9360bfb20e9d35e652feb8cb757cbd78891917",
+                "V2__oauth_tokens_and_repos.sql", "a99e2d4fc4cb0dd9caf3084e77bf0a07192ca0eb23e74cc95d4781911af15395",
+                "V3__indexing.sql", "1f9fc021376036702173691c565209e14b5d6bc007f4de6cec4ae822feeaa098",
+                "V4__chunk_fulltext_search.sql", "3e178ae74d25d893a3cfcd85511cec5ece7e530816ed9d8e1ce7b572f9bf2970",
                 "V5__agent_runs.sql", "3f565931479ef31eb479416edbd88f94360e973ebbb72d49cb63abcc12999531");
 
         private static final String CHECK = "23514";
@@ -521,7 +527,8 @@ class AgentRunsMigrationIT {
             for (Map.Entry<String, String> e : IMMUTABLE.entrySet()) {
                 try (InputStream in = getClass().getResourceAsStream("/db/migration/" + e.getKey())) {
                     assertThat(in).as(e.getKey()).isNotNull();
-                    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+                    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                            .digest(MigrationFiles.lfBytes(in.readAllBytes())));
                     assertThat(sha).as(e.getKey()).isEqualTo(e.getValue());
                 }
             }
