@@ -21,19 +21,30 @@ import java.util.Set;
 @Component
 public class HybridRetriever {
 
+    /*
+     * Phase O0: both queries break ties on c.id, so equal distances (vector) or equal ts_rank_cd scores (keyword, common
+     * in real code) always come back in the same order and the same question always gets the same candidates.
+     * Without it, tied rows came back in any order under concurrent load (OptimizationPostgresIT).
+     * The vector tie-breaker costs nothing: a read-only EXPLAIN on a real database (924 chunks, custom and generic plan)
+     * showed the repo_id filter is served by idx_code_chunks_repo_id and every chunk of the repository is sorted exactly;
+     * the HNSW index is not used for this query, so a second sort key cannot take an index scan away.
+     * The keyword score is cast to double precision: ts_rank_cd returns real (float4), and the JDBC driver sends a
+     * statement's first executions as text ("0.6" -> 0.6) but later ones in binary (0.6f widened -> 0.6000000238...),
+     * so the same query reported a different score depending on how often its connection had run it.
+     */
     private static final String VECTOR_SQL = """
             SELECT c.id, c.file_path, c.symbol_name, c.chunk_type, c.start_line, c.end_line,
                    c.content, c.commit_sha, c.embedding <=> ?::vector AS score
             FROM code_chunks c
             JOIN repos r ON r.id = c.repo_id
             WHERE c.repo_id = ? AND r.user_id = ?
-            ORDER BY c.embedding <=> ?::vector
+            ORDER BY c.embedding <=> ?::vector, c.id
             LIMIT ?
             """;
 
     private static final String KEYWORD_SQL = """
             SELECT c.id, c.file_path, c.symbol_name, c.chunk_type, c.start_line, c.end_line,
-                   c.content, c.commit_sha, ts_rank_cd(c.search_tsv, q.tsq) AS score
+                   c.content, c.commit_sha, ts_rank_cd(c.search_tsv, q.tsq)::double precision AS score
             FROM code_chunks c
             JOIN repos r ON r.id = c.repo_id
             CROSS JOIN LATERAL (
@@ -42,7 +53,7 @@ public class HybridRetriever {
             WHERE c.repo_id = ?
               AND r.user_id = ?
               AND c.search_tsv @@ q.tsq
-            ORDER BY score DESC
+            ORDER BY score DESC, c.id
             LIMIT ?
             """;
 

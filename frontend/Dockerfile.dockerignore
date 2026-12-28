@@ -1,0 +1,15 @@
+# Build context of frontend/Dockerfile is the REPO ROOT (it needs deploy/nginx). BuildKit reads this file instead of
+# the root .dockerignore for this Dockerfile. Allow-list: the frontend sources and the nginx config only.
+*
+!frontend/
+!deploy/nginx/
+
+# never: dependencies and build output are made inside the image; tests, reports and local env files stay out
+frontend/node_modules
+frontend/dist
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+frontend/coverage
+**/.env
+**/.env.*

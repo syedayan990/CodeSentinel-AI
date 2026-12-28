@@ -99,7 +99,10 @@ class AnswerCacheRedisIT {
         String key = AnswerCache.exactKey(10, AnswerCacheTest.SHA, QUESTION);
         Long ttlSeconds = redis.getExpire(key);
         assertThat(ttlSeconds).isNotNull().isBetween(1L, 600L);
-        assertThat(redis.keys("*")).allMatch(k -> k.startsWith("codesentinel:cache:answer:v1:"));
+        // Phase O0: was the literal "codesentinel:cache:answer:v1:"; Phase H bumped AnswerCache.VERSION to v2 (the payload
+        // gained suggestions). The production prefix (version + prompt version) keeps this check exact without going stale.
+        assertThat(AnswerCache.KEY_PREFIX).startsWith("codesentinel:cache:answer:");
+        assertThat(redis.keys("*")).allMatch(k -> k.startsWith(AnswerCache.KEY_PREFIX));
         assertThat(redis.opsForValue().get(key)).doesNotContainIgnoringCase("what does");
         verifyNoInteractions(jdbc);                         // semantic cache off: no SQL at all
     }

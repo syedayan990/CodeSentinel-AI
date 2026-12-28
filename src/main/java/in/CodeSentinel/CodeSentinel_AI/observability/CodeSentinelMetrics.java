@@ -59,6 +59,13 @@ public class CodeSentinelMetrics {
     /** Answer-policy fix issue 9: the search-query rewrite of a Hinglish or follow-up question. */
     public static final String OP_QUERY_REWRITE = "query_rewrite";
     public static final String QUERY_REWRITES = "codesentinel.rag.query.rewrites";
+    /** Phase O1: the optional model classifier of the input guard (its own budget operation). */
+    public static final String OP_GUARD_CLASSIFIER = "guard_classifier";
+    public static final String GUARD_BLOCKED = "codesentinel.guard.blocked";
+    public static final String GUARD_CLASSIFIER = "codesentinel.guard.classifier";
+    static final Set<String> GUARD_LAYERS = Set.of("regex", "normalized", "decoded", "classifier", "hidden_text");
+    static final Set<String> GUARD_SURFACES = Set.of("question", "thread", "goal");
+    static final Set<String> CLASSIFIER_OUTCOMES = Set.of("injection", "safe", "error", "timeout", "budget", "busy");
 
     public static final String OUTCOME_OK = "ok";
     public static final String OUTCOME_DENIED = "denied";
@@ -67,7 +74,8 @@ public class CodeSentinelMetrics {
     static final Set<String> ANSWERED_BY = Set.of(ChatAnswer.BY_LLM, ChatAnswer.BY_NOT_FOUND_GATE,
             ChatAnswer.BY_CACHE, ChatAnswer.BY_SEMANTIC_CACHE, ChatAnswer.BY_SYMBOL_INDEX);
     static final Set<String> CHANNELS = Set.of(CHANNEL_SYNC, CHANNEL_STREAM);
-    static final Set<String> OPERATIONS = Set.of(OP_CHAT, OP_REVIEW, OP_ACTION_DRAFT, OP_EMBEDDING, OP_QUERY_REWRITE);
+    static final Set<String> OPERATIONS = Set.of(OP_CHAT, OP_REVIEW, OP_ACTION_DRAFT, OP_EMBEDDING, OP_QUERY_REWRITE,
+            OP_GUARD_CLASSIFIER);
     static final Set<String> MCP_TOOLS = Set.of("listRepos", "searchCode", "findSymbol", "readFileLines");
     static final Set<String> OUTCOMES = Set.of(OUTCOME_OK, OUTCOME_DENIED, OUTCOME_ERROR);
 
@@ -128,6 +136,39 @@ public class CodeSentinelMetrics {
      * needed) or a fallback reason ({@code error}, {@code timeout}, {@code budget}, {@code invalid}, {@code unsafe},
      * {@code busy}). Fixed, low-cardinality values; no question or query text.
      */
+    /**
+     * Phase O1: one user text blocked by the input guard. {@code layer}: regex, normalized, decoded, classifier or
+     * hidden_text; {@code surface}: question, thread or goal. Fixed values only; never the text.
+     */
+    public void guardBlocked(String layer, String surface) {
+        try {
+            Counter.builder(GUARD_BLOCKED)
+                    .description("User texts blocked by the input guard, by detection layer")
+                    .tag("layer", known(layer, GUARD_LAYERS))
+                    .tag("surface", known(surface, GUARD_SURFACES))
+                    .register(registry)
+                    .increment();
+        } catch (RuntimeException e) {
+            log.debug("guard metric not recorded: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Phase O1: one decision of the optional guard classifier. {@code outcome}: injection, safe, or why it failed open
+     * (error, timeout, budget, busy). Fixed values only; never the text.
+     */
+    public void guardClassifier(String outcome) {
+        try {
+            Counter.builder(GUARD_CLASSIFIER)
+                    .description("Input-guard classifier decisions; failures fall back to the pattern verdict")
+                    .tag("outcome", known(outcome, CLASSIFIER_OUTCOMES))
+                    .register(registry)
+                    .increment();
+        } catch (RuntimeException e) {
+            log.debug("guard classifier metric not recorded: {}", e.getClass().getSimpleName());
+        }
+    }
+
     public void queryRewrite(String outcome) {
         try {
             Counter.builder(QUERY_REWRITES)

@@ -9,6 +9,7 @@ import in.CodeSentinel.CodeSentinel_AI.agent.review.ReviewReport;
 import in.CodeSentinel.CodeSentinel_AI.budget.DailyTokenLedger;
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import org.springframework.beans.factory.annotation.Autowired;
+import in.CodeSentinel.CodeSentinel_AI.guard.GuardClassifier;
 import in.CodeSentinel.CodeSentinel_AI.guard.InputGuard;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,6 +74,14 @@ public class ActionRunService {
 
     /** Part 10: early refusal when the owner's daily budget is already used up (each model call still reserves). */
     private final DailyTokenLedger ledger;
+
+    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    private GuardClassifier guardClassifier;
+
+    @Autowired(required = false)
+    void guardClassifier(GuardClassifier classifier) {
+        this.guardClassifier = classifier;
+    }
 
     // ------------------------------------------------------------------
     // Constructor
@@ -171,6 +180,9 @@ public class ActionRunService {
 
         // Part 9: a write run's goal may not override instructions, coerce tools or harvest secrets.
         InputGuard.checkGoal(cleanGoal, true);
+        if (guardClassifier != null) {
+            guardClassifier.check(cleanGoal, userId, "goal");          // Phase O1: off by default
+        }
 
         // Part 10: refuse early (429) when nothing is left today; every drafting call still reserves
         ledger.requireAvailable(userId);

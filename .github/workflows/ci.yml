@@ -1,0 +1,199 @@
+# CodeSentinel AI - continuous integration (Phase N4).
+# No secrets: no OpenAI key, no GitHub OAuth app. Every external service in the tests is a fake, and the integration
+# tests run against throwaway Postgres and Redis containers that live only for the job.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Every test class. The opt-in integration tests (real Postgres, Redis, OpenAI, benchmarks) skip themselves here
+      # because their -D properties are not set; the job below runs the Postgres and Redis ones.
+      - name: Run tests
+        run: ./mvnw -B test
+
+      - name: Attack suite report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: attack-suite-report
+          path: target/attack-suite-report.md
+          if-no-files-found: ignore
+
+      - name: Surefire reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-surefire-reports
+          path: target/surefire-reports/
+
+  backend-it:
+    name: Backend integration tests (Postgres + Redis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Required since Phase O0: the stale expectations found in Phase N were fixed and all 15 classes pass with exactly
+    # this orchestration (each class alone, fresh database, its own empty Redis, everything on loopback).
+    env:
+      # throwaway credentials for containers that exist only during this job; they protect nothing
+      CODESENTINEL_MIGRATION_TEST_PASSWORD: ci-throwaway-password
+      CODESENTINEL_CONTEXT_TEST_PASSWORD: ci-throwaway-password
+      PGPASSWORD: ci-throwaway-password
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # The tests refuse any target that is not on loopback (they check the address the SERVER reports, so a
+      # port-mapped service container is refused): the containers share the runner's network and bind 127.0.0.1.
+      - name: Start a throwaway Postgres (pgvector)
+        run: |
+          docker run -d --name it-postgres --network host \
+            -e POSTGRES_USER=cs_it -e POSTGRES_PASSWORD="$PGPASSWORD" -e POSTGRES_DB=postgres \
+            pgvector/pgvector:pg18 -c listen_addresses=127.0.0.1 -c port=55432
+          for _ in $(seq 1 60); do
+            docker exec it-postgres pg_isready -h 127.0.0.1 -p 55432 -U cs_it && break
+            sleep 1
+          done
+
+      - name: Compile once
+        run: ./mvnw -B -q test-compile
+
+      # Every Postgres test refuses a non-empty database and every Redis test a non-empty server, so each class gets
+      # a freshly created database and, where it needs one, its own new Redis. All classes run; the step fails at the
+      # end if any of them failed.
+      - name: Postgres and Redis integration tests (migrations V1-V13, repositories, HTTP checkpoints, full context)
+        run: |
+          fresh_db() {
+            docker exec -e PGPASSWORD it-postgres psql -h 127.0.0.1 -p 55432 -U cs_it -d postgres -qc "DROP DATABASE IF EXISTS $1 WITH (FORCE)"
+            docker exec -e PGPASSWORD it-postgres psql -h 127.0.0.1 -p 55432 -U cs_it -d postgres -qc "CREATE DATABASE $1"
+          }
+          port=56380
+          fresh_redis() {
+            port=$((port + 1))
+            docker run -d --name "it-redis-$port" --network host redis:7.4-alpine redis-server --bind 127.0.0.1 --port "$port" > /dev/null
+            sleep 1
+          }
+          failed=()
+          run() {   # run <TestClass> [redis]
+            fresh_db codesentinel_migration_test
+            fresh_db codesentinel_context_test
+            extra=()
+            if [ "${2:-}" = redis ]; then fresh_redis; extra=("-Dcodesentinel.budget.test.redis=localhost:$port"); fi
+            echo "::group::$1"
+            ./mvnw -B surefire:test -Dsurefire.failIfNoSpecifiedTests=false -Dtest="$1" \
+              -Dcodesentinel.migration.test.url=jdbc:postgresql://localhost:55432/codesentinel_migration_test \
+              -Dcodesentinel.migration.test.user=cs_it \
+              -Dcodesentinel.context.test.url=jdbc:postgresql://localhost:55432/codesentinel_context_test \
+              -Dcodesentinel.context.test.user=cs_it "${extra[@]}" || failed+=("$1")
+            echo "::endgroup::"
+          }
+          run AgentRunsMigrationIT
+          run AgentRunRepositoryPostgresIT
+          run AnswerCacheV9PostgresIT
+          run AnswerPolicySqlPostgresIT
+          run ApprovalGuardV8PostgresIT
+          run OptimizationPostgresIT
+          run OutboxRepositoryPostgresIT
+          run RunTokenAccountingPostgresIT
+          run TaintAndRiskPostgresIT
+          run WebhookIncrementalPostgresIT
+          run Part9HttpCheckpointsIT redis
+          run Part10OptimizationHttpIT redis
+          run CodeSentinelAiApplicationTests
+          run RedisDailyTokenLedgerIT redis
+          run AnswerCacheRedisIT redis
+          if [ ${#failed[@]} -gt 0 ]; then echo "Failed: ${failed[*]}"; exit 1; fi
+
+      - name: Surefire reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-it-surefire-reports
+          path: target/surefire-reports/
+
+  frontend:
+    name: Frontend lint, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      # build BEFORE the tests: the bundle guard (src/lib/__tests__/productionBuild.test.js) checks dist/ when it exists
+      - run: npm run build
+      - name: Tests (including the bundle guard)
+        run: npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+
+      - name: Vitest report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-test-report
+          path: frontend/test-results/
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      # placeholder values only: the stack is validated and built, never started or pushed
+      - name: Validate docker-compose.yml
+        run: |
+          cat > "$RUNNER_TEMP/ci.env" <<EOF
+          DB_USERNAME=ci
+          DB_PASSWORD=ci-placeholder
+          GITHUB_CLIENT_ID=placeholder
+          GITHUB_CLIENT_SECRET=placeholder
+          JWT_SECRET=placeholder-placeholder-placeholder-placeholder
+          TOKEN_ENC_KEY=placeholder
+          OPENAI_API_KEY=placeholder
+          GRAFANA_ADMIN_PASSWORD=placeholder
+          COMPOSE_ENV_FILE=$RUNNER_TEMP/ci.env
+          EOF
+          docker compose --env-file "$RUNNER_TEMP/ci.env" config -q
+          docker compose --env-file "$RUNNER_TEMP/ci.env" --profile observability config -q
+
+      - name: Build the backend image
+        run: docker build -t codesentinel-backend:ci .
+
+      - name: Build the web image
+        run: docker build -f frontend/Dockerfile -t codesentinel-web:ci .

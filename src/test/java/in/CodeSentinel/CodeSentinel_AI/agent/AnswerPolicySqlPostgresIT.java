@@ -279,8 +279,11 @@ class AnswerPolicySqlPostgresIT {
         long u = user();
         long r = repo(u);
         java.util.UUID run = java.util.UUID.randomUUID();
-        jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps) "
-                + "VALUES (?, ?, ?, 'review', 1, 'RUNNING', 8)", run, u, r);
+        // Phase O0: a RUNNING run needs an owner and a lease (V6 chk_agent_runs_running_has_lease); this test predates
+        // that rule being exercised here and inserted a lease-less RUNNING row, which the database rightly refuses
+        jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, worker_id, "
+                + "lease_expires_at) VALUES (?, ?, ?, 'review', 1, 'RUNNING', 8, 'worker-1', now() + interval '1 minute')",
+                run, u, r);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update(
                         "UPDATE agent_runs SET status = 'WAITING_APPROVAL' WHERE id = ?", run))
                 .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);

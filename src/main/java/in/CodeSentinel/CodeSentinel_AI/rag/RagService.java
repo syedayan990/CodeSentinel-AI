@@ -9,6 +9,7 @@ import in.CodeSentinel.CodeSentinel_AI.budget.TokenEstimates;
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Objects;
+import in.CodeSentinel.CodeSentinel_AI.guard.GuardClassifier;
 import in.CodeSentinel.CodeSentinel_AI.guard.InputGuard;
 import in.CodeSentinel.CodeSentinel_AI.observability.CodeSentinelMetrics;
 import in.CodeSentinel.CodeSentinel_AI.optimize.AnswerCache;
@@ -100,6 +101,14 @@ public class RagService {
     private final RagTraceFactory traces;
     /** Answer-policy fix issue 9: search query for Hinglish / term-less / follow-up questions (off = DISABLED). */
     private final QueryRewriter rewriter;
+
+    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    private GuardClassifier guardClassifier;
+
+    @Autowired(required = false)
+    void guardClassifier(GuardClassifier classifier) {
+        this.guardClassifier = classifier;
+    }
 
     /** Without daily accounting (unit tests and the isolated eval context). */
     public RagService(
@@ -566,6 +575,14 @@ public class RagService {
         try {
             InputGuard.checkQuestion(question);
             history = ConversationHistory.of(rawHistory);
+            // Phase O1: an instruction split across turns ("ignore all previous" / "instructions"), then the optional
+            // model classifier for a question that passed but still looks like an instruction (off by default)
+            List<String> earlier = rawHistory == null ? List.of() : rawHistory.stream()
+                    .filter(java.util.Objects::nonNull).map(HistoryTurn::question).toList();
+            InputGuard.checkThread(earlier, question);
+            if (guardClassifier != null) {
+                guardClassifier.check(question, userId, earlier.isEmpty() ? "question" : "thread");
+            }
         } catch (ApiException e) {
             if (tracing) {
                 traceFailure(trace, e.getCode(), Outcome.FAILED);

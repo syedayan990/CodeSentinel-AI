@@ -128,6 +128,14 @@ public class ApprovalService {
     private final OutboxRepository outbox;
     private final AuditLog audit;
     private final GitHubActionClient github;
+
+    /** Phase O2: GitHub App mode switch; null in unit tests (OAuth). */
+    private in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens repoTokens;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void repoTokens(in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens tokens) {
+        this.repoTokens = tokens;
+    }
     private final ActionProperties props;
     private final TransactionTemplate tx;
 
@@ -664,6 +672,13 @@ public class ApprovalService {
             long userId,
             ApprovalRow approval
     ) {
+
+        // Phase O2: in GitHub App mode there is no OAuth write scope to check. The write permission is the App
+        // installation's "issues: write" for that repository: posting mints a single-use token narrowed to it, and
+        // GitHub refuses that token when the permission was not granted (GITHUB_ACCESS_DENIED, nothing is posted).
+        if (repoTokens != null && repoTokens.appMode()) {
+            return;
+        }
 
         String required = GitHubActionClient.requiredScope(
                 approval.repoPrivate()

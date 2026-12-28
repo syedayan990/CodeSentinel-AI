@@ -9,6 +9,8 @@ package in.CodeSentinel.CodeSentinel_AI.action;
 public enum ActionErrorCode {
 
     GITHUB_REAUTH_REQUIRED,
+    /** Phase O2 (GitHub App mode): the App is not installed for this repository on the user's own account. */
+    GITHUB_APP_NOT_INSTALLED,
     GITHUB_ACCESS_DENIED,
     GITHUB_RATE_LIMITED,
     GITHUB_UNAVAILABLE,

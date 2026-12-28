@@ -43,10 +43,19 @@ class NginxConfigTest {
         return stripComments(Files.readString(DIR.resolve("codesentinel.conf")));
     }
 
+    /** Phase N3: the http-only variant used inside the docker-compose "web" container. */
+    private static String dockerConfig() throws IOException {
+        return stripComments(Files.readString(DIR.resolve("docker/codesentinel.conf")));
+    }
+
     /** location path (with "= " for exact matches) -> body. */
     private static Map<String, String> locations() throws IOException {
+        return locations(config());
+    }
+
+    private static Map<String, String> locations(String config) {
         Map<String, String> out = new LinkedHashMap<>();
-        Matcher m = LOCATION.matcher(config());
+        Matcher m = LOCATION.matcher(config);
         while (m.find()) {
             out.put((m.group(1) == null ? "" : "= ") + m.group(2), m.group(3));
         }
@@ -163,5 +172,32 @@ class NginxConfigTest {
         assertThat(proxy).contains("X-Forwarded-Proto $scheme;").contains("X-Forwarded-Host $host;")
                 .contains("X-Forwarded-Port $server_port;").contains("X-Forwarded-For $remote_addr;");
         assertThat(new TreeSet<>(locations().keySet())).doesNotContain("/api");     // "/api/" only, never "/api"
+    }
+
+    /**
+     * Phase N3: the docker-compose config must route exactly like production (so every check above holds for it too):
+     * the same location blocks, word for word, an upstream on the compose service's port 8080, plain http on port 80
+     * only, and no path to the management port or /mcp.
+     */
+    @Test
+    void theDockerComposeConfigRoutesExactlyLikeProduction() throws Exception {
+        String docker = dockerConfig();
+        Map<String, String> dockerLocations = locations(docker);
+        Map<String, String> productionLocations = locations();
+        assertThat(dockerLocations.keySet()).containsExactlyElementsOf(productionLocations.keySet());
+        productionLocations.forEach((path, body) ->
+                assertThat(normalise(dockerLocations.get(path))).as(path).isEqualTo(normalise(body)));
+
+        Matcher upstream = Pattern.compile("upstream\\s+codesentinel_backend\\s*\\{([^}]*)}").matcher(docker);
+        assertThat(upstream.find()).isTrue();
+        assertThat(upstream.group(1)).containsPattern("server\\s+backend:8080;");
+        assertThat(docker).containsPattern("listen\\s+80;").doesNotContain("443").doesNotContain("ssl")
+                .doesNotContain("8081").doesNotContain("/mcp").doesNotContain("actuator");
+        assertThat(docker).containsPattern("gzip_types[^;]*;").doesNotContain("text/event-stream")
+                .doesNotContain("proxy_ignore_headers");
+    }
+
+    private static String normalise(String block) {
+        return block == null ? null : block.strip().replaceAll("\\s+", " ");
     }
 }

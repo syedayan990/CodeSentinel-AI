@@ -82,7 +82,7 @@ class BudgetWiringTest {
                 "AgentActionDrafter.java",         // metered: run budget + daily reservation per call
                 "RagService.java",                 // embedding metered here; chat via BudgetAdvisor (fail closed)
                 "ChunkEmbedder.java",              // EXCLUDED: repository indexing (bounded by app.indexing.*)
-                "OpenAiEmbeddingSmokeTest.java");  // EXCLUDED: opt-in operator startup check, off by default
+                "EmbeddingStartupCheck.java");     // EXCLUDED: opt-in operator startup check, off by default
     }
 
     @Test

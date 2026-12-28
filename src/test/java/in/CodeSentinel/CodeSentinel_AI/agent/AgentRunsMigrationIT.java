@@ -368,11 +368,17 @@ class AgentRunsMigrationIT {
     class DisposableDatabase {
 
         /** SHA-256 of V1–V5 as approved; later migrations must never require changing them. */
+        /*
+         * Phase O0 follow-up: SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
+         * CRLF -> LF ({@link MigrationFiles#lfBytes}). V1-V4 were first recorded from a Windows working copy where they were
+         * CRLF, so CI's LF checkout failed although the content never changed (each file was committed once; identical
+         * after line-ending normalisation). Any other change to a migration still fails this check.
+         */
         private static final Map<String, String> IMMUTABLE = Map.of(
-                "V1__init.sql", "a041dec0b67a4aad7adb372dbaf5142db1cf51c4c52ef2ba262d6fa9f7ede556",
-                "V2__oauth_tokens_and_repos.sql", "054d71f7121c36f45f3e4ae932a4ea5849dcbe995a871a6c7dcf6a668add95e4",
-                "V3__indexing.sql", "a09244b4b2e984c4e730b891339aea15b0530545b919f952c6dfb82c63a28ab7",
-                "V4__chunk_fulltext_search.sql", "d9517d7d6bb835bc1aef5b4b7a3e836e75d6245f8045640eac099a92b1324b7b",
+                "V1__init.sql", "d5b9ec6bd90ab9e7fa6cf2a15b9360bfb20e9d35e652feb8cb757cbd78891917",
+                "V2__oauth_tokens_and_repos.sql", "a99e2d4fc4cb0dd9caf3084e77bf0a07192ca0eb23e74cc95d4781911af15395",
+                "V3__indexing.sql", "1f9fc021376036702173691c565209e14b5d6bc007f4de6cec4ae822feeaa098",
+                "V4__chunk_fulltext_search.sql", "3e178ae74d25d893a3cfcd85511cec5ece7e530816ed9d8e1ce7b572f9bf2970",
                 "V5__agent_runs.sql", "3f565931479ef31eb479416edbd88f94360e973ebbb72d49cb63abcc12999531");
 
         private static final String CHECK = "23514";
@@ -506,10 +512,11 @@ class AgentRunsMigrationIT {
         @Test
         void v1ToV10AppliedToTheEmptyDatabase() throws SQLException {
             assertThat(migration.success).isTrue();
-            assertThat(migration.migrationsExecuted).isEqualTo(10);
-            assertThat(migration.targetSchemaVersion).isEqualTo("10");
+            assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+                    .isEqualTo(MigrationFiles.count());
+            assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
             assertThat(strings("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank"))
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+                    .containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
             assertThat(strings("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
                     + " AND tablename IN ('agent_runs', 'agent_steps') ORDER BY 1"))
                     .containsExactly("agent_runs", "agent_steps");
@@ -520,13 +527,17 @@ class AgentRunsMigrationIT {
             for (Map.Entry<String, String> e : IMMUTABLE.entrySet()) {
                 try (InputStream in = getClass().getResourceAsStream("/db/migration/" + e.getKey())) {
                     assertThat(in).as(e.getKey()).isNotNull();
-                    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+                    String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                            .digest(MigrationFiles.lfBytes(in.readAllBytes())));
                     assertThat(sha).as(e.getKey()).isEqualTo(e.getValue());
                 }
             }
             MigrationInfo[] applied = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().info().applied();
-            assertThat(applied).hasSize(10);
+            // Phase O0: was hasSize(10); every migration on the classpath, numbered 1..n without gaps, must be applied
+            assertThat(MigrationFiles.versions())
+                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, MigrationFiles.count()).boxed().toList());
+            assertThat(applied).hasSize(MigrationFiles.count());
         }
 
         @Test
@@ -585,8 +596,19 @@ class AgentRunsMigrationIT {
                 "FAILED", "WAITING_APPROVAL", "EXECUTING", "CANCELLED"})
         void everyAllowedRunStatusIsAccepted(String status) throws SQLException {
             UUID id = UUID.randomUUID();
-            if (Set.of("WAITING_APPROVAL", "EXECUTING", "CANCELLED").contains(status)) {
-                // V7: these states are allowed only on ACTION runs, which need a COMPLETED review run as source
+            if (status.equals("CANCELLED")) {
+                // Phase O0: V7 made CANCELLED action-only; V13 (Phase K) lets a user cancel a REVIEW run as well
+                // (chk_agent_runs_action_states, V13 line 9), so a review run may now be CANCELLED ...
+                exec(run(id, alice, aliceRepo, "'g'", 1, status, 1, 0, "NULL"));
+                // ... and an ACTION run still may be, too
+                UUID source = UUID.randomUUID();
+                exec(run(source, alice, aliceRepo, "'g'", 1, "COMPLETED", 1, 0, "NULL"));
+                exec("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, run_kind,"
+                        + " source_run_id) VALUES ('" + UUID.randomUUID() + "', " + alice + ", " + aliceRepo
+                        + ", 'g', 1, 'CANCELLED', 1, 'ACTION', '" + source + "')");
+            } else if (Set.of("WAITING_APPROVAL", "EXECUTING").contains(status)) {
+                // V7 (unchanged by V13): these states are allowed only on ACTION runs, which need a COMPLETED review
+                // run as source
                 rejects(CHECK, run(id, alice, aliceRepo, "'g'", 1, status, 1, 0, "NULL"));
                 UUID source = UUID.randomUUID();
                 exec(run(source, alice, aliceRepo, "'g'", 1, "COMPLETED", 1, 0, "NULL"));

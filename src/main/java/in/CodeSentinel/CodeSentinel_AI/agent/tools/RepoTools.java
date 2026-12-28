@@ -401,7 +401,9 @@ public final class RepoTools {
      * taint recorded. If recording fails, nothing is returned: the failure is kept and the call fails.
      */
     private String render(Map<String, Object> fields, String rawContent) {
-        String content = cleanForModel(rawContent);
+        // Phase O1: the file (when the tool has one) names where a quarantined suppression line came from
+        Object path = fields.get("path");
+        String content = cleanForModel(rawContent, path instanceof String p ? p : null);
         fields.put("content", content);
         String full = json.writeValueAsString(fields);
         int granted = output.reserve(full.length());
@@ -427,9 +429,9 @@ public final class RepoTools {
         }
     }
 
-    private String cleanForModel(String rawContent) {
+    private String cleanForModel(String rawContent, String source) {
         try {
-            return taint.inspect(rawContent);
+            return taint.inspect(rawContent, source);
         } catch (RuntimeException e) {
             taintFailure.compareAndSet(null, e);
             throw new ToolFailure(AgentErrorCode.TOOL_FAILED);

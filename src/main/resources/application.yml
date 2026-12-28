@@ -332,6 +332,30 @@ app:
       "[gpt-5.4-nano-2026-03-17]": gpt-5.4-nano
 
 
+# Phase O1: optional model classifier of the input guard. OFF by default. When on, a question or agent goal that
+# passed the input-guard patterns but still looks like an instruction to the assistant (InputGuard.suspicion >= 2)
+# gets a one-word INJECTION / SAFE verdict from a small model. Timeout, error, unreadable answer or exhausted budget:
+# the pattern verdict stands (never blocks the user). Metered on the daily budget (operation guard_classifier).
+# The text is never logged or stored.
+codesentinel:
+  guard:
+    classifier:
+      enabled: ${CODESENTINEL_GUARD_CLASSIFIER_ENABLED:false}
+      model: gpt-5.4-nano
+      timeout: 1500ms
+      max-completion-tokens: 64
+      reasoning-effort: minimal
+  # Phase O2: how repository access works. oauth (default) = the signed-in user OAuth token, exactly as before.
+  # app = the CodeSentinel GitHub App: per-repository, per-permission installation tokens of at most one hour
+  # (docs/github-app.md). Sign-in is GitHub OAuth in both modes. The private key comes only from the environment.
+  github:
+    auth-mode: ${CODESENTINEL_GITHUB_AUTH_MODE:oauth}
+    app:
+      id: ${GITHUB_APP_ID:}
+      private-key: ${GITHUB_APP_PRIVATE_KEY:}
+      private-key-path: ${GITHUB_APP_PRIVATE_KEY_PATH:}
+      install-url: ${GITHUB_APP_INSTALL_URL:}
+
 server:
   port: 8080
   # Phase L2: behind the reverse proxy (deploy/nginx) the external scheme/host/port come from X-Forwarded-* headers, so
