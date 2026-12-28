@@ -20,6 +20,8 @@ public enum AgentErrorCode {
     BINARY_FILE,
     GITHUB_ACCESS_DENIED,
     GITHUB_REAUTH_REQUIRED,
+    /** Phase O2 (GitHub App mode): the App is not installed for this repository on the user's own account. */
+    GITHUB_APP_NOT_INSTALLED,
     GITHUB_RATE_LIMITED,
     GITHUB_UNAVAILABLE,
     PR_CHANGED_DURING_REVIEW,

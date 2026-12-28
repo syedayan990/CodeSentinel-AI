@@ -126,7 +126,7 @@ public class GitHubPrClient {
 
     public PullRequest getPullRequest(long userId, String fullName, int number) {
         URI uri = uri(fullName, "pulls", String.valueOf(positive(number)));
-        PullDto dto = call(() -> tokens.withToken(userId, token -> http.get().uri(uri)
+        PullDto dto = call(() -> tokens.withRepoToken(userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.PULL_REQUEST_READ, token -> http.get().uri(uri)
                 .headers(h -> h.setBearerAuth(token)).retrieve().body(PullDto.class)));
         if (dto == null || dto.number() == null || dto.number() != number || dto.head() == null || dto.base() == null
                 || !validSha(dto.head().sha()) || !validSha(dto.base().sha())) {
@@ -150,7 +150,7 @@ public class GitHubPrClient {
         for (int page = 1; page <= pages && unique.size() <= maxFiles; page++) {
             URI uri = UriComponentsBuilder.fromUri(uri(fullName, "pulls", String.valueOf(positive(pr.number())), "files"))
                     .queryParam("per_page", FILES_PER_PAGE).queryParam("page", page).build(true).toUri();
-            List<FileDto> batch = call(() -> tokens.withToken(userId, token -> http.get().uri(uri)
+            List<FileDto> batch = call(() -> tokens.withRepoToken(userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.PULL_REQUEST_READ, token -> http.get().uri(uri)
                     .headers(h -> h.setBearerAuth(token)).retrieve()
                     .body(new ParameterizedTypeReference<List<FileDto>>() {
                     })));
@@ -185,7 +185,7 @@ public class GitHubPrClient {
             throw new IllegalArgumentException("maxChars must be positive");
         }
         URI uri = uri(fullName, "pulls", String.valueOf(positive(number)));
-        return call(() -> tokens.withToken(userId, token -> http.get().uri(uri)
+        return call(() -> tokens.withRepoToken(userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.PULL_REQUEST_READ, token -> http.get().uri(uri)
                 .headers(h -> {
                     h.setBearerAuth(token);
                     h.setAccept(List.of(DIFF));
@@ -213,7 +213,7 @@ public class GitHubPrClient {
             b.pathSegment(segment);
         }
         URI uri = b.queryParam("ref", commitSha).build().encode().toUri();
-        byte[] bytes = call(() -> tokens.withToken(userId, token -> http.get().uri(uri)
+        byte[] bytes = call(() -> tokens.withRepoToken(userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.PULL_REQUEST_READ, token -> http.get().uri(uri)
                 .headers(h -> {
                     h.setBearerAuth(token);
                     h.setAccept(List.of(RAW));

@@ -23,12 +23,22 @@ public class GitHubClient {
 
     private final RestClient http;
     private final TokenVault tokenVault;
+    /** Phase O2: which token a repository call uses (OAuth or GitHub App); null = OAuth (tests). */
+    private final RepoAccessTokens repoTokens;
 
+    /** OAuth only, as before Phase O (unit tests). */
+    public GitHubClient(TokenVault tokenVault, String baseUrl) {
+        this(tokenVault, baseUrl, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
     public GitHubClient(
             TokenVault tokenVault,
-            @Value("${app.github.api-url}") String baseUrl
+            @Value("${app.github.api-url}") String baseUrl,
+            RepoAccessTokens repoTokens
     ) {
         this.tokenVault = tokenVault;
+        this.repoTokens = repoTokens;
 
         SimpleClientHttpRequestFactory factory =
                 new SimpleClientHttpRequestFactory();
@@ -82,6 +92,11 @@ public class GitHubClient {
             );
         }
 
+        // Phase O2: in GitHub App mode the choice is the App installation on the user's own account
+        if (repoTokens != null && repoTokens.appMode()) {
+            return repoTokens.installedRepositories(userId, page);
+        }
+
         String accessToken = tokenVault.getAccessToken(
                 userId,
                 TokenVault.GITHUB
@@ -118,7 +133,19 @@ public class GitHubClient {
 
     /** True when the stored GitHub token carries the "repo" scope, which GitHub requires for private repositories. */
     public boolean canReadPrivateRepos(Long userId) {
+        // Phase O2: in App mode private access is what the installation grants, repository by repository
+        if (repoTokens != null && repoTokens.appMode()) {
+            return true;
+        }
         return tokenVault.getScopes(userId, TokenVault.GITHUB).contains("repo");
+    }
+
+    /** Phase O2: the token for one repository call: the user's OAuth token, or a narrowed installation token. */
+    private String repoToken(Long userId, String fullName) {
+        if (repoTokens == null) {
+            return tokenVault.getAccessToken(userId, TokenVault.GITHUB);
+        }
+        return repoTokens.token(userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.CONTENTS_READ);
     }
 
     // ==========================================
@@ -142,10 +169,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = tokenVault.getAccessToken(
-                userId,
-                TokenVault.GITHUB
-        );
+        String accessToken = repoToken(userId, owner + "/" + name);   // Phase O2
 
         return http.get()
 
@@ -184,10 +208,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = tokenVault.getAccessToken(
-                userId,
-                TokenVault.GITHUB
-        );
+        String accessToken = repoToken(userId, fullName);   // Phase O2
 
         GitHubCommit commit = http.get()
 
@@ -237,10 +258,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = tokenVault.getAccessToken(
-                userId,
-                TokenVault.GITHUB
-        );
+        String accessToken = repoToken(userId, fullName);   // Phase O2
 
         GitHubTree tree = http.get()
 
@@ -299,10 +317,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = tokenVault.getAccessToken(
-                userId,
-                TokenVault.GITHUB
-        );
+        String accessToken = repoToken(userId, fullName);   // Phase O2
 
         GitHubBlob blob = http.get()
 
@@ -379,10 +394,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = tokenVault.getAccessToken(
-                userId,
-                TokenVault.GITHUB
-        );
+        String accessToken = repoToken(userId, fullName);   // Phase O2
 
         GitHubCompare compare = http.get()
 

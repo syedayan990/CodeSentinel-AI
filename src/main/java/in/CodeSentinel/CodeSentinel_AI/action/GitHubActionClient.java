@@ -248,8 +248,8 @@ public class GitHubActionClient {
         URI requestUri = uri(fullName, "issues");
 
         ItemDto dto = call(() ->
-                tokens.withToken(
-                        userId,
+                tokens.withRepoToken(
+                        userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.ISSUES_WRITE,
                         token -> http.post()
                                 .uri(requestUri)
                                 .headers(headers -> headers.setBearerAuth(token))
@@ -302,8 +302,8 @@ public class GitHubActionClient {
         );
 
         ItemDto dto = call(() ->
-                tokens.withToken(
-                        userId,
+                tokens.withRepoToken(
+                        userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.ISSUES_WRITE,
                         token -> http.post()
                                 .uri(requestUri)
                                 .headers(headers -> headers.setBearerAuth(token))
@@ -370,7 +370,7 @@ public class GitHubActionClient {
                     .encode()
                     .toUri();
 
-            List<ItemDto> items = list(userId, requestUri);
+            List<ItemDto> items = list(userId, fullName, requestUri);
 
             for (ItemDto issue : items) {
 
@@ -445,7 +445,7 @@ public class GitHubActionClient {
                     .encode()
                     .toUri();
 
-            List<ItemDto> comments = list(userId, requestUri);
+            List<ItemDto> comments = list(userId, fullName, requestUri);
 
             for (ItemDto comment : comments) {
 
@@ -483,12 +483,13 @@ public class GitHubActionClient {
 
     private List<ItemDto> list(
             long userId,
+            String fullName,
             URI requestUri
     ) {
 
         List<ItemDto> items = call(() ->
-                tokens.withToken(
-                        userId,
+                tokens.withRepoToken(
+                        userId, fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose.ISSUES_READ,
                         token -> http.get()
                                 .uri(requestUri)
                                 .headers(headers -> headers.setBearerAuth(token))
@@ -711,6 +712,16 @@ public class GitHubActionClient {
                         ActionErrorCode.GITHUB_REAUTH_REQUIRED,
                         false
                 );
+            }
+
+            // Phase O2: GitHub App mode failures (from the token source) keep their meaning
+            switch (e.code()) {
+                case GITHUB_APP_NOT_INSTALLED -> throw new GitHubActionException(ActionErrorCode.GITHUB_APP_NOT_INSTALLED, false);
+                case GITHUB_ACCESS_DENIED -> throw new GitHubActionException(ActionErrorCode.GITHUB_ACCESS_DENIED, false);
+                case GITHUB_RATE_LIMITED -> throw new GitHubActionException(ActionErrorCode.GITHUB_RATE_LIMITED, true);
+                case GITHUB_UNAVAILABLE -> throw new GitHubActionException(ActionErrorCode.GITHUB_UNAVAILABLE, true);
+                default -> {
+                }
             }
 
             throw new GitHubActionException(

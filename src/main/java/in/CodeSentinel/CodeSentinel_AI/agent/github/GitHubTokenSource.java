@@ -17,4 +17,13 @@ public interface GitHubTokenSource {
      * @throws GitHubPrException with GITHUB_REAUTH_REQUIRED when no usable token is stored
      */
     <T> T withToken(long userId, TokenCallback<T> callback);
+
+    /**
+     * Phase O2: as {@link #withToken}, for a call on one repository with a known purpose. In GitHub App mode the
+     * token is an installation token narrowed to that repository and purpose; by default (and in OAuth mode) it is
+     * exactly {@link #withToken}.
+     */
+    default <T> T withRepoToken(long userId, String fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose purpose, TokenCallback<T> callback) {
+        return withToken(userId, callback);
+    }
 }

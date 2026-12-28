@@ -43,6 +43,15 @@ export function getGitHubAccess(options) {
   return apiRequest('/api/github/access', options);
 }
 
+/**
+ * GET /api/github/app  (github/app/GitHubAppController)
+ * Phase O2: how repository access works ("oauth" or "app") and, in App mode, where to install the GitHub App.
+ * @returns {Promise<{authMode:string, installUrl:string}>}
+ */
+export function getGitHubAppInfo(options) {
+  return apiRequest('/api/github/app', options);
+}
+
 /*
  * Adapters for the CodeSentinel REST API. Every shape below was read from the backend source
  * (controllers and DTO records) on 2026-12-26; nothing here is guessed.

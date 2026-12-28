@@ -1,6 +1,7 @@
 import { CircleAlert, RotateCcw, WifiOff } from 'lucide-react';
 import { Button } from './Button';
 import { EmptyState, Skeleton } from './Indicators';
+import { GitHubAppInstallLink } from '../repos/GitHubAppInstallLink';
 
 /**
  * Loading and failure states for data read from the CodeSentinel API, in the same visual language
@@ -58,6 +59,7 @@ export function InlineError({ error, onRetry, className = '' }) {
         {error.message}
         {error.retryAfterSeconds != null ? ` Try again in ${error.retryAfterSeconds} s.` : ''}
         {error.code ? <span className="mono text-ink-3"> ({error.code})</span> : null}
+        {error.code === 'GITHUB_APP_NOT_INSTALLED' ? <GitHubAppInstallLink className="ml-2" /> : null}
       </span>
       {onRetry && (
         <Button size="sm" variant="ghost" onClick={() => onRetry()}>

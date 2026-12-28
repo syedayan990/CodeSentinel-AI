@@ -223,13 +223,18 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
     /** Operation tag of this call (metrics, ledger purpose): {@link #OPERATION} when it names a known one, else chat. */
     private static String operation(ChatClientRequest request) {
         Object v = request.context().get(OPERATION);
-        return CodeSentinelMetrics.OP_QUERY_REWRITE.equals(v) ? CodeSentinelMetrics.OP_QUERY_REWRITE
-                : CodeSentinelMetrics.OP_CHAT;
+        if (CodeSentinelMetrics.OP_QUERY_REWRITE.equals(v) || CodeSentinelMetrics.OP_GUARD_CLASSIFIER.equals(v)) {
+            return (String) v;                       // Phase O1: the guard classifier is its own operation
+        }
+        return CodeSentinelMetrics.OP_CHAT;
     }
 
     private static String purpose(String operation, boolean stream) {
         if (CodeSentinelMetrics.OP_QUERY_REWRITE.equals(operation)) {
             return "query-rewrite";
+        }
+        if (CodeSentinelMetrics.OP_GUARD_CLASSIFIER.equals(operation)) {
+            return "guard-classifier";
         }
         return stream ? "chat-stream" : "chat";
     }

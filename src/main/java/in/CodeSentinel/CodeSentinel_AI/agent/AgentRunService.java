@@ -4,6 +4,7 @@ import in.CodeSentinel.CodeSentinel_AI.budget.DailyTokenLedger;
 import in.CodeSentinel.CodeSentinel_AI.common.ApiException;
 import org.springframework.beans.factory.annotation.Autowired;
 import java.util.Objects;
+import in.CodeSentinel.CodeSentinel_AI.guard.GuardClassifier;
 import in.CodeSentinel.CodeSentinel_AI.guard.InputGuard;
 import in.CodeSentinel.CodeSentinel_AI.guard.TaintLabel;
 import org.slf4j.Logger;
@@ -47,6 +48,14 @@ public class AgentRunService {
     /** Part 10: early refusal when the owner's daily budget is already used up (each model call still reserves). */
     private final DailyTokenLedger ledger;
 
+    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    private GuardClassifier guardClassifier;
+
+    @Autowired(required = false)
+    void guardClassifier(GuardClassifier classifier) {
+        this.guardClassifier = classifier;
+    }
+
     /** Without daily accounting (unit tests that do not exercise it). */
     public AgentRunService(AgentRunRepository runs, AgentProperties props, AgentWorker worker) {
         this(runs, props, worker, DailyTokenLedger.DISABLED);
@@ -85,6 +94,9 @@ public class AgentRunService {
         }
         // Part 9: a review run is read-only, so only the always-blocked injection categories apply.
         InputGuard.checkGoal(cleanGoal, false);
+        if (guardClassifier != null) {
+            guardClassifier.check(cleanGoal, userId, "goal");          // Phase O1: off by default
+        }
         if (maxTokens != null && (maxTokens < TokenBudget.MIN_RUN_BUDGET || maxTokens > props.maxTotalTokens())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TOKEN_BUDGET", "maxTokens must be between "
                     + TokenBudget.MIN_RUN_BUDGET + " and " + props.maxTotalTokens() + ".");

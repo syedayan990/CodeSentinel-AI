@@ -18,9 +18,45 @@ import org.springframework.stereotype.Component;
 public class TokenVaultGitHubTokenSource implements GitHubTokenSource {
 
     private final TokenVault vault;
+    /** Phase O2: null = OAuth only (tests). */
+    private final in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens repoTokens;
 
     public TokenVaultGitHubTokenSource(TokenVault vault) {
+        this(vault, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public TokenVaultGitHubTokenSource(TokenVault vault, in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens repoTokens) {
         this.vault = vault;
+        this.repoTokens = repoTokens;
+    }
+
+    /**
+     * Phase O2: in GitHub App mode a narrowed installation token (released, i.e. revoked, right after a write);
+     * otherwise exactly {@link #withToken}. GitHub App failures become code-only exceptions.
+     */
+    @Override
+    public <T> T withRepoToken(long userId, String fullName, in.CodeSentinel.CodeSentinel_AI.github.app.RepoPurpose purpose, TokenCallback<T> callback) {
+        if (repoTokens == null || !repoTokens.appMode()) {
+            return withToken(userId, callback);
+        }
+        String token;
+        try {
+            token = repoTokens.token(userId, fullName, purpose);
+        } catch (ApiException e) {
+            throw new GitHubPrException(switch (e.getCode()) {
+                case "GITHUB_APP_NOT_INSTALLED" -> AgentErrorCode.GITHUB_APP_NOT_INSTALLED;
+                case "GITHUB_REAUTH_REQUIRED" -> AgentErrorCode.GITHUB_REAUTH_REQUIRED;
+                case "GITHUB_RATE_LIMITED" -> AgentErrorCode.GITHUB_RATE_LIMITED;
+                case "GITHUB_APP_PERMISSION_MISSING", "INVALID_REPOSITORY" -> AgentErrorCode.GITHUB_ACCESS_DENIED;
+                default -> AgentErrorCode.GITHUB_UNAVAILABLE;
+            });
+        }
+        try {
+            return callback.apply(token);
+        } finally {
+            repoTokens.release(token, purpose);
+        }
     }
 
     @Override
