@@ -35,7 +35,7 @@ import java.util.Objects;
  * calls and action-drafting calls. Explicitly NOT counted here: repository-indexing embeddings ({@code ChunkEmbedder}),
  * which are bounded by {@code app.indexing.*} (files and bytes per index) and, since Phase J, by their OWN per-user
  * daily budget ({@code IndexingBudget}, {@code app.budget.daily-index-tokens-per-user}, separate Redis keys) - never
- * by this chat budget; and the opt-in operator startup check {@code OpenAiEmbeddingSmokeTest} (one fixed sentence, off by
+ * by this chat budget; and the opt-in operator startup check {@code EmbeddingStartupCheck} (one fixed sentence, off by
  * default, no user). {@code BudgetWiringTest} pins this list: a new model call site fails it until it is metered.
  */
 public interface DailyTokenLedger {

@@ -1,0 +1,14 @@
+# Build context of the backend Dockerfile (repo root). Allow-list: only what the Maven build needs goes in, so
+# node_modules, target, dist, .git, .env files, IDE folders, docs and test sources never reach the build.
+*
+!mvnw
+!pom.xml
+!.mvn/
+!src/main/
+
+# never, even if inside an allowed folder
+.mvn/wrapper/maven-wrapper.jar
+**/.env
+**/.env.*
+**/*.pem
+**/*.key

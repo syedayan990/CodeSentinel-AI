@@ -1,0 +1,18 @@
+# CodeSentinel AI - Prometheus scrape configuration for the root docker-compose.yml "observability" profile (Phase N3).
+# Same job as prometheus.yml; only the target differs: the backend's management port inside the compose network
+# (it is never published to the host). The standalone observability/docker-compose.yml keeps using prometheus.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: codesentinel
+    metrics_path: /actuator/prometheus
+    scheme: http
+    basic_auth:
+      username: prometheus
+      # mounted from observability/prometheus/scrape_password (git-ignored); same value as PROMETHEUS_SCRAPE_PASSWORD
+      password_file: /etc/prometheus/scrape_password
+    static_configs:
+      - targets:
+          - backend:8081

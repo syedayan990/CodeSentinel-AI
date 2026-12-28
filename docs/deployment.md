@@ -11,6 +11,9 @@ browser ──HTTPS──> nginx (deploy/nginx/codesentinel.conf)
                     Spring Boot management :8081 (health, Prometheus)   (private, never proxied)
 ```
 
+**Just want to run it on your machine?** `docker compose up --build` starts everything over plain http on
+`http://localhost`: see [docker.md](docker.md). This page is about a real server with HTTPS.
+
 ## 1. Security rule first: only the proxy may reach the backend
 
 The backend trusts the proxy's `X-Forwarded-Proto/Host/Port/For` headers
