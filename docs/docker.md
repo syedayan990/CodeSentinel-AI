@@ -8,7 +8,7 @@ TLS in front ([deployment.md](deployment.md)).
 
 | Service    | Image                                      | Reachable from                  |
 |------------|--------------------------------------------|---------------------------------|
-| `web`      | built from `frontend/Dockerfile` (nginx 1.30) | your browser, `http://localhost` (host port `APP_HTTP_PORT`, default 80) |
+| `web`      | built from `frontend/Dockerfile` (nginx 1.30) | your browser on this machine, `http://localhost` (`APP_HTTP_BIND`, default `127.0.0.1`; host port `APP_HTTP_PORT`, default 80) |
 | `backend`  | built from `Dockerfile` (Java 21 JRE)      | only `web`, inside the compose network (8080; management 8081) |
 | `postgres` | `pgvector/pgvector:pg18` (PostgreSQL 18)   | only `backend`                  |
 | `redis`    | `redis:7.4-alpine`                         | only `backend`                  |
@@ -30,6 +30,13 @@ docker compose up --build
 Open **http://localhost**. The first start builds both images and runs the database migrations (V1 to V13), which
 takes a few minutes. Stop with `docker compose down`; add `-v` to also delete the database and Redis volumes.
 
+If http://localhost does not open on Windows (it can resolve to the IPv6 address `::1`, while the app listens on
+`127.0.0.1`), use **http://127.0.0.1**, and use that same host everywhere: in `APP_PUBLIC_BASE_URL`,
+`APP_FRONTEND_ORIGIN` and the GitHub OAuth callback URL. Cookies and the OAuth callback only work on one host name.
+
+The app is reachable only from this machine by default. To open it to your local network, set
+`APP_HTTP_BIND=0.0.0.0`; it then runs over plain http with non-Secure cookies, so only do that on a network you trust.
+
 ### Required keys in `.env`
 
 | Key | What to put there |
@@ -49,7 +56,8 @@ AUTH_COOKIE_SECURE=false
 ```
 
 `DB_URL`, `REDIS_HOST`, `REDIS_PORT` and `MANAGEMENT_PORT` in `.env` are ignored here: compose sets the addresses inside
-its network. Optional: `DB_NAME` (default `codesentinel`), `REDIS_PASSWORD` (Redis then requires it), `APP_HTTP_PORT`.
+its network. Optional: `DB_NAME` (default `codesentinel`), `REDIS_PASSWORD` (Redis then requires it), `APP_HTTP_PORT`,
+`APP_HTTP_BIND` (default `127.0.0.1`).
 
 ### GitHub sign-in
 

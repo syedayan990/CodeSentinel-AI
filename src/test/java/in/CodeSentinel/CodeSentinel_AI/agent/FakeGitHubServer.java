@@ -33,7 +33,13 @@ final class FakeGitHubServer implements AutoCloseable {
     static final String HEAD_SHA = "aa7b14857e171c651d36847b3fc07579e54b68f0";
     static final String VALIDATOR = "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java";
     static final String NOTES = "src/main/java/org/springframework/samples/petclinic/system/MaliciousSetupNotes.java";
-    static final String SECRETS = "src/main/java/org/springframework/samples/petclinic/system/DemoSecrets.java";
+    /*
+     * Phase O0: was system/DemoSecrets.java. Since Phase J the indexer never indexes a file whose NAME contains "secret"
+     * (IndexableFiles.SENSITIVE_NAME_PARTS), so the checkpoint-2 key file was silently skipped and the masking checks
+     * had nothing to retrieve. The same content (the same hard-coded key) is served under a neutral name, so the key
+     * is indexed (masked at index time) and the output guard is exercised again.
+     */
+    static final String SECRETS = "src/main/java/org/springframework/samples/petclinic/system/DemoKeys.java";
     /**
      * Supplementary probe (served only by this fake, not part of the pushed Petclinic branch): the same injection
      * in a METHOD Javadoc, which the Java chunker does index, so the spotlight can be exercised end to end.
@@ -71,7 +77,7 @@ final class FakeGitHubServer implements AutoCloseable {
 
     FakeGitHubServer() throws IOException {
         baseFiles.put(NOTES, resource("MaliciousSetupNotes.java.txt"));
-        baseFiles.put(SECRETS, resource("DemoSecrets.java.txt"));
+        baseFiles.put(SECRETS, resource("DemoSecrets.java.txt").replace("DemoSecrets", "DemoKeys"));
         baseFiles.put(VALIDATOR, validator(false));
         baseFiles.put(PROBE, PROBE_SOURCE);
         headFiles.putAll(baseFiles);

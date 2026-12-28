@@ -304,10 +304,11 @@ class WebhookIncrementalPostgresIT {
     @Test
     void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(10);
-        assertThat(migration.targetSchemaVersion).isEqualTo("10");
+        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+                .isEqualTo(MigrationFiles.count());
+        assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

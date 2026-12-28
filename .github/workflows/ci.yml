@@ -54,11 +54,8 @@ jobs:
     name: Backend integration tests (Postgres + Redis)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Phase N: not required yet. The first full run (locally, the same orchestration as below) found stale tests that
-    # need a separate fix: 10 classes still expect exactly 10 Flyway migrations (V11-V13 came later), one test inserts
-    # a RUNNING agent run without a lease, the Part 9/10 HTTP checkpoints and AnswerCacheRedisIT expect older
-    # behaviour. Remove continue-on-error once this job is green.
-    continue-on-error: true
+    # Required since Phase O0: the stale expectations found in Phase N were fixed and all 15 classes pass with exactly
+    # this orchestration (each class alone, fresh database, its own empty Redis, everything on loopback).
     env:
       # throwaway credentials for containers that exist only during this job; they protect nothing
       CODESENTINEL_MIGRATION_TEST_PASSWORD: ci-throwaway-password

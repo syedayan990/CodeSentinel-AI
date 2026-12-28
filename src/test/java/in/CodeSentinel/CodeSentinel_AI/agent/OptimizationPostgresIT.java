@@ -221,6 +221,48 @@ class OptimizationPostgresIT {
         }
     }
 
+    /**
+     * Phase O0: tied candidates come back in one stable order. 50 chunks share the SAME embedding and the SAME text, so
+     * their vector distances and keyword scores tie exactly, and there are more of them than vector-top-k (40), so the
+     * tie-breaker (c.id, HybridRetriever) decides which ones make the cut. Before it, tied rows came back in any order
+     * under concurrent load; now every call, sequential or concurrent, gets the identical result, lowest ids first.
+     */
+    @Test
+    void tiedCandidatesAlwaysComeBackInTheSameOrder() throws Exception {
+        long tiedRepo = repo(userA, 777);
+        List<Long> ids = new ArrayList<>();
+        for (int i = 0; i < 50; i++) {
+            // file names are inserted in reverse, so id order and name order disagree: only c.id can explain the result
+            String file = "src/tied/Tied" + String.format("%02d", 49 - i) + ".java";
+            ids.add(jdbc.queryForObject("""
+                    INSERT INTO code_chunks (repo_id, file_path, language, chunk_type, symbol_name, start_line, end_line,
+                                             content, content_hash, commit_sha, embedding_model, embedding)
+                    VALUES (?, ?, 'java', 'TYPE', ?, 1, 5, 'class Tied { int tiedValue; }', ?, ?,
+                            'text-embedding-3-small', ?::vector) RETURNING id""", Long.class,
+                    tiedRepo, file, "Tied" + i, QuestionKey.exactHash("tied" + i), SHA, unit(9)));
+        }
+        String question = "What is tiedValue in Tied?";
+        RetrievalResult first = retriever.retrieve(userA, tiedRepo, question, unitVector(9));
+        List<Long> returned = first.chunks().stream().map(c -> c.chunk().id()).toList();
+        assertThat(returned).isNotEmpty().isSubsetOf(ids);
+        assertThat(returned).as("ties are broken by id: lowest ids first, ascending").isSorted()
+                .containsExactlyElementsOf(ids.stream().sorted().limit(returned.size()).toList());
+
+        for (int i = 0; i < 40; i++) {
+            assertThat(retriever.retrieve(userA, tiedRepo, question, unitVector(9))).as("sequential call " + i)
+                    .isEqualTo(first);
+        }
+        List<Future<RetrievalResult>> concurrent = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(8)) {
+            for (int i = 0; i < 40; i++) {
+                concurrent.add(pool.submit(() -> retriever.retrieve(userA, tiedRepo, question, unitVector(9))));
+            }
+            for (Future<RetrievalResult> f : concurrent) {
+                assertThat(f.get(60, TimeUnit.SECONDS)).as("concurrent call").isEqualTo(first);
+            }
+        }
+    }
+
     private Repo repoEntity(long id, long owner, String sha) {
         Repo r = new Repo(owner, 555L, "octo/shop", "main", false);
         ReflectionTestUtils.setField(r, "id", id);
@@ -232,8 +274,9 @@ class OptimizationPostgresIT {
 
     @Test
     void v1ToV10AreAppliedAndV9HasEverythingTheCacheNeeds() {
-        assertThat(migration.migrationsExecuted).isEqualTo(10);
-        assertThat(migration.targetSchemaVersion).isEqualTo("10");
+        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+                .isEqualTo(MigrationFiles.count());
+        assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
 
         Map<String, String> types = new java.util.HashMap<>();
         jdbc.query("""

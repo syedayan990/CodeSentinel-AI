@@ -311,8 +311,11 @@ class Part10OptimizationHttpIT {
     void aStreamedCacheHitIsMetaThenDoneWithTheRoute() throws Exception {
         int chats = openAi.chatCalls.size();
         List<String[]> events = stream("What does PetValidator validate?");
-        assertThat(events).extracting(e -> e[0]).containsExactly("meta", "done");
-        JsonNode done = json.readTree(events.get(1)[1]);
+        // Phase O0: was ("meta", "done"). Since Phase I the stream opens with a live "status" step event (the step list
+        // the user sees while the answer is prepared), so a cache hit is status, meta, done
+        assertThat(events).extracting(e -> e[0]).containsExactly("status", "meta", "done");
+        assertThat(json.readTree(events.get(0)[1]).has("stage")).as("the first event is a step event").isTrue();
+        JsonNode done = json.readTree(events.get(2)[1]);
         assertThat(done.get("answeredBy").asString()).isEqualTo("cache");
         assertThat(done.get("found").asBoolean()).isTrue();
         assertThat(openAi.chatCalls.size()).isEqualTo(chats);

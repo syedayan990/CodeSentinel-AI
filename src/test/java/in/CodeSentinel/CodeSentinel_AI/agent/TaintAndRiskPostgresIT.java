@@ -183,7 +183,8 @@ class TaintAndRiskPostgresIT {
     @Test
     void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted).isEqualTo(10);
+        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+                .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

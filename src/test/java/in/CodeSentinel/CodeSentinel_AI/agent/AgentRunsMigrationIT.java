@@ -506,10 +506,11 @@ class AgentRunsMigrationIT {
         @Test
         void v1ToV10AppliedToTheEmptyDatabase() throws SQLException {
             assertThat(migration.success).isTrue();
-            assertThat(migration.migrationsExecuted).isEqualTo(10);
-            assertThat(migration.targetSchemaVersion).isEqualTo("10");
+            assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+                    .isEqualTo(MigrationFiles.count());
+            assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
             assertThat(strings("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank"))
-                    .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
+                    .containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
             assertThat(strings("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
                     + " AND tablename IN ('agent_runs', 'agent_steps') ORDER BY 1"))
                     .containsExactly("agent_runs", "agent_steps");
@@ -526,7 +527,10 @@ class AgentRunsMigrationIT {
             }
             MigrationInfo[] applied = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().info().applied();
-            assertThat(applied).hasSize(10);
+            // Phase O0: was hasSize(10); every migration on the classpath, numbered 1..n without gaps, must be applied
+            assertThat(MigrationFiles.versions())
+                    .isEqualTo(java.util.stream.IntStream.rangeClosed(1, MigrationFiles.count()).boxed().toList());
+            assertThat(applied).hasSize(MigrationFiles.count());
         }
 
         @Test
@@ -585,8 +589,19 @@ class AgentRunsMigrationIT {
                 "FAILED", "WAITING_APPROVAL", "EXECUTING", "CANCELLED"})
         void everyAllowedRunStatusIsAccepted(String status) throws SQLException {
             UUID id = UUID.randomUUID();
-            if (Set.of("WAITING_APPROVAL", "EXECUTING", "CANCELLED").contains(status)) {
-                // V7: these states are allowed only on ACTION runs, which need a COMPLETED review run as source
+            if (status.equals("CANCELLED")) {
+                // Phase O0: V7 made CANCELLED action-only; V13 (Phase K) lets a user cancel a REVIEW run as well
+                // (chk_agent_runs_action_states, V13 line 9), so a review run may now be CANCELLED ...
+                exec(run(id, alice, aliceRepo, "'g'", 1, status, 1, 0, "NULL"));
+                // ... and an ACTION run still may be, too
+                UUID source = UUID.randomUUID();
+                exec(run(source, alice, aliceRepo, "'g'", 1, "COMPLETED", 1, 0, "NULL"));
+                exec("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, run_kind,"
+                        + " source_run_id) VALUES ('" + UUID.randomUUID() + "', " + alice + ", " + aliceRepo
+                        + ", 'g', 1, 'CANCELLED', 1, 'ACTION', '" + source + "')");
+            } else if (Set.of("WAITING_APPROVAL", "EXECUTING").contains(status)) {
+                // V7 (unchanged by V13): these states are allowed only on ACTION runs, which need a COMPLETED review
+                // run as source
                 rejects(CHECK, run(id, alice, aliceRepo, "'g'", 1, status, 1, 0, "NULL"));
                 UUID source = UUID.randomUUID();
                 exec(run(source, alice, aliceRepo, "'g'", 1, "COMPLETED", 1, 0, "NULL"));
