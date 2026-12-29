@@ -19,7 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class RagReservationMathTest {
 
-    private static final RagProperties PROD = new RagProperties(40, 30, 12, 60, 0.80, 36000);
+    // Mirrors application.yml; max-distance follows the Phase O3 calibration (0.80 -> 0.70). It does not enter this math.
+    private static final RagProperties PROD = new RagProperties(40, 30, 12, 60, 0.70, 36000);
 
     @Test
     void aFullSizeChatRequestReservesAtMostAboutFortyThousandTokens() {

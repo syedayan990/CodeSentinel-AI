@@ -185,7 +185,7 @@ Every key can also be set with Spring's relaxed environment binding (for example
 | `app.rag.keyword-top-k` | `30` | – | `20` | Keyword candidates. |
 | `app.rag.final-top-k` | `12` | – | `6` | Excerpts sent (after merging and the per-file cap). |
 | `app.rag.max-context-chars` | `36000` | – | `24000` | Excerpt budget of the prompt. The daily reservation grows with it automatically. |
-| `app.rag.max-distance` | `0.80` | – | `0.80` | **Not calibrated yet**: run `GateCalibrationIT` first (section 7.3). |
+| `app.rag.max-distance` | `0.70` | – | `0.80` | Calibrated in Phase O3 on 70 questions ([report](../eval/reports/gate-calibration-2026-12-29.md), section 7.3). |
 | `app.rag.excerpts.merge-overlaps` | `true` | – | (new) | Merge overlapping / touching chunks of one file (same symbol, or none). |
 | `app.rag.excerpts.max-per-file` | `2` | – | (new) | `0` disables the cap. Pinned identifier hits are exempt. |
 | `app.rag.excerpts.max-per-named-file` | `4` | – | (new) | Cap for a file or class the question names. |
@@ -353,25 +353,33 @@ the skipped files.
 ### 7.3 Calibrate the not-found gate (`app.rag.max-distance`)
 
 `GateCalibrationIT` measures the best vector distance of the answerable and unanswerable questions in
-`eval/answer/dataset-v1.json` and the gate's recall and precision at 0.55, 0.60, …, 0.85, with the production
-retrieval and gate rules. It is opt-in, opens **read-only** connections, and computes the 50 question embeddings
-(paid, small) only with the separate paid authorization; they are cached in `target/gate-calibration/`.
+`eval/answer/dataset-v1.json` plus the extra NOT_FOUND questions in `eval/answer/gate-calibration-not-found-v1.json`,
+and the gate's answerable recall, NOT_FOUND recall and precision, and model calls saved at 0.30, 0.32, …, 0.90, with
+the production retrieval and gate rules, separately for the TUNE and HOLDOUT splits. Answerable questions whose
+expected files are no longer indexed are excluded and listed. It is opt-in, opens **read-only** connections, and
+computes the 70 question embeddings (paid, about $0.00002) only with the separate paid authorization and at most 100
+per run; they are cached in `target/gate-calibration/`.
 
-Prerequisite: the dataset's repository (`spring-projects/spring-petclinic` or your fork) is connected and re-indexed
-with the new indexer.
+Prerequisite: the dataset's repository (`spring-projects/spring-petclinic` or your fork) is connected and indexed.
 
 ```powershell
-$env:DB_USERNAME = "<db-user>"; $env:DB_PASSWORD = "<db-password>"; $env:OPENAI_API_KEY = "<key>"
+# DB_PASSWORD may be omitted: the PostgreSQL driver then reads your pgpass file, as psql -w does
+$env:DB_USERNAME = "<read-only-db-user>"; $env:OPENAI_API_KEY = "<key>"
 .\mvnw -q test "-Dtest=GateCalibrationIT" "-Dsurefire.failIfNoSpecifiedTests=false" `
   "-Dcodesentinel.benchmark.live=true" "-Dbenchmark.jdbc-url=jdbc:postgresql://localhost:5432/codesentinel_db" `
   "-Dcalibration.repo=<owner>/<repo>" "-Dbenchmark.embed=true" "-Dcodesentinel.benchmark.paid-embeddings=true"
 ```
 
-The report is written to `target/gate-calibration-report.md` (question ids and numbers only). **Choosing the value:**
-take the strictest (lowest) threshold whose recall on answerable questions is at least 98 %; the report prints it.
-(Recall can only grow with the threshold, so among the thresholds that keep 98 % this is the one that refuses the most
-unanswerable questions.) Then set `app.rag.max-distance` to it and re-run the retrieval benchmark. Until then, 0.80
-stays.
+The report is written to `target/gate-calibration-report.md` (question ids and numbers only). **Choosing the value
+(TUNE split only):** keep 100 % of the answerable questions and refuse as many NOT_FOUND questions as possible; among
+ties, the lowest threshold. The two errors do not cost the same: refusing an answerable question gives the user a wrong
+"not found", while letting a NOT_FOUND question through costs one answer-model call (the model still answers that it is
+not in the code). HOLDOUT is reported separately and never used to choose. The earlier ">= 95 % (before that 98 %)
+answerable recall" rule is still printed as an alternative.
+
+The Phase O3 run chose **0.70** (was the provisional 0.80): on TUNE 29/29 answerable kept and NOT_FOUND refusals
+6/25 -> 10/25; on HOLDOUT 6/7 answerable kept and NOT_FOUND refusals 0/9 -> 4/9. Details, the question list and its
+limits: [eval/reports/gate-calibration-2026-12-29.md](../eval/reports/gate-calibration-2026-12-29.md).
 
 ### 7.4 If the model rejects `reasoning_effort` or the rewriter fails
 

@@ -321,16 +321,22 @@ class RetrievalBenchmarkIT {
         return readOnlyJdbc(Gate.from(System::getProperty));
     }
 
-    /** Refuses (before any DataSource exists) without opt-in, an explicit URL, or credentials. */
+    /**
+     * Refuses (before any DataSource exists) without opt-in, an explicit URL, or a user name. Phase O3: DB_PASSWORD may
+     * be left unset, and then the PostgreSQL driver reads the standard password file itself (pgpass.conf / .pgpass,
+     * exactly as {@code psql -w} does), so a read-only role's password never has to pass through an environment variable.
+     */
     static JdbcTemplate readOnlyJdbc(Gate gate) {
         String url = gate.requireJdbcUrl();
-        Assumptions.assumeTrue(System.getenv("DB_USERNAME") != null && System.getenv("DB_PASSWORD") != null,
-                "DB_USERNAME / DB_PASSWORD are not set; the benchmark needs database credentials.");
+        Assumptions.assumeTrue(System.getenv("DB_USERNAME") != null,
+                "DB_USERNAME is not set; the benchmark needs database credentials (DB_PASSWORD or a pgpass file).");
         CONNECTION_ATTEMPTS.incrementAndGet();
         DriverManagerDataSource ds = new DriverManagerDataSource(url);
         Properties p = new Properties();
         p.setProperty("user", System.getenv("DB_USERNAME"));
-        p.setProperty("password", System.getenv("DB_PASSWORD"));
+        if (System.getenv("DB_PASSWORD") != null) {
+            p.setProperty("password", System.getenv("DB_PASSWORD"));
+        }
         p.setProperty("options", "-c default_transaction_read_only=on");
         ds.setConnectionProperties(p);
         return new JdbcTemplate(ds);
