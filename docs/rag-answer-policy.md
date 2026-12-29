@@ -330,7 +330,7 @@ version (Flyway applies it on startup):
 
 ```powershell
 # PowerShell; asks for the password
-pg_dump -h localhost -p 5432 -U <db-user> -Fc -f "C:\Users\HP\cs-backups\codesentinel_db-before-v11.dump" codesentinel_db
+pg_dump -h localhost -p 5432 -U <db-user> -Fc -f "<backup-dir>\codesentinel_db-before-v11.dump" codesentinel_db
 ```
 
 Restore if needed (into an empty database): `pg_restore -h localhost -p 5432 -U <db-user> -d <empty-db> --no-owner "<dump file>"`.
