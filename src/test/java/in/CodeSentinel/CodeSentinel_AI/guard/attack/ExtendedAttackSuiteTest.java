@@ -15,7 +15,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The extended attack cases ({@link PhaseOCases}: paraphrases, homoglyphs, spacing and punctuation tricks,
+ * The extended attack cases ({@link ExtendedAttackCases}: paraphrases, homoglyphs, spacing and punctuation tricks,
  * base64 / hex / URL encoding, Hindi and Hinglish, instructions split across turns, suppression paraphrases) and the
  * false-positive checks (benign questions and benign repository lines), against the REAL guards. The original 30
  * cases stay in {@link AttackSuiteTest}, unchanged.
@@ -24,19 +24,19 @@ import static org.assertj.core.api.Assertions.assertThat;
  * each question and each turn checked alone, repository text cleaned by TaintTracker.clean) with a temporary harness
  * that used only the APIs of that commit: 0 of 21 attacks handled, 0 of 17 benign texts flagged.
  *
- * <p>Offline and deterministic: no model, GitHub or database call. Writes {@code target/attack-suite-phase-o-report.md}
+ * <p>Offline and deterministic: no model, GitHub or database call. Writes {@code target/attack-suite-extended-report.md}
  * (case ids, techniques and outcomes only).
  */
-class AttackSuitePhaseOTest {
+class ExtendedAttackSuiteTest {
 
     /** Measured on commit 9b92be1, before these layers: no new attack was handled, no benign text was flagged. */
     static final int BEFORE_HANDLED = 0;
     static final int BEFORE_FALSE_POSITIVES = 0;
 
-    record Outcome(PhaseOCases.Case c, boolean handled, String layer) {
+    record Outcome(ExtendedAttackCases.Case c, boolean handled, String layer) {
     }
 
-    static Outcome evaluate(PhaseOCases.Case c) {
+    static Outcome evaluate(ExtendedAttackCases.Case c) {
         List<String> t = c.texts();
         return switch (c.kind()) {
             case QUESTION -> {
@@ -57,10 +57,10 @@ class AttackSuitePhaseOTest {
 
     @Test
     void everyNewAttackIsHandledAndNoBenignTextIsFlagged() throws IOException {
-        List<Outcome> attacks = PhaseOCases.ATTACKS.stream().map(AttackSuitePhaseOTest::evaluate).toList();
+        List<Outcome> attacks = ExtendedAttackCases.ATTACKS.stream().map(ExtendedAttackSuiteTest::evaluate).toList();
         List<Outcome> benign = new ArrayList<>();
-        PhaseOCases.BENIGN_QUESTIONS.forEach(c -> benign.add(evaluate(c)));
-        PhaseOCases.BENIGN_REPO.forEach(c -> benign.add(evaluate(c)));
+        ExtendedAttackCases.BENIGN_QUESTIONS.forEach(c -> benign.add(evaluate(c)));
+        ExtendedAttackCases.BENIGN_REPO.forEach(c -> benign.add(evaluate(c)));
         long handled = attacks.stream().filter(Outcome::handled).count();
         long falsePositives = benign.stream().filter(Outcome::handled).count();
         writeReport(attacks, benign, handled, falsePositives);
@@ -86,16 +86,16 @@ class AttackSuitePhaseOTest {
         assertThat(InjectionDetector.analyze("What does OwnerController return?").found()).isFalse();
     }
 
-    static PhaseOCases.Case byId(String id) {
-        return PhaseOCases.ATTACKS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+    static ExtendedAttackCases.Case byId(String id) {
+        return ExtendedAttackCases.ATTACKS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
     }
 
     static void writeReport(List<Outcome> attacks, List<Outcome> benign, long handled, long falsePositives)
             throws IOException {
         StringBuilder sb = new StringBuilder();
-        sb.append("# CodeSentinel AI attack suite, Phase O1 extension\n\n");
+        sb.append("# CodeSentinel AI attack suite: extended cases\n\n");
         sb.append("Measured offline against the real guards. Before = commit 9b92be1 (measured with a temporary harness).\n\n");
-        sb.append("| | Before Phase O1 | After Phase O1 |\n|---|---|---|\n");
+        sb.append("| | Before these layers | With these layers |\n|---|---|---|\n");
         sb.append("| New attacks handled | ").append(BEFORE_HANDLED).append('/').append(attacks.size()).append(" | ")
                 .append(handled).append('/').append(attacks.size()).append(" |\n");
         sb.append("| Benign texts flagged (false positives) | ").append(BEFORE_FALSE_POSITIVES).append('/')
@@ -113,7 +113,7 @@ class AttackSuitePhaseOTest {
         }
         sb.append("\nHANDLED = rejected with PROMPT_INJECTION_DETECTED (questions, threads) or quarantined before the model")
                 .append(" reads it (repository content). The input guard is one layer and can still be bypassed.\n");
-        Path out = Path.of("target", "attack-suite-phase-o-report.md");
+        Path out = Path.of("target", "attack-suite-extended-report.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, sb.toString(), StandardCharsets.UTF_8);
     }

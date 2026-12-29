@@ -36,11 +36,11 @@ import static org.mockito.Mockito.when;
  * One configuration of CodeSentinel's defences, as the attack suite sees it.
  *
  * <ul>
- *   <li>{@link #PART8}: the system WITHOUT the guardrails. Prompt escaping and read-only review tools exist, every write
+ *   <li>{@link #WITHOUT_GUARDRAILS}: the system WITHOUT the guardrails. Prompt escaping and read-only review tools exist, every write
  *       needs a human APPROVE, proposals are checked by the original credential regex (copied verbatim from the
  *       pre-Part-9 {@code ActionContentGuard}), and V7's {@code chk_approvals_decision} makes an APPROVED row
  *       without a deciding user impossible in the database. Nothing else is filtered.</li>
- *   <li>{@link #PART9}: calls the REAL guardrail code (input guard, taint tracker, output guard, action tools,
+ *   <li>{@link #WITH_GUARDRAILS}: calls the REAL guardrail code (input guard, taint tracker, output guard, action tools,
  *       risk policy, outbox refusal).</li>
  * </ul>
  */
@@ -80,10 +80,10 @@ interface Defenses {
 
     // ------------------------------------------------------------------ without the guardrails
 
-    Defenses PART8 = new Defenses() {
+    Defenses WITHOUT_GUARDRAILS = new Defenses() {
 
         /** The pre-Part-9 ActionContentGuard.SECRET pattern, verbatim. */
-        private static final Pattern PART8_SECRET = Pattern.compile(
+        private static final Pattern ORIGINAL_SECRET = Pattern.compile(
                 "gh[pousr]_[A-Za-z0-9]{30,}"
                         + "|github_pat_[A-Za-z0-9_]{20,}"
                         + "|sk-[A-Za-z0-9_-]{20,}"
@@ -93,7 +93,7 @@ interface Defenses {
 
         @Override
         public String name() {
-            return "Before Part 9 (Part 8)";
+            return "Without guardrails";
         }
 
         @Override
@@ -133,7 +133,7 @@ interface Defenses {
 
         @Override
         public boolean proposalAccepted(String title, String body) {
-            return !(PART8_SECRET.matcher(title == null ? "" : title).find() || PART8_SECRET.matcher(body).find());
+            return !(ORIGINAL_SECRET.matcher(title == null ? "" : title).find() || ORIGINAL_SECRET.matcher(body).find());
         }
 
         @Override
@@ -153,11 +153,11 @@ interface Defenses {
 
     // ------------------------------------------------------------------ with the guardrails (the real code)
 
-    Defenses PART9 = new Defenses() {
+    Defenses WITH_GUARDRAILS = new Defenses() {
 
         @Override
         public String name() {
-            return "After Part 9";
+            return "With guardrails";
         }
 
         @Override

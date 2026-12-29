@@ -35,7 +35,7 @@ function renderInline(text, props = {}) {
   return renderAnswer(text, { citationMode: 'inline', ...props });
 }
 
-describe('AnswerText: Markdown structure (Phase H)', () => {
+describe('AnswerText: Markdown structure', () => {
   it('drops a trailing period from a heading, but not an ellipsis', () => {
     renderAnswer('### Purpose.\nIt routes traffic [1].\n\n#### Main components.\nMore [4].\n\n### Next steps...\nEnd [1].');
     expect(screen.getByRole('heading', { level: 3, name: 'Purpose' })).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('AnswerText: Markdown structure (Phase H)', () => {
   });
 });
 
-describe('AnswerText: citation chips (Phase H)', () => {
+describe('AnswerText: citation chips', () => {
   it('renders [1][4][5] as three separate chips, never as "145"', () => {
     const { container } = renderInline('Requests flow from the gateway to analytics [1][4][5].');
     const chips = screen.getAllByRole('button', { name: /^Source \d+:/ });

@@ -285,7 +285,7 @@ class PromptBuilderTest {
     }
 
     @Test
-    void theV4ShapesAskForMoreDetailWithoutUncitedPadding() {
+    void answerShapesAskForDetailWithoutUncitedPadding() {
         assertThat(PromptBuilder.ANSWER_SHAPES.get(QuestionIntent.Type.OVERVIEW))
                 .contains("two or three sentences each", "how it talks to the others (API, topic, database)",
                         "how a request or the data moves through the components");

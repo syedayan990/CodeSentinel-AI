@@ -100,7 +100,7 @@ class RunTokenAccountingPostgresIT {
     }
 
     @Test
-    void v1ToV10Applied() {
+    void allMigrationsApplied() {
         assertThat(migration.success).isTrue();
         assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());

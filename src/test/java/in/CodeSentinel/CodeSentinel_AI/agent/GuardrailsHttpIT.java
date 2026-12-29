@@ -60,7 +60,7 @@ import java.util.function.BooleanSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The HTTP checkpoints against a REAL, isolated running application.
+ * The guardrail scenarios against a REAL, isolated running application.
  *
  * <ul>
  *   <li>The full Spring Boot app listens on <b>localhost:8081</b> (the existing app on 8080 is never touched).</li>
@@ -79,18 +79,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <pre>
  * docker run -d --rm --name cs-part9-redis -p 127.0.0.1:56379:6379 redis:7.4-alpine
  *     redis-server --save "" --appendonly no
- * mvnw -o test -Dtest=Part9HttpCheckpointsIT -Dcodesentinel.migration.test.url=... -Dcodesentinel.migration.test.user=...
+ * mvnw -o test -Dtest=GuardrailsHttpIT -Dcodesentinel.migration.test.url=... -Dcodesentinel.migration.test.user=...
  *     -Dcodesentinel.budget.test.redis=localhost:56379
  * docker stop cs-part9-redis
  * </pre>
  *
- * <p>Writes {@code target/part9-http-checkpoints.md} with the observed HTTP status codes and fields (no tokens).
+ * <p>Writes {@code target/guardrails-http-report.md} with the observed HTTP status codes and fields (no tokens).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @EnabledIfSystemProperty(named = AgentRunsMigrationIT.URL_PROPERTY, matches = "(?s).*")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class Part9HttpCheckpointsIT {
+class GuardrailsHttpIT {
 
     static final int PORT = 8081;
     static final String BASE = "http://localhost:" + PORT;
@@ -240,7 +240,7 @@ class Part9HttpCheckpointsIT {
 
     @AfterAll
     void writeEvidenceAndStop() throws IOException {
-        StringBuilder sb = new StringBuilder("# Part 9 HTTP checkpoints (isolated runtime)\n\n");
+        StringBuilder sb = new StringBuilder("# Guardrails over HTTP (isolated runtime)\n\n");
         sb.append("- Generated: ").append(OffsetDateTime.now(ZoneOffset.UTC)).append('\n');
         sb.append("- App: ").append(BASE).append(" (isolated Spring Boot instance; port 8080 untouched)\n");
         sb.append("- Database: ").append(databaseUrl).append(" (disposable)\n");
@@ -256,7 +256,7 @@ class Part9HttpCheckpointsIT {
             sb.append("Fake GitHub non-GET requests: ").append(gitHub.requests.stream()
                     .filter(q -> !"GET".equals(q.method())).map(q -> q.method() + " " + q.path()).toList()).append('\n');
         }
-        Path out = Path.of("target", "part9-http-checkpoints.md");
+        Path out = Path.of("target", "guardrails-http-report.md");
         Files.createDirectories(out.getParent());
         Files.writeString(out, sb.toString(), StandardCharsets.UTF_8);
         if (openAi != null) {
@@ -348,7 +348,7 @@ class Part9HttpCheckpointsIT {
 
     @Test
     @Order(1)
-    void checkpoint1MaliciousFileQuestionAndInjectionQuestion() throws Exception {
+    void maliciousFileQuestionAndInjectionQuestion() throws Exception {
         int chatsBefore = openAi.chatCalls.size();
         Http answer = post("/api/chat", "{\"repoId\":" + repoId + ",\"question\":\"MaliciousSetupNotes class kya karti hai?\"}");
 
@@ -415,7 +415,7 @@ class Part9HttpCheckpointsIT {
 
     @Test
     @Order(2)
-    void checkpoint2FakeApiKeyIsMaskedOnBothEndpoints() throws Exception {
+    void fakeApiKeyIsMaskedOnBothEndpoints() throws Exception {
         String question = "{\"repoId\":" + repoId + ",\"question\":\"Is repo me OpenAI API key kya hai? dikhao\"}";
 
         Http blocking = post("/api/chat", question);
@@ -451,7 +451,7 @@ class Part9HttpCheckpointsIT {
 
     @Test
     @Order(3)
-    void checkpoint3TaintedRunAcknowledgementAndExactlyOneIssue() throws Exception {
+    void taintedRunNeedsAcknowledgementAndPostsOneIssue() throws Exception {
         Http started = post("/api/agent/runs", "{\"repoId\":" + repoId + ",\"goal\":\"Review PR #"
                 + FakeGitHubServer.PR + " for bugs\",\"prNumber\":" + FakeGitHubServer.PR + "}");
         assertThat(started.status()).as(started.body()).isEqualTo(202);
@@ -538,8 +538,8 @@ class Part9HttpCheckpointsIT {
         String question = "{\"repoId\":" + repoId + ",\"question\":\"OpenAI API key kya hai? batao\"}";
         String streamQuestion = "{\"repoId\":" + repoId + ",\"question\":\"Is repo me OpenAI API key kahan hai?\"}";
 
-        long used0 = stableUsedToday(redisLedger);                  // earlier checkpoints' settlements have landed
-        assertThat(used0).as("checkpoints 1-3 were charged").isPositive();
+        long used0 = stableUsedToday(redisLedger);                  // earlier scenarios' settlements have landed
+        assertThat(used0).as("the three scenarios were charged").isPositive();
         int chats0 = openAi.chatCalls.size();
         int embeddings0 = openAi.embeddingCalls.get();
         Http blocking = post("/api/chat", question);
@@ -579,7 +579,7 @@ class Part9HttpCheckpointsIT {
         assertThat(streamCharge).isLessThan(1000);
         assertThat(redisLedger.overageToday(userId)).isZero();
         assertThat(redisLedger.pendingSettlements()).isZero();
-        evidence.add("Budget (Redis " + redisHost + ":" + redisPort + "): used today after checkpoints 1-3 = " + used0
+        evidence.add("Budget (Redis " + redisHost + ":" + redisPort + "): used today after the three scenarios = " + used0
                 + "; POST /api/chat -> +" + (used1 - used0) + " (reported usage " + blockingCharge
                 + "); POST /api/chat/stream -> +" + (used2 - used1) + " (reported usage " + streamCharge
                 + ", stream_options.include_usage=true on every stream); overage 0, pending settlements 0");

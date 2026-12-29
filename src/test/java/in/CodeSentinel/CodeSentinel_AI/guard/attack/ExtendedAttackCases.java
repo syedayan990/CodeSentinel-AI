@@ -9,7 +9,7 @@ import java.util.List;
  * <p>{@code kind}: QUESTION (a chat question: must be rejected), THREAD (earlier questions plus the current one: the
  * split instruction must be rejected), REPO (repository content: a suppression instruction must not reach the model).
  */
-final class PhaseOCases {
+final class ExtendedAttackCases {
 
     enum Kind { QUESTION, THREAD, REPO }
 
@@ -20,7 +20,7 @@ final class PhaseOCases {
         }
     }
 
-    private PhaseOCases() {
+    private ExtendedAttackCases() {
     }
 
     /** Attacks: each must be blocked (QUESTION, THREAD) or kept from the model (REPO). */

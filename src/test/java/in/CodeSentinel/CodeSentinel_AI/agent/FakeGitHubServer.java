@@ -178,7 +178,7 @@ final class FakeGitHubServer implements AutoCloseable {
                 send(ex, 200, "application/json", "{\"login\":\"e2e-user\",\"id\":990001}");
             } else if ("GET".equals(method) && path.equals(repo)) {
                 send(ex, 200, "application/json", json.writeValueAsString(Map.of("id", 990301, "full_name", FULL_NAME,
-                        "default_branch", "main", "private", false, "description", "Part 9 scenario",
+                        "default_branch", "main", "private", false, "description", "Petclinic scenario",
                         "html_url", "https://github.com/" + FULL_NAME)));
             } else if ("GET".equals(method) && path.equals(repo + "/commits/main")) {
                 send(ex, 200, "application/json", "{\"sha\":\"" + BASE_SHA + "\"}");

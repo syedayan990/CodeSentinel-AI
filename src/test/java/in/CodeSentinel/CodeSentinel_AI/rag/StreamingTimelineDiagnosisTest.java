@@ -246,7 +246,7 @@ class StreamingTimelineDiagnosisTest {
 
                 ### Next
                 More text follows here [2].""", "explain this repo", 30);
-        assertThat(t.firstToken() - t.firstChunk()).as("was 1311 ms / 164 chars before Phase I").isLessThan(250);
+        assertThat(t.firstToken() - t.firstChunk()).as("first token within 250 ms of the first chunk").isLessThan(250);
         assertThat(t.maxPiece()).isLessThanOrEqualTo(40);
     }
 

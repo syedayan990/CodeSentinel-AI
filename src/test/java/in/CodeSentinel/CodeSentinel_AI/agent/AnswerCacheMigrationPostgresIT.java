@@ -42,14 +42,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * database that the server confirms, and an EMPTY database before Flyway runs V1–V9. Never codesentinel_db.
  *
  * <pre>
- * .\mvnw.cmd -o test "-Dtest=AnswerCacheV9PostgresIT" "-Dsurefire.failIfNoSpecifiedTests=false"
+ * .\mvnw.cmd -o test "-Dtest=AnswerCacheMigrationPostgresIT" "-Dsurefire.failIfNoSpecifiedTests=false"
  *     "-Dcodesentinel.migration.test.url=jdbc:postgresql://localhost:55432/answer_cache_migration_test"
  *     "-Dcodesentinel.migration.test.user=..."
  * </pre>
  */
 @EnabledIfSystemProperty(named = AgentRunsMigrationIT.URL_PROPERTY, matches = "(?s).*")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class AnswerCacheV9PostgresIT {
+class AnswerCacheMigrationPostgresIT {
 
     /** Same object kinds as AgentRunsMigrationIT's probe (that constant is private there). */
     private static final String NON_EMPTY_PROBE = """
@@ -255,7 +255,7 @@ class AnswerCacheV9PostgresIT {
     // ------------------------------------------------------------------ migration
 
     @Test
-    void cleanV1ToV10MigrationSucceeds() {
+    void cleanMigrationSucceeds() {
         assertThat(migration.success).isTrue();
         assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
@@ -302,7 +302,7 @@ class AnswerCacheV9PostgresIT {
     // ------------------------------------------------------------------ agent_runs.token_budget
 
     @Test
-    void part7AndPart8InsertsStillWorkWithoutTokenBudget() {
+    void insertsWithoutTokenBudgetStillWork() {
         UUID review = insertRun(null);
         assertThat(jdbc.queryForObject("SELECT token_budget FROM agent_runs WHERE id = ?", Integer.class, review)).isNull();
 

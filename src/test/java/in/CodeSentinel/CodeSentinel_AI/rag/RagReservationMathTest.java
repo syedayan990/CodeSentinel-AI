@@ -118,7 +118,7 @@ class RagReservationMathTest {
     // ------------------------------------------------------------------ overview budget 16 / 48,000
 
     @Test
-    void aMaximumSizeOverviewQuestionWithThePhaseIBudget() {
+    void aMaximumSizeOverviewQuestionUsesTheOverviewBudget() {
         assertThat(PROD.finalTopKFor(true)).isEqualTo(16);
         assertThat(PROD.maxContextCharsFor(true)).isEqualTo(48_000);
         assertThat(PROD.maxContextCharsFor(false)).isEqualTo(36_000);

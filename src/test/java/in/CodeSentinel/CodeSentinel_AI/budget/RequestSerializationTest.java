@@ -151,7 +151,7 @@ class RequestSerializationTest {
     }
 
     @Test
-    void chatClientMergesTheModelDefaultsAndTheAdvisorRefusesBillableOnesBeforeAnyHttpRequest() {
+    void mergedBillableModelDefaultsAreRefusedBeforeAnyHttpRequest() {
         reply = TEXT_REPLY;                 // no tool call, so ChatClient's tool loop has nothing to run
         RecordingLedger ledger = new RecordingLedger(100_000);
 

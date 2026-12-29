@@ -84,7 +84,7 @@ describe('streamChat (POST /api/chat/stream)', () => {
     }
   });
 
-  it('passes status events (Phase I) to onStatus in order, counts only', async () => {
+  it('passes status events to onStatus in order, counts only', async () => {
     const statuses = [];
     server.use(
       http.post('/api/chat/stream', () =>

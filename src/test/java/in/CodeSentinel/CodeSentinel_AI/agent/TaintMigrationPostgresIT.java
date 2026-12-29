@@ -36,14 +36,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * server confirms, and an EMPTY database before Flyway runs V1–V8. Never codesentinel_db.
  *
  * <pre>
- * .\mvnw.cmd -o test "-Dtest=ApprovalGuardV8PostgresIT" "-Dsurefire.failIfNoSpecifiedTests=false"
+ * .\mvnw.cmd -o test "-Dtest=TaintMigrationPostgresIT" "-Dsurefire.failIfNoSpecifiedTests=false"
  *     "-Dcodesentinel.migration.test.url=jdbc:postgresql://localhost:55432/approvals_migration_test"
  *     "-Dcodesentinel.migration.test.user=..."
  * </pre>
  */
 @EnabledIfSystemProperty(named = AgentRunsMigrationIT.URL_PROPERTY, matches = "(?s).*")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class ApprovalGuardV8PostgresIT {
+class TaintMigrationPostgresIT {
 
     /** Same object kinds as AgentRunsMigrationIT's probe (that constant is private there). */
     private static final String NON_EMPTY_PROBE = """
@@ -170,7 +170,7 @@ class ApprovalGuardV8PostgresIT {
     }
 
     /** An INSERT that does not name the V8 columns, so the database defaults apply. */
-    private UUID insertPart8(UUID run, long owner, long repoId) {
+    private UUID insertWithoutTaintColumns(UUID run, long owner, long repoId) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO approvals (id, run_id, user_id, repo_id, action_type, title, pr_number, body, payload_sha256,
@@ -279,7 +279,7 @@ class ApprovalGuardV8PostgresIT {
     // ------------------------------------------------------------------ A. migration and catalog
 
     @Test
-    void v1ToV10AppliedToTheDisposableDatabase() {
+    void allMigrationsAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
         assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
@@ -334,7 +334,7 @@ class ApprovalGuardV8PostgresIT {
     }
 
     @Test
-    void thePart9RecordTaintStatementProducesCanonicalSortedUnions() {
+    void recordTaintProducesCanonicalSortedUnions() {
         UUID run = reviewRun(alice, repoA, "RUNNING");
 
         assertThat(jdbc.update(RECORD_TAINT, "UNTRUSTED_REPO_CONTENT", run, "w1")).isEqualTo(1);
@@ -391,8 +391,8 @@ class ApprovalGuardV8PostgresIT {
     // ------------------------------------------------------------------ C. approvals arrays (INSERT)
 
     @Test
-    void aPart8InsertWithoutTheNewColumnsStoresEmptyDefaults() {
-        UUID approval = insertPart8(actionRun(sourceA, "RUNNING"), alice, repoA);
+    void anInsertWithoutTaintColumnsStoresEmptyDefaults() {
+        UUID approval = insertWithoutTaintColumns(actionRun(sourceA, "RUNNING"), alice, repoA);
         assertThat(arrays(approval)).isEqualTo("{}|{}");
     }
 
@@ -450,8 +450,8 @@ class ApprovalGuardV8PostgresIT {
 
     @Test
     void runningAndWaitingApprovalActionRunsMayPropose() {
-        assertThatCode(() -> insertPart8(actionRun(sourceA, "RUNNING"), alice, repoA)).doesNotThrowAnyException();
-        assertThatCode(() -> insertPart8(actionRun(sourceA, "WAITING_APPROVAL"), alice, repoA)).doesNotThrowAnyException();
+        assertThatCode(() -> insertWithoutTaintColumns(actionRun(sourceA, "RUNNING"), alice, repoA)).doesNotThrowAnyException();
+        assertThatCode(() -> insertWithoutTaintColumns(actionRun(sourceA, "WAITING_APPROVAL"), alice, repoA)).doesNotThrowAnyException();
     }
 
     @Test
@@ -459,7 +459,7 @@ class ApprovalGuardV8PostgresIT {
         for (String status : List.of("COMPLETED", "FAILED")) {
             UUID run = actionRun(sourceA, status);
             rejects(CHECK, null, "approvals can only be proposed by a RUNNING action run",
-                    () -> insertPart8(run, alice, repoA));
+                    () -> insertWithoutTaintColumns(run, alice, repoA));
         }
     }
 
@@ -467,19 +467,19 @@ class ApprovalGuardV8PostgresIT {
     void aReviewRunOfTheSameOwnerAndRepositoryIsRejectedByTheForeignKey() {
         for (String status : List.of("RUNNING", "COMPLETED")) {
             UUID review = reviewRun(alice, repoA, status);
-            rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertPart8(review, alice, repoA));
+            rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertWithoutTaintColumns(review, alice, repoA));
         }
     }
 
     @Test
     void foreignCrossRepositoryMismatchedAndUnknownRunsAreRejectedByTheForeignKey() {
         UUID bobs = actionRun(sourceC, "RUNNING");
-        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertPart8(bobs, alice, repoA));   // foreign user
+        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertWithoutTaintColumns(bobs, alice, repoA));   // foreign user
         UUID otherRepo = actionRun(sourceB, "RUNNING");
-        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertPart8(otherRepo, alice, repoA)); // cross-repository
+        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertWithoutTaintColumns(otherRepo, alice, repoA)); // cross-repository
         UUID alices = actionRun(sourceA, "RUNNING");
-        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertPart8(alices, bob, repoA));  // mismatched user
-        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertPart8(UUID.randomUUID(), alice, repoA));
+        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertWithoutTaintColumns(alices, bob, repoA));  // mismatched user
+        rejects(FOREIGN_KEY, "fk_approvals_run_owner", null, () -> insertWithoutTaintColumns(UUID.randomUUID(), alice, repoA));
     }
 
     @Test

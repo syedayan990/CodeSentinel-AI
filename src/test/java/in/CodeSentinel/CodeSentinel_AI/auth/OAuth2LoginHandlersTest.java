@@ -89,7 +89,7 @@ class OAuth2LoginHandlersTest {
     }
 
     @Test
-    void successVaultsTheGitHubTokenSetsAnHttpOnlyHandoffCookieAndRedirectsWithoutAnyToken() throws Exception {
+    void successVaultsTokenSetsHandoffCookieAndRedirectsWithoutToken() throws Exception {
         OAuth2AuthenticationToken authentication = auth("github");
         User user = mock(User.class);
         when(user.getId()).thenReturn(42L);

@@ -510,7 +510,7 @@ class AgentRunsMigrationIT {
         // -------------------------------------------------------------- migration
 
         @Test
-        void v1ToV10AppliedToTheEmptyDatabase() throws SQLException {
+        void allMigrationsAppliedToTheEmptyDatabase() throws SQLException {
             assertThat(migration.success).isTrue();
             assertThat(migration.migrationsExecuted)
                     .isEqualTo(MigrationFiles.count());

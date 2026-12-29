@@ -273,7 +273,7 @@ class OptimizationPostgresIT {
     // ------------------------------------------------------------------ V9 verification
 
     @Test
-    void v1ToV10AreAppliedAndV9HasEverythingTheCacheNeeds() {
+    void allMigrationsAreAppliedAndV9HasEverythingTheCacheNeeds() {
         assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());

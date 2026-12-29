@@ -138,7 +138,7 @@ class RagAnsweredByStreamTest {
     }
 
     @Test
-    void aNotFoundGateAnswerIsAnsweredByTheGateOnBothEndpointsWithTheSameStreamShapeAndLabel() {
+    void aGateAnswerHasTheSameShapeAndLabelOnBothEndpoints() {
         when(retriever.retrieve(anyLong(), anyLong(), anyString(), any()))
                 .thenReturn(new RetrievalResult(List.of(), 0, 0, null));
         ChatAnswer blocking = rag.ask(USER, REPO, QUESTION);

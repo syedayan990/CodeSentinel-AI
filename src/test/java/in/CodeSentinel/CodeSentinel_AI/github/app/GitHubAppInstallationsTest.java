@@ -314,7 +314,7 @@ class GitHubAppInstallationsTest {
     // ------------------------------------------------------------------ the connect dialog's list
 
     @Test
-    void theRepositoryListComesFromTheUsersOwnInstallationWithAMetadataOnlyTokenThatIsRevoked() {
+    void repoListUsesOwnInstallationAndARevokedMetadataOnlyToken() {
         List<GitHubRepo> repos = app.repositories(OWNER, 1);
         assertThat(repos).extracting(GitHubRepo::fullName).containsExactly(OWNER + "/ledger-api");
         assertThat(mints()).singleElement().satisfies(r -> assertThat(r.body())

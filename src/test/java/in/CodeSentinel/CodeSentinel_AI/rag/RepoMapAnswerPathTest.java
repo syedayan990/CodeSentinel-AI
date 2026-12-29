@@ -146,7 +146,7 @@ class RepoMapAnswerPathTest {
     }
 
     @Test
-    void anOverviewAnswerCitingTheMapIsFinalizedTracedCountedAndCachedWithoutUsingIdMinusOne() {
+    void anOverviewAnswerCitingTheMapIsFinalizedWithoutIdMinusOne() {
         RagService rag = rag();
 
         ChatAnswer first = rag.ask(USER, REPO, QUESTION);

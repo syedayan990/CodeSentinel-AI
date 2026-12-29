@@ -500,7 +500,7 @@ class IndexingServiceTest {
     }
 
     @Test
-    void part11HelpersIgnoreAMissingJob() {
+    void incrementalJobHelpersIgnoreAMissingJob() {
         when(jobRepository.findById(anyLong())).thenReturn(Optional.empty());
 
         service.switchToFull(1L);

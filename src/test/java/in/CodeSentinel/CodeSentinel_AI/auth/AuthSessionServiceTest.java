@@ -233,7 +233,7 @@ class AuthSessionServiceTest {
     }
 
     @Test
-    void reuseAfterTheGraceWindowRevokesTheWholeFamilyAndItsAccessTokensWithoutLoggingATokenValue() {
+    void reuseAfterGraceRevokesFamilyAndTokensWithoutLoggingThem() {
         Logger logger = (Logger) LoggerFactory.getLogger(AuthSessionService.class);
         ListAppender<ILoggingEvent> logs = new ListAppender<>();
         logs.start();

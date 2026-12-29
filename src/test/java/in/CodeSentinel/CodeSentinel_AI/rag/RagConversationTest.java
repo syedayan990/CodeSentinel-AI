@@ -151,7 +151,7 @@ class RagConversationTest {
     // ------------------------------------------------------------------ follow-ups
 
     @Test
-    void aFollowUpRetrievesOnThePreviousPlusCurrentQuestionAndAnswersTheCurrentOneWithTheConversation() {
+    void aFollowUpRetrievesWithThePreviousQuestionAndAnswersTheCurrentOne() {
         RagService.Prepared p = rag(QueryRewriter.DISABLED).prepare(USER, REPO, FOLLOW_UP, HISTORY);
 
         assertThat(embeddedText()).isEqualTo(COMBINED);

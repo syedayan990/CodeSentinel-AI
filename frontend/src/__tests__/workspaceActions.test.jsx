@@ -12,8 +12,8 @@ function approvalsEmpty() {
   server.use(http.get('/api/approvals', () => HttpResponse.json([])));
 }
 
-describe('repositories (Phase K)', () => {
-  it('shows the Phase J job details from latestJob after a reload, without any job in this tab', async () => {
+describe('repositories', () => {
+  it('shows the job details from latestJob after a reload, without any job in this tab', async () => {
     approvalsEmpty();
     server.use(
       http.get('/api/repos', () =>
@@ -74,7 +74,7 @@ describe('repositories (Phase K)', () => {
   });
 });
 
-describe('review cancel (Phase K)', () => {
+describe('review cancel', () => {
   it('cancels a running review and shows it as Cancelled', async () => {
     approvalsEmpty();
     let cancelled = false;
@@ -102,7 +102,7 @@ describe('review cancel (Phase K)', () => {
   });
 });
 
-describe('usage on Settings (Phase K)', () => {
+describe('usage on Settings', () => {
   it('shows today\'s chat and indexing usage and the request quotas', async () => {
     approvalsEmpty();
     server.use(

@@ -215,7 +215,7 @@ class AgentRunRepositoryPostgresIT {
     // ------------------------------------------------------------------ setup sanity
 
     @Test
-    void v1ToV10WereAppliedToTheDisposableDatabase() {
+    void allMigrationsWereAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
         assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());

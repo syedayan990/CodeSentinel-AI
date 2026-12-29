@@ -81,7 +81,7 @@ class GateCalibrationMathTest {
     }
 
     @Test
-    void recallNotFoundPrecisionRecallCallsSavedAndTheThresholdKeepingEveryAnswerableQuestion() {
+    void sweepMetricsAndTheThresholdKeepingEveryAnswerableQuestion() {
         List<Measured> ms = tuneFixture();
         List<Row> rows = GateCalibrationIT.sweep(ms);
 

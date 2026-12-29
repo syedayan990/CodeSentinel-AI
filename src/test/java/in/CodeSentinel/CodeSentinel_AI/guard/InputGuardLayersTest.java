@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The new input-guard layers, the suppression quarantine, the classifier (fake model only) and the metric. */
-class PhaseO1GuardTest {
+class InputGuardLayersTest {
 
     private static String b64(String s) {
         return Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8));

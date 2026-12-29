@@ -183,7 +183,7 @@ class OptimizationEvalIT {
 
     @SuppressWarnings("unchecked")
     static String report(Map<String, Object> summary) {
-        StringBuilder sb = new StringBuilder("# CodeSentinel Part 10 eval: ").append(summary.get("label")).append("\n\n");
+        StringBuilder sb = new StringBuilder("# CodeSentinel optimization eval: ").append(summary.get("label")).append("\n\n");
         sb.append("| Phase | Requests | Errors | LLM calls | answeredBy | Tokens in/out | Est. USD | p50 ms | p95 ms | Correct | False hits |\n");
         sb.append("|---|---|---|---|---|---|---|---|---|---|---|\n");
         Map<String, Object> phases = new LinkedHashMap<>((Map<String, Object>) summary.get("phases"));

@@ -100,7 +100,7 @@ class ActionToolsGuardTest {
     }
 
     @Test
-    void part8TitleAndBodyValidationIsUnchanged() {
+    void titleAndBodyValidationIsUnchanged() {
         assertThat(errorOf(tools().createIssue("   ", "Body"))).isEqualTo(AgentErrorCode.INVALID_TITLE.name());
         assertThat(errorOf(tools().createIssue("a".repeat(201), "Body"))).isEqualTo(AgentErrorCode.INVALID_TITLE.name());
         assertThat(errorOf(tools().createIssue("Title\nsecond line", "Body")))
@@ -115,7 +115,7 @@ class ActionToolsGuardTest {
     }
 
     @Test
-    void theContentGuardKeepsAllPart8DetectionsAndAddsTheSharedScanner() {
+    void contentGuardKeepsItsDetectionsAndAddsTheSharedScanner() {
         for (String secret : List.of(
                 // action-content patterns
                 "ghp_" + "a1B2c3D4e5".repeat(4), "github_pat_" + "11ABCDEFG0_" + "x".repeat(20),
