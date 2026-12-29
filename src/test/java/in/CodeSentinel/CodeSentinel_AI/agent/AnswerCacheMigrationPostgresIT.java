@@ -96,7 +96,7 @@ class AnswerCacheMigrationPostgresIT {
     private static final String GUARD = "2".repeat(64);
     private static final String GUARD_OTHER = "3".repeat(64);
 
-    /** The statements CacheAdvisor runs, parameterised exactly the same way. */
+    /** The statements AnswerCache runs, parameterised exactly the same way. */
     private static final String LOOKUP = """
             SELECT id, answer_json::text AS answer_json, question_embedding <=> ?::vector AS distance
             FROM answer_cache
@@ -115,7 +115,7 @@ class AnswerCacheMigrationPostgresIT {
     private static final String HIT = "UPDATE answer_cache SET hits = hits + 1 WHERE id = ?";
     private static final String PRUNE = "DELETE FROM answer_cache WHERE repo_id = ? AND (commit_sha <> ? OR expires_at <= now())";
 
-    /** The shape CacheAdvisor.CachedAnswer serializes to (that class arrives in Stage 2). */
+    /** The shape AnswerCache.CachedAnswer serializes to. */
     record CachedAnswerShape(String answer, boolean found, boolean grounded, List<Citation> citations, String model) {
     }
 
