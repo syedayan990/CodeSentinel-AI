@@ -214,6 +214,26 @@ class NotFoundGateTest {
         assertThat(decide(result(6, 0.752, 6, 0), VIDEO, videoCounts())).isEqualTo(new Decision(false, Reason.VECTOR));
     }
 
+    /**
+     * Phase O3: the calibration (P4) is done; application.yml now sets max-distance to 0.70
+     * (eval/reports/gate-calibration-2026-12-29.md). The test above still holds at the old provisional 0.80 and is kept
+     * as the decision table's reference. At the calibrated value the payment and video probes are refused, because no
+     * identifier, literal or coverage evidence rescues them. Caveat: these distances come from FluxGateShield, while the
+     * calibration was measured on spring-petclinic.
+     */
+    @Test
+    void atTheCalibratedThresholdThePaymentAndVideoProbesAreRefused() {
+        double calibrated = RetrievalBenchmarkIT.ragProperties().maxDistance();
+        assertThat(calibrated).isEqualTo(0.70);
+        assertThat(NotFoundGate.decide(result(6, 0.719, 20, 0), calibrated, QueryTerms.of(PAYMENT), () -> paymentCounts()))
+                .isEqualTo(new Decision(true, Reason.NO_STRONG_EVIDENCE));
+        assertThat(NotFoundGate.decide(result(6, 0.752, 6, 0), calibrated, QueryTerms.of(VIDEO), () -> videoCounts()))
+                .isEqualTo(new Decision(true, Reason.NO_STRONG_EVIDENCE));
+        // the same question well inside the threshold (0.455) still passes by vector distance: only distance changed
+        assertThat(NotFoundGate.decide(result(6, 0.455, 20, 0), calibrated, QueryTerms.of(PAYMENT), () -> paymentCounts()))
+                .isEqualTo(new Decision(false, Reason.VECTOR));
+    }
+
     @Test
     void legitimateInRepoQuestionsSurviveAFarVectorDistance() {
         assertThat(decide(result(6, 0.85, 20, 1), "What does IdempotencyService.begin do with a reused key?",

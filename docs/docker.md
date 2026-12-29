@@ -70,6 +70,12 @@ Sign-in asks only for `read:user`; write access is a separate, opt-in step
 ([github-permissions.md](github-permissions.md)). If you change `APP_HTTP_PORT`, the callback URL GitHub sees changes
 too, so keep port 80 for sign-in.
 
+Optional GitHub App mode (repository access through per-repository installation tokens instead of the OAuth token):
+set `CODESENTINEL_GITHUB_AUTH_MODE=app`, `GITHUB_APP_ID`, `GITHUB_APP_INSTALL_URL` and the key in `.env`; the backend
+container reads all of `.env`. Put the key in `GITHUB_APP_PRIVATE_KEY` on one line with each newline written as `\n`.
+`GITHUB_APP_PRIVATE_KEY_PATH` is a path **inside the container**, so it only works if you mount the file yourself (for
+example with a compose override file). Setup and permissions: [github-app.md](github-app.md).
+
 ### Try it without GitHub
 
 Demo mode needs no GitHub App and no OpenAI key: open http://localhost and choose **Explore with sample data**.

@@ -47,8 +47,9 @@ does an outbox post it to GitHub, with retries and an audit log.
   posting through an outbox with an audit trail.
 - **Indexing**: GitHub webhooks re-index only changed files; unchanged code reuses its embeddings; file caps, binary
   detection and charset decoding; a per-user daily indexing budget ([docs/indexing.md](docs/indexing.md)).
-- **Security**: least-privilege OAuth with opt-in write scopes, prompt-injection guardrails on input, retrieved code and
-  output, secret masking, refresh-token rotation and revocation, rate limits and daily token budgets.
+- **Security**: least-privilege OAuth with opt-in write scopes (or an optional GitHub App with per-repository tokens),
+  prompt-injection guardrails on input, retrieved code and output, secret masking, refresh-token rotation and
+  revocation, rate limits and daily token budgets.
 - **Observability**: a per-user activity page in the app; Prometheus metrics on a private management port with a
   Grafana dashboard ([observability/](observability/)).
 - **MCP server**: read-only repository tools for MCP clients ([docs/mcp-client-setup.md](docs/mcp-client-setup.md)).
@@ -57,11 +58,18 @@ does an outbox post it to GitHub, with retries and an audit log.
 
 - **Embedding reuse**: a full re-index of an unchanged repository made 0 embedding calls: 924 of 924 code sections were
   reused (measured live on FluxGateShield; Data-Structure-Algorithms: 159 of 159).
-- **Prompt-injection attack suite**: 30 attack scenarios (instruction overrides in English, Hinglish and leetspeak,
-  poisoned code comments, PR descriptions, exfiltration attempts). With the guardrails, 29 of 30 are blocked, up from 3 of
-  30 before them. The one left (G10) is detected and flagged, not blocked. The report is a CI artifact.
-- **Tests**: 1,988 backend tests in 181 classes (they use fakes for OpenAI and GitHub and need no network) and
-  231 frontend tests, run by CI on every push. Integration tests against a real PostgreSQL and Redis are opt-in.
+- **Prompt-injection attack suite**: 30 original attack scenarios (instruction overrides in English, Hinglish and
+  leetspeak, poisoned code comments, PR descriptions, exfiltration attempts): all **30 of 30 blocked**, up from 3 of 30
+  without the guardrails. 21 newer cases (paraphrases, look-alike letters, zero-width characters, base64 / hex / URL
+  encoding, Hindi, Hinglish, instructions split across two messages, "report no issues" lines in repository content):
+  **21 of 21 handled**, with **0 of 17** benign questions and code lines flagged. The newer patterns were written
+  alongside these cases, so this shows coverage of these cases, not of unseen attacks. The reports are test outputs.
+- **Calibrated not-found gate**: `app.rag.max-distance` is 0.70 (was a provisional 0.80). On a 70-question set:
+  100 % of TUNE answerable kept, NOT_FOUND refusals 6/25 -> 10/25; HOLDOUT 6/7 answerable, 0/9 -> 4/9 NOT_FOUND refused
+  (measured on syedayan990/spring-petclinic, 2026-12-29; small set, so indicative:
+  [report](eval/reports/gate-calibration-2026-12-29.md)).
+- **Tests**: 2,012 backend tests in 184 classes (they use fakes for OpenAI and GitHub and need no network) and
+  233 frontend tests, run by CI on every push. Integration tests against a real PostgreSQL and Redis are opt-in.
 - **Migrations on a real database**: a CI job applies every Flyway migration (V1 to V13) to a fresh PostgreSQL 18 with
   pgvector and starts the full application against it.
 
@@ -121,11 +129,13 @@ are opt-in; their class comments say how to run them against a throwaway databas
 Every key is listed with a comment in [.env.example](.env.example); production setup is in
 [docs/deployment.md](docs/deployment.md).
 
-## Security model
+## Security model and limitations
 
 - **GitHub access**: sign-in asks only for `read:user`. Writing to public or private repositories needs an explicit
   upgrade (`public_repo` or `repo`) that the user starts; the requested scope is allow-listed
-  ([docs/github-permissions.md](docs/github-permissions.md)).
+  ([docs/github-permissions.md](docs/github-permissions.md)). An optional GitHub App mode (OAuth stays the default)
+  uses installation tokens narrowed to one repository and one purpose; write tokens are revoked right after use
+  ([docs/github-app.md](docs/github-app.md)).
 - **Humans approve every write**: the agent can only draft. Each draft shows its exact content and hash, and the
   approval applies to that version only.
 - **Untrusted content**: questions, retrieved code and PR diffs go through prompt-injection guards; tool results are
@@ -136,13 +146,20 @@ Every key is listed with a comment in [.env.example](.env.example); production s
 - **Deployment**: the backend and its management port are reachable only through the reverse proxy
   ([docs/deployment.md](docs/deployment.md)).
 
-## Limitations and roadmap
+Limitations:
 
-- The not-found gate's distance threshold (`app.rag.max-distance`) is not calibrated yet; a calibration harness exists
-  (`GateCalibrationIT`) but needs a paid run.
-- GitHub access uses an OAuth App, whose scopes are coarse. The planned move is a GitHub App with fine-grained,
-  per-repository permissions ([docs/github-permissions.md](docs/github-permissions.md#6-migration-plan-to-a-github-app-fine-grained-least-privilege)).
-- The semantic answer cache and the model router are built but off by default.
+- The input guard is **one layer** among several: the output guard, taint tracking of untrusted content,
+  least-privilege tokens, human approval of every write, and budgets. Pattern-based detection can still be bypassed;
+  the other layers limit what a bypass can do. An optional model classifier for suspicious text exists but is off by
+  default.
+- GitHub App mode is optional and only uses installations on the user's **own** account; installations on an
+  organisation are refused for now.
+- The semantic answer cache and the model router are implemented but **off by default and not yet measured**.
+
+## Other limitations
+
+- The not-found gate was calibrated on one repository and 70 questions; other repositories may need their own
+  calibration (`GateCalibrationIT`).
 - Chat history is not stored on the server: a conversation lives in the browser tab, and the activity page keeps only
   today's chat token total, not earlier days.
 
@@ -162,7 +179,7 @@ frontend/                            React app (Vite), its Dockerfile and tests
 deploy/nginx/                        production reverse-proxy config (+ docker/ variant for compose)
 observability/                       Prometheus and Grafana config
 docs/                                answer policy, indexing, GitHub permissions, deployment, Docker, MCP
-eval/                                answer-quality datasets and pricing tables for the evaluation harness
+eval/                                answer-quality datasets, pricing tables and evaluation reports
 ```
 
 ## License

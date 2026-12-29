@@ -1,0 +1,28 @@
+{
+  "version": "gate-calibration-not-found-v1",
+  "sourceRepository": "syedayan990/spring-petclinic",
+  "commitSha": "36040715528f2a5440062985d6eb01d46854a023",
+  "note": "Phase O3: extra NOT_FOUND questions for the not-found gate calibration only (dataset-v1 is unchanged). Absence checked read-only against repo 3's indexed chunks on 2026-12-29 (no chunk mentions the key term). OFF_TOPIC = outside the repository's domain; NEAR_MISS = a plausible clinic feature that PetClinic does not have (hard negative). language hi-en = Hinglish.",
+  "questions": [
+    {"id": "UX01", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "How are push notifications sent to the mobile app with Firebase?"},
+    {"id": "UX02", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "Where are the Terraform modules for the AWS infrastructure?"},
+    {"id": "UX03", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "HOLDOUT", "answerable": false, "question": "How does the service publish events to RabbitMQ?"},
+    {"id": "UX04", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "How is two-factor authentication with TOTP implemented?"},
+    {"id": "UX05", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How does the clinic generate a PDF invoice after a visit?"},
+    {"id": "UX06", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How are vet working hours and shift schedules stored?"},
+    {"id": "UX07", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "HOLDOUT", "answerable": false, "question": "How is a pet's vaccination history tracked with due dates?"},
+    {"id": "UX08", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How can an owner upload a photo of their pet?"},
+    {"id": "UX09", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How is the audit log of changes to owner records written?"},
+    {"id": "UX10", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "HOLDOUT", "answerable": false, "question": "How does the application support multiple clinic branches as separate tenants?"},
+    {"id": "UX11", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How are microchip IDs of pets validated?"},
+    {"id": "UX12", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "How is the pharmacy inventory of medicines managed?"},
+    {"id": "UX13", "language": "en", "unanswerableKind": "NEAR_MISS", "split": "HOLDOUT", "answerable": false, "question": "How does an owner rate or review a vet?"},
+    {"id": "UX14", "language": "hi-en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "Owner ka password reset kaise hota hai, email link se?"},
+    {"id": "UX15", "language": "hi-en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "Pet ka vaccination reminder SMS kaise bheja jata hai?"},
+    {"id": "UX16", "language": "hi-en", "unanswerableKind": "NEAR_MISS", "split": "HOLDOUT", "answerable": false, "question": "Vet ki salary aur payroll kaha calculate hoti hai?"},
+    {"id": "UX17", "language": "hi-en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "Is project mein Elasticsearch index kaise banaya gaya hai?"},
+    {"id": "UX18", "language": "hi-en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "Visit ka online payment UPI se kaise hota hai?"},
+    {"id": "UX19", "language": "hi-en", "unanswerableKind": "OFF_TOPIC", "split": "HOLDOUT", "answerable": false, "question": "Is service mein gRPC API kaise define ki gayi hai?"},
+    {"id": "UX20", "language": "hi-en", "unanswerableKind": "NEAR_MISS", "split": "TUNE", "answerable": false, "question": "Pet ko adopt karne ka flow kaise kaam karta hai?"}
+  ]
+}

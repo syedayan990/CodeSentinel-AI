@@ -174,8 +174,9 @@ app:
     keyword-top-k: 30
     final-top-k: 12
     rrf-k: 60
-    # Not yet calibrated: keep 0.80 until GateCalibrationIT has been run (answer-policy fix issue 6).
-    max-distance: 0.80
+    # Calibrated in Phase O3 (GateCalibrationIT, 70 questions on syedayan990/spring-petclinic, 2026-12-29): keeps 100 %
+    # of the TUNE answerable questions and refuses the most NOT_FOUND ones. See eval/reports/gate-calibration-2026-12-29.md.
+    max-distance: 0.70
     max-context-chars: 36000
     # Post-fusion excerpt selection (rag/ExcerptSelection): merge overlapping chunks of one file, then at most
     # max-per-file excerpts per file (max-per-named-file when the question names the file or its class).
