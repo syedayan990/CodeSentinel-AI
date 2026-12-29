@@ -1,4 +1,4 @@
-# Repository indexing (Phase J)
+# Repository indexing
 
 How CodeSentinel picks, fetches, decodes, embeds and pays for repository files. Code: `indexing/` and `github/`.
 
@@ -7,7 +7,7 @@ How CodeSentinel picks, fetches, decodes, embeds and pays for repository files. 
 `IndexableFiles` decides what is indexed (Java, README / docs, build and config files, SQL, small JSON; never `.env`,
 keys, secrets, lockfiles, build output or, unless `app.indexing.include-tests=true`, tests).
 
-When a repository has more eligible files than `app.indexing.max-files` (default **500**), the cap keeps the most
+When a repository has more eligible files than `app.indexing.max-files` (default 500), the cap keeps the most
 useful ones:
 
 1. **Tiers**: source code (every non-test `.java`) → build and config (`pom.xml`, `build.gradle*`,
@@ -22,19 +22,19 @@ an expandable list. Raise `max-files` (each extra file can cost embedding tokens
 
 ## 2. Fetching from GitHub
 
-* One recursive tree call, then one blob call per file, with up to `app.indexing.fetch-concurrency` (default **4**)
+* One recursive tree call, then one blob call per file, with up to `app.indexing.fetch-concurrency` (default 4)
   in flight. Results are processed in the capped order, so the chunk order and the progress counter are unchanged.
 * The token is read from `TokenVault` by the job's user id (no SecurityContext), on the worker threads too; it is never
   logged.
 * **Retried** (`GitHubRetrier`): 429, a rate-limit 403 (`X-RateLimit-Remaining: 0` or `Retry-After`), 502/503/504,
   connection errors and timeouts. A rate limit waits exactly as GitHub says (`Retry-After`, else
   `X-RateLimit-Reset`), otherwise exponential backoff (1 s, 2 s, 4 s ...) with jitter. A rate limit closes a gate for
-  **every** worker of the job, so parallel fetches do not keep hitting GitHub.
+  every worker of the job, so parallel fetches do not keep hitting GitHub.
 * **Never retried**: 401, 404, a permission 403. The job fails at once with the existing safe error.
 * **Caps**: `app.indexing.github-retry.max-wait` (60 s, a single wait), `max-total` (5 min per job),
   `max-attempts` (5 per request). Beyond them the job fails with "GitHub rate limit reached, try again after HH:MM
   UTC." instead of hanging.
-* A zipball / tarball download was considered and **not** used: it pulls the whole repository (tests, assets,
+* A zipball / tarball download was considered and not used: it pulls the whole repository (tests, assets,
   binaries), needs zip-slip and size protection and temp-file handling, and is not simpler than per-file fetching now
   that unchanged chunks are not re-embedded.
 
@@ -49,12 +49,12 @@ refill from the files after the cap. Secret masking runs on the decoded text, as
 
 Reuse key: `(repo_id, embedding_model, content_hash)`, where `content_hash` is SHA-256 of the exact text that is
 embedded (after index-time secret masking; it includes the file path and symbol). Before embedding, the job loads the
-stored vectors of **its own repository** with the **same model** and the same hashes (`idx_code_chunks_reuse`, V12) and
+stored vectors of its own repository with the same model and the same hashes (`idx_code_chunks_reuse`, V12) and
 embeds only the misses; equal texts in one job are embedded once. Another repository's or another model's vectors are
 never used.
 
-`ChunkEmbedder.EMBEDDING_FORMAT_VERSION` (now `1`) is folded into the hash only once it is bumped, so the rows written
-before Phase J stay reusable (no re-embed). Bump it when anything changes a vector for the same text and model; every
+`ChunkEmbedder.EMBEDDING_FORMAT_VERSION` (now `1`) is folded into the hash only once it is bumped, so existing rows
+stay reusable (no re-embed). Bump it when anything changes a vector for the same text and model; every
 hash then changes and the next index re-embeds everything once.
 
 A full re-index embeds first and replaces the repository's chunks in one transaction at the end; an incremental
@@ -63,12 +63,12 @@ leaves the previous index untouched. Each job records `chunksReused`, `chunksEmb
 
 ## 5. Cost limits
 
-* `POST /api/repos/{id}/index`: 404 if the repository is not yours, **409** `INDEX_JOB_ALREADY_ACTIVE` while a job is
-  queued or running (this does not use the quota), then **429** `RATE_LIMITED` + `Retry-After` above
-  `app.rate-limit.index.max-requests` per `app.rate-limit.index.window` (default **5 per hour**, Redis keys
+* `POST /api/repos/{id}/index`: 404 if the repository is not yours, 409 `INDEX_JOB_ALREADY_ACTIVE` while a job is
+  queued or running (this does not use the quota), then 429 `RATE_LIMITED` + `Retry-After` above
+  `app.rate-limit.index.max-requests` per `app.rate-limit.index.window` (default 5 per hour, Redis keys
   `codesentinel:ratelimit:index:*`, the chat limiter's implementation and error shape).
 * Daily indexing budget per user: `app.budget.daily-index-tokens-per-user` (`APP_DAILY_INDEX_TOKENS_PER_USER`, default
-  **2,000,000**), separate from the chat budget (Redis keys `codesentinel:index-budget:*`). Before the first embedding
+  2,000,000), separate from the chat budget (Redis keys `codesentinel:index-budget:*`). Before the first embedding
   call a job reserves the estimated tokens of the chunks it still has to embed (characters / 3, rounded up); reused
   chunks cost nothing. The reservation is settled at the provider-reported usage when available. Over budget: the job
   fails with `INDEX_BUDGET_EXCEEDED` and makes no embedding call; the previous index stays. The index endpoint also
@@ -76,7 +76,7 @@ leaves the previous index untouched. Each job records `chunksReused`, `chunksEmb
   fail closed (503 `TOKEN_BUDGET_UNAVAILABLE` / failed job), no embedding call.
 * Webhook (incremental) jobs are charged to the repository owner. Over budget the job fails once with the reason, the
   repository stays READY, and nothing retries it.
-* A failed manual **re-index** of a repository that still has its complete previous index puts the repository back to
+* A failed manual re-index of a repository that still has its complete previous index puts the repository back to
   READY; the job keeps the reason and the UI shows "Last re-index failed: <reason>". A failed first index stays FAILED.
 
 ## 6. Configuration
@@ -93,5 +93,5 @@ leaves the previous index untouched. Each job records `chunksReused`, `chunksEmb
 | `app.rate-limit.index.window` | `1h` | – |
 | `app.budget.daily-index-tokens-per-user` | `2000000` | `APP_DAILY_INDEX_TOKENS_PER_USER` |
 
-Migration **V12** (additive): `index_jobs.skipped_sample text[]` (≤ 50), `skipped_binary`, `chunks_reused`,
+Migration V12 (additive): `index_jobs.skipped_sample text[]` (≤ 50), `skipped_binary`, `chunks_reused`,
 `chunks_embedded`, `embedding_tokens`, and the index `idx_code_chunks_reuse (repo_id, embedding_model, content_hash)`.

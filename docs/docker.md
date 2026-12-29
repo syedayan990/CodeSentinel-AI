@@ -27,11 +27,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Open **http://localhost**. The first start builds both images and runs the database migrations (V1 to V13), which
+Open http://localhost. The first start builds both images and runs the database migrations (V1 to V13), which
 takes a few minutes. Stop with `docker compose down`; add `-v` to also delete the database and Redis volumes.
 
 If http://localhost does not open on Windows (it can resolve to the IPv6 address `::1`, while the app listens on
-`127.0.0.1`), use **http://127.0.0.1**, and use that same host everywhere: in `APP_PUBLIC_BASE_URL`,
+`127.0.0.1`), use http://127.0.0.1, and use that same host everywhere: in `APP_PUBLIC_BASE_URL`,
 `APP_FRONTEND_ORIGIN` and the GitHub OAuth callback URL. Cookies and the OAuth callback only work on one host name.
 
 The app is reachable only from this machine by default. To open it to your local network, set
@@ -73,12 +73,12 @@ too, so keep port 80 for sign-in.
 Optional GitHub App mode (repository access through per-repository installation tokens instead of the OAuth token):
 set `CODESENTINEL_GITHUB_AUTH_MODE=app`, `GITHUB_APP_ID`, `GITHUB_APP_INSTALL_URL` and the key in `.env`; the backend
 container reads all of `.env`. Put the key in `GITHUB_APP_PRIVATE_KEY` on one line with each newline written as `\n`.
-`GITHUB_APP_PRIVATE_KEY_PATH` is a path **inside the container**, so it only works if you mount the file yourself (for
+`GITHUB_APP_PRIVATE_KEY_PATH` is a path inside the container, so it only works if you mount the file yourself (for
 example with a compose override file). Setup and permissions: [github-app.md](github-app.md).
 
 ### Try it without GitHub
 
-Demo mode needs no GitHub App and no OpenAI key: open http://localhost and choose **Explore with sample data**.
+Demo mode needs no GitHub App and no OpenAI key: open http://localhost and choose Explore with sample data.
 Everything you see is sample data made in the browser; nothing is sent to GitHub or to the backend.
 
 ## Optional: Prometheus and Grafana

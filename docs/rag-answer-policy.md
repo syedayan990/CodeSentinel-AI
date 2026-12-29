@@ -1,11 +1,10 @@
-# CodeSentinel AI: RAG answer policy (answer-policy-v5)
+# CodeSentinel AI: RAG answer policy
 
-This page describes how the code chat (`POST /api/chat` and `POST /api/chat/stream`) decides what to answer, what
-changed in the "answer-policy" fix (12 issues, Phases A–G), which settings control it, and what an operator must do
-by hand.
+This page describes how the code chat (`POST /api/chat` and `POST /api/chat/stream`) decides what to answer, which
+settings control it, and what an operator can do by hand.
 
 > Status: implemented and covered by offline tests (mocked model, mocked database). It has **not** been run
-> against the real OpenAI model or a re-indexed repository yet. See [Manual steps](#7-manual-steps).
+> against the real OpenAI model or a re-indexed repository yet. See [Operations](#7-operations).
 
 ## 1. The answer policy
 
@@ -19,10 +18,10 @@ by hand.
 3. **Only two kinds of question are refused** (`NOT_FOUND_IN_REPO`, shown as the not-found message): questions that
    are not about this repository at all, and questions for which nothing relevant was retrieved.
 
-4. **Answers are shaped by question type** (Phase H): Markdown headings, numbered steps, lists and tables, depending
+4. **Answers are shaped by question type**: Markdown headings, numbered steps, lists and tables, depending
    on what was asked (section 1a). Headings and bold labels are labels; every fact still carries its citation.
 
-The prompt version is `answer-policy-v3` (`PromptBuilder.PROMPT_VERSION`; v2 before Phase H). It is part of every
+The prompt version is `answer-policy-v5` (`PromptBuilder.PROMPT_VERSION`). It is part of every
 answer-cache key and of the retrieval benchmark fingerprint, so answers produced under an older prompt are never
 served.
 
@@ -34,9 +33,9 @@ served.
 | Ownership | The repository must belong to the user and be indexed (404 / 409). |
 | Answer cache / symbol index | Exact-wording cache (not for follow-ups); "where is X?" questions from the symbol index (never for overview questions). |
 | Query rewrite | Hinglish, term-less or follow-up questions get an English search query (retrieval only). |
-| Retrieval | Vector + keyword + identifier search, RRF fusion, overlapping chunks merged, at most 2 excerpts per file (4 when the question names the file or class), 12 excerpts. Overview questions also get the **repository map** and key README / app / build / config excerpts. |
+| Retrieval | Vector + keyword + identifier search, RRF fusion, overlapping chunks merged, at most 2 excerpts per file (4 when the question names the file or class), 12 excerpts. Overview questions also get the repository map and key README / app / build / config excerpts. |
 | Not-found gate | Stops only when nothing relevant was retrieved. Overview questions, identifier hits and literal / coverage evidence bypass the distance threshold. |
-| Model | `max_completion_tokens` 2500 and `reasoning_effort` low; **3500 and medium for OVERVIEW, FLOW and WHY questions** (Phase H). Earlier turns go into `<conversation>`: context only, never evidence. A fixed `<answer_shape>` block for the question type sits just before the question. |
+| Model | `max_completion_tokens` 2500 and `reasoning_effort` low; 3500 and medium for OVERVIEW, FLOW and WHY questions. Earlier turns go into `<conversation>`: context only, never evidence. A fixed `<answer_shape>` block for the question type sits just before the question. |
 | Grounding | Every factual sentence must be cited; identifiers must be in the cited excerpts. The single gap line is exempt (its identifiers must come from the question or some excerpt). Markdown: short headings and bold labels are labels, every table body row and every list item is its own claim. |
 | Suggestions | Up to 3 follow-up questions under a found answer, built from the cited symbols and config files (no model call). None for not-found or truncated answers. |
 | Output guard | Masks secrets, removes leaked prompt text, images and similar, on both endpoints. |
@@ -45,10 +44,10 @@ A cut-off answer (`finish_reason = length`) is returned with `truncated: true`. 
 request fails with HTTP 422 `ANSWER_TOO_LONG` ("The answer was too long. Ask about a smaller part of the code.").
 Truncated answers are never cached.
 
-### 1a. Answer shape by question type (Phase H)
+### 1a. Answer shape by question type
 
 `QuestionIntent.type(question)` sorts each question, deterministically and in English or Hinglish, by priority
-OVERVIEW > FLOW > WHY > LIST > LOOKUP > GENERAL. It decides **presentation only**: `QuestionIntent.isOverview` alone
+OVERVIEW > FLOW > WHY > LIST > LOOKUP > GENERAL. It decides presentation only: `QuestionIntent.isOverview` alone
 still decides the overview retrieval path and the not-found gate, unchanged.
 
 | Type | Examples | Shape asked for | Output cap / effort |
@@ -61,12 +60,12 @@ still decides the overview retrieval path and the not-found gate, unchanged.
 | GENERAL | everything else | short paragraphs or bullets | 2500 / low |
 
 Refinements: an overview question with list vocabulary (endpoints, routes, dependencies, services, kaun kaun se,
-list, kitne) gets the LIST shape (approved in Phase H), and one worded as a flow ("request flow", "end-to-end flow")
-gets the FLOW shape (approved after H1); retrieval still treats both as overview questions. Whole-repository wording ("what is in this repo", "what does this repo contain", "is repo me kya hai", "isme kya
-hai") is an overview question for retrieval and the gate as well (approved after H1): it gets the repository map and
+list, kitne) gets the LIST shape, and one worded as a flow ("request flow", "end-to-end flow")
+gets the FLOW shape; retrieval still treats both as overview questions. Whole-repository wording ("what is in this repo", "what does this repo contain", "is repo me kya hai", "isme kya
+hai") is an overview question for retrieval and the gate as well: it gets the repository map and
 the gate reason OVERVIEW. Only the whole question counts ("what is in the app config" stays specific), and a question
-naming a code identifier is never an overview. The older "what does the app … for" wording now needs "for" at the end
-("what does the app have for caching?" was an overview question by mistake). For a
+naming a code identifier is never an overview. "What does the app … for" counts as an overview only with "for" at the end
+("what does the app have for caching?" is a specific question). For a
 follow-up, the user's own question decides; a GENERAL one takes the type of the retrieval text (the rewrite, or the
 previous question plus this one), and a question that is still GENERAL but on the overview retrieval path is an
 OVERVIEW.
@@ -75,16 +74,16 @@ The `<answer_shape>` block is fixed server text (`PromptBuilder.ANSWER_SHAPES`).
 only directly before `<question>` (after `</context>` or `</conversation>`), and only with a body that is exactly one
 of those six texts; anything else is blocked as a malformed envelope.
 
-### 1b. Streaming: live steps and smooth text (Phase I)
+### 1b. Streaming: live steps and smooth text
 
 **Before the response starts** (`POST /api/chat/stream`): only rate limit, request validation, the input guard and the
-repository ownership / indexed checks. Their failures are HTTP errors exactly as before (400, 404, 409, 429).
-Everything else runs **after** the SSE response has started: answer cache / symbol index, query rewrite, embedding,
-retrieval, the not-found gate and the prompt. A failure there is the `error` event, with the **same code and message**
-the HTTP error had (for example `DAILY_TOKEN_BUDGET_EXCEEDED`, `TOKEN_BUDGET_UNAVAILABLE`, `LLM_UNAVAILABLE`).
-`/api/chat` is unchanged.
+repository ownership / indexed checks. Their failures are plain HTTP errors (400, 404, 409, 429).
+Everything else runs after the SSE response has started: answer cache / symbol index, query rewrite, embedding,
+retrieval, the not-found gate and the prompt. A failure there is the `error` event, with the same code and message
+`/api/chat` would return as an HTTP error (for example `DAILY_TOKEN_BUDGET_EXCEEDED`, `TOKEN_BUDGET_UNAVAILABLE`,
+`LLM_UNAVAILABLE`).
 
-**`status` event** (additive; older clients ignore it): `{stage, detail, elapsedMs}`, counts only.
+**`status` event** (clients that do not know it can ignore it): `{stage, detail, elapsedMs}`, counts only.
 
 | Stage | When | Detail |
 |---|---|---|
@@ -95,20 +94,20 @@ the HTTP error had (for example `DAILY_TOKEN_BUDGET_EXCEEDED`, `TOKEN_BUDGET_UNA
 | `thinking` | the model call starts; repeated every second after 2 s without text | – |
 | `writing` | first visible text | – |
 
-`elapsedMs` counts from the start of the request. The dev trace has a new `QUERY_REWRITE` stage time.
+`elapsedMs` counts from the start of the request. The dev trace records a `QUERY_REWRITE` stage time.
 
 **Server-side holds** (what is still held back before a `token` event, and why):
 
 - the text gate holds only text that could still be the bare `NOT_FOUND_IN_REPO` token, an unfinished citation
-  marker (`[1`) and an unclosed inline-code span. It no longer waits for the first valid citation. If an answer that
+  marker (`[1`) and an unclosed inline-code span. If an answer that
   already showed text ends as not found, the `done` event carries the not-found message and the page replaces the text
   in place;
 - the output guard releases text word by word. It holds only the unfinished last word, text that could still begin a
   leaked-prompt phrase, and, to the end of its sentence, a secret assignment (`password = …`), a token the secret
   scanner would mask (`sk-…`, `ghp_…`, `AKIA…`, `scheme://user:pass@`), a PEM line, a Markdown or HTML image, and any
-  sentence with hidden characters. Every released piece has passed the same masking as before; tests split every
-  known case at every position. When a leaked-prompt phrase completes, it is removed **from where it starts** to the
-  end of its sentence (before Phase I: the whole sentence), on both endpoints.
+  sentence with hidden characters. Every released piece has passed the same masking as the blocking endpoint; tests split every
+  known case at every position. When a leaked-prompt phrase completes, it is removed from where it starts to the
+  end of its sentence, on both endpoints.
 
 **Transport**: `Cache-Control: no-cache, no-store`, `X-Accel-Buffering: no`; the event stream is never compressed
 (`SseTransportTest`).
@@ -121,23 +120,23 @@ until a table's separator row arrives). The steps show live with a seconds count
 
 Measured with the production advisor chain (`StreamingTimelineDiagnosisTest`, 2–6 character chunks every 20–40 ms):
 
-| Answer | First text after the first model chunk (before → after) | Largest piece (before → after) |
+| Answer | First text after the first model chunk (sentence-level gate → current) | Largest piece (sentence-level gate → current) |
 |---|---|---|
 | Overview, 483 chars | 616 ms → 37 ms | 90 → 20 chars |
 | Heading first | 1,265 ms → 135 ms | 164 → 15 chars |
 | Flow with code | 512 ms → 0 ms | 79 → 28 chars |
 
-### 1c. Quiet citations and more detailed answers (Phase I, I2 + I3)
+### 1c. Quiet citations and more detailed answers
 
 **Citations in the page.** By default (compact mode) no numbers appear inside sentences: each paragraph, list item,
 heading and table row that cites something ends with one small source chip (a file icon and the number of distinct
 sources). Hovering or focusing it lists the files and line ranges (or "Repository map"); clicking it opens the first of
 them in the evidence panel; its label is "Sources: <file>, <file>". While an answer streams, a paragraph or item gets
-its chip once it is complete, so chips never flicker. Settings → "Show citation numbers in answers" switches back to
-numbered pills, now placed after the sentence's final punctuation. The Sources row adds the folder when two cited files
+its chip once it is complete, so chips never flicker. Settings → "Show citation numbers in answers" switches to
+numbered pills, placed after the sentence's final punctuation. The Sources row adds the folder when two cited files
 share a name (`Analytics-Service/pom.xml`). Copy answer, the gap note and the evidence panel are unchanged.
 
-**Prompt `answer-policy-v5`** (cache keys follow; v4 before the last round). Each shape lists its exact headings
+**Prompt `answer-policy-v5`** (part of every cache key). Each shape lists its exact headings
 separately and literally (`### Purpose`, `### Architecture`, … with no trailing period) and keeps the content
 guidance apart, marked "do not copy any of it into a heading"; the page also drops a trailing period from a heading.
 The gap-line marker `Not shown in the indexed code:` must always be written in English, even in a Hinglish answer;
@@ -162,9 +161,9 @@ else the shallowest one, is used. When it still does not fit, its header says `m
 asks the model to name that range in its gap line.
 
 **Overview questions get more context:** 16 excerpts and a 48,000-character budget (instead of 12 / 36,000). The
-reservation follows the actual prompt, so nothing else had to change.
+reservation follows the actual prompt.
 
-**Optional deep model.** `app.rag.deep-model` (empty by default = the configured model, exactly as before) sets the
+**Optional deep model.** `app.rag.deep-model` (empty by default = the configured model) sets the
 model of OVERVIEW, FLOW and WHY answers, on both endpoints; the router never overrides it, and metrics record the model
 the provider reports. *Trying `gpt-5.4` for deep questions:* set `APP_RAG_DEEP_MODEL=gpt-5.4` and restart. The token
 reservation is unchanged (it counts tokens, not money), but every deep answer is then billed at that model's price,
@@ -172,44 +171,44 @@ which is higher than `gpt-5.4-mini`'s. Add its current Standard-tier prices unde
 (a commented template is in `application.yml`); without them its tokens are counted but no cost is computed. No price
 for it is in `eval/pricing`, so none is assumed here.
 
-## 2. Configuration keys (new or changed)
+## 2. Configuration keys
 
 Every key can also be set with Spring's relaxed environment binding (for example
-`APP_RAG_EXCERPTS_MAX_PER_FILE=3`). The **Env variable** column lists the placeholders written in
+`APP_RAG_EXCERPTS_MAX_PER_FILE=3`). The Env variable column lists the placeholders written in
 `application.yml`.
 
-| Key | Default | Env variable | Was | Notes |
-|---|---|---|---|---|
-| `app.indexing.include-tests` | `false` | – | (new) | Test sources (`src/test/**`, `**/test/**`) are not indexed unless `true`. |
-| `app.rag.vector-top-k` | `40` | – | `20` | Vector candidates. |
-| `app.rag.keyword-top-k` | `30` | – | `20` | Keyword candidates. |
-| `app.rag.final-top-k` | `12` | – | `6` | Excerpts sent (after merging and the per-file cap). |
-| `app.rag.max-context-chars` | `36000` | – | `24000` | Excerpt budget of the prompt. The daily reservation grows with it automatically. |
-| `app.rag.max-distance` | `0.70` | – | `0.80` | Calibrated in Phase O3 on 70 questions ([report](../eval/reports/gate-calibration-2026-12-29.md), section 7.3). |
-| `app.rag.excerpts.merge-overlaps` | `true` | – | (new) | Merge overlapping / touching chunks of one file (same symbol, or none). |
-| `app.rag.excerpts.max-per-file` | `2` | – | (new) | `0` disables the cap. Pinned identifier hits are exempt. |
-| `app.rag.excerpts.max-per-named-file` | `4` | – | (new) | Cap for a file or class the question names. |
-| `app.rag.max-completion-tokens` | `2500` | `APP_RAG_MAX_COMPLETION_TOKENS` | (new; was the model's 1000) | Output cap of LIST, LOOKUP and GENERAL answers; the daily budget reserves each request's own cap. 1..32000. |
-| `app.rag.deep-max-completion-tokens` | `3500` | `APP_RAG_DEEP_MAX_COMPLETION_TOKENS` | (new, Phase H) | Output cap of OVERVIEW, FLOW and WHY answers. The budget's configured maximum is the larger of the two caps. 1..32000. |
-| `app.rag.deep-model` | (empty) | `APP_RAG_DEEP_MODEL` | (new, Phase I) | Model of OVERVIEW, FLOW and WHY answers; empty = the configured model. The router never overrides it. |
-| `app.rag.overview-final-top-k` | `16` | – | (new, Phase I) | Excerpts sent for an overview question (never fewer than `final-top-k`). |
-| `app.rag.overview-max-context-chars` | `48000` | – | (new, Phase I) | Excerpt budget of an overview prompt (never smaller than `max-context-chars`). |
-| `app.rag.deep-reasoning-effort` | `medium` | `APP_RAG_DEEP_REASONING_EFFORT` | (new, Phase H) | Reasoning effort of OVERVIEW, FLOW and WHY answers; empty = not sent (it does **not** fall back to `reasoning-effort`). |
-| `app.rag.reasoning-effort` | `low` | `APP_RAG_REASONING_EFFORT` | (new) | `minimal`, `low`, `medium`, `high`, or empty (not sent). |
-| `app.rag.query-rewrite.enabled` | `true` | `APP_RAG_QUERY_REWRITE_ENABLED` | (new) | Search-query rewrite for Hinglish / term-less / follow-up questions. |
-| `app.rag.query-rewrite.model` | `gpt-5.4-nano` | – | (new) | Model of the rewrite only. |
-| `app.rag.query-rewrite.max-completion-tokens` | `150` | – | (new) | 1..1000. Reserved per rewrite. |
-| `app.rag.query-rewrite.reasoning-effort` | `minimal` | – | (new) | Empty = not sent (for a model that rejects it). |
-| `app.rag.query-rewrite.timeout` | `5s` | – | (new) | 100ms..30s; on timeout the original question is used. |
-| `app.budget.daily-tokens-per-user` | `600000` | `APP_DAILY_TOKENS_PER_USER` | `200000` | Daily token budget per user. |
-| `app.optimization.enabled` | `true` | `APP_OPTIMIZATION_ENABLED` | `false` | Master switch of all Part 10 optimizations. |
-| `app.optimization.parallel-retrieval.enabled` | `true` | – | `false` | See section 3. |
-| `app.optimization.cache.enabled` | `true` | – | `false` | Exact answer cache (Redis). |
-| `app.optimization.cache.semantic-enabled` | `false` | – | `false` | Semantic answer cache (pgvector): stays off. |
-| `app.optimization.router.enabled` | `false` | – | `false` | Model routing: stays off. |
-| `app.optimization.symbol-index.enabled` | `true` | – | `false` | "Where is X?" from the symbol index. |
+| Key | Default | Env variable | Notes |
+|---|---|---|---|
+| `app.indexing.include-tests` | `false` | – | Test sources (`src/test/**`, `**/test/**`) are not indexed unless `true`. |
+| `app.rag.vector-top-k` | `40` | – | Vector candidates. |
+| `app.rag.keyword-top-k` | `30` | – | Keyword candidates. |
+| `app.rag.final-top-k` | `12` | – | Excerpts sent (after merging and the per-file cap). |
+| `app.rag.max-context-chars` | `36000` | – | Excerpt budget of the prompt. The daily reservation grows with it automatically. |
+| `app.rag.max-distance` | `0.70` | – | Calibrated on 70 questions ([report](../eval/reports/gate-calibration-2026-12-29.md), section 7.2). |
+| `app.rag.excerpts.merge-overlaps` | `true` | – | Merge overlapping / touching chunks of one file (same symbol, or none). |
+| `app.rag.excerpts.max-per-file` | `2` | – | `0` disables the cap. Pinned identifier hits are exempt. |
+| `app.rag.excerpts.max-per-named-file` | `4` | – | Cap for a file or class the question names. |
+| `app.rag.max-completion-tokens` | `2500` | `APP_RAG_MAX_COMPLETION_TOKENS` | Output cap of LIST, LOOKUP and GENERAL answers; the daily budget reserves each request's own cap. 1..32000. |
+| `app.rag.deep-max-completion-tokens` | `3500` | `APP_RAG_DEEP_MAX_COMPLETION_TOKENS` | Output cap of OVERVIEW, FLOW and WHY answers. The budget's configured maximum is the larger of the two caps. 1..32000. |
+| `app.rag.deep-model` | (empty) | `APP_RAG_DEEP_MODEL` | Model of OVERVIEW, FLOW and WHY answers; empty = the configured model. The router never overrides it. |
+| `app.rag.overview-final-top-k` | `16` | – | Excerpts sent for an overview question (never fewer than `final-top-k`). |
+| `app.rag.overview-max-context-chars` | `48000` | – | Excerpt budget of an overview prompt (never smaller than `max-context-chars`). |
+| `app.rag.deep-reasoning-effort` | `medium` | `APP_RAG_DEEP_REASONING_EFFORT` | Reasoning effort of OVERVIEW, FLOW and WHY answers; empty = not sent (it does not fall back to `reasoning-effort`). |
+| `app.rag.reasoning-effort` | `low` | `APP_RAG_REASONING_EFFORT` | `minimal`, `low`, `medium`, `high`, or empty (not sent). |
+| `app.rag.query-rewrite.enabled` | `true` | `APP_RAG_QUERY_REWRITE_ENABLED` | Search-query rewrite for Hinglish / term-less / follow-up questions. |
+| `app.rag.query-rewrite.model` | `gpt-5.4-nano` | – | Model of the rewrite only. |
+| `app.rag.query-rewrite.max-completion-tokens` | `150` | – | 1..1000. Reserved per rewrite. |
+| `app.rag.query-rewrite.reasoning-effort` | `minimal` | – | Empty = not sent (for a model that rejects it). |
+| `app.rag.query-rewrite.timeout` | `5s` | – | 100ms..30s; on timeout the original question is used. |
+| `app.budget.daily-tokens-per-user` | `600000` | `APP_DAILY_TOKENS_PER_USER` | Daily token budget per user. |
+| `app.optimization.enabled` | `true` | `APP_OPTIMIZATION_ENABLED` | Master switch of all cost / latency optimizations. |
+| `app.optimization.parallel-retrieval.enabled` | `true` | – | See section 3. |
+| `app.optimization.cache.enabled` | `true` | – | Exact answer cache (Redis). |
+| `app.optimization.cache.semantic-enabled` | `false` | – | Semantic answer cache (pgvector): stays off. |
+| `app.optimization.router.enabled` | `false` | – | Model routing: stays off. |
+| `app.optimization.symbol-index.enabled` | `true` | – | "Where is X?" from the symbol index. |
 
-Unchanged but related: `spring.ai.openai.chat.max-completion-tokens: 1000` is only the chat model's default. The
+Related: `spring.ai.openai.chat.max-completion-tokens: 1000` is only the chat model's default. The
 RAG answer sets its own 2500 and the rewriter its own 150; the agent review and action drafter keep their own
 per-call cap (1000) and reserve it themselves.
 
@@ -224,35 +223,35 @@ replaced by the provider-reported usage:
 | System message (16 + 2,803 prompt bytes + 6) | 2,825 |
 | User message (16 + 36,250 + 4): 36,000-char excerpts + 2,000-char question | 36,270 |
 | Question embedding (2,000 + 16 + 64) | 2,080 |
-| **Total held** | **43,739** |
+| Total held | 43,739 |
 
 A follow-up adds at most about 18,000 more (3 turns × 6,000 characters). A query rewrite reserves its 150-token cap
 plus its prompt: a few hundred tokens for a first question, but up to about 9,600 for a follow-up with 3 full earlier
-turns (the rewrite prompt carries them too; corrected in Phase H, measured). Measured by `RagReservationMathTest`.
+turns (the rewrite prompt carries them too; measured). Measured by `RagReservationMathTest`.
 With the 600,000 default, about 40–45 full-size questions fit in a day (assuming roughly 12–14k actual tokens each),
 more for smaller ones; at most 13 full-size questions can be in flight at the same moment.
 
-The numbers above predate Phase H. With the v3 system prompt (3,459 bytes) and the `<answer_shape>` block (385 bytes
+The table above is for the system prompt without an answer-shape block. With the v3 system prompt (3,459 bytes) and the `<answer_shape>` block (385 bytes
 for OVERVIEW), measured by `RagReservationMathTest.aMaximumSizeOverviewQuestionReservesTheDeepCap`:
 
 | Maximum-size question (2,000 chars, 36,000-char context) | Chat | Rewrite | Embedding | Total held |
 |---|---|---|---|---|
 | Ordinary type (2500 cap) | 42,434 | – | 2,080 | 44,514 |
-| OVERVIEW, first question (3500 cap) | 43,700 | – | 2,080 | **45,780** (13 at once in 600,000) |
-| OVERVIEW follow-up, 3 full turns, rewrite runs | 61,903 | 9,604 | 4,081 | **75,588** (7 at once) |
+| OVERVIEW, first question (3500 cap) | 43,700 | – | 2,080 | 45,780 (13 at once in 600,000) |
+| OVERVIEW follow-up, 3 full turns, rewrite runs | 61,903 | 9,604 | 4,081 | 75,588 (7 at once) |
 
 The deep cap adds 1,000 reserved output tokens plus the shape block (1,266 in total) to an OVERVIEW, FLOW or WHY
 request.
 
-**Phase I overview budget** (16 excerpts, 48,000 characters; measured by
-`RagReservationMathTest.aMaximumSizeOverviewQuestionWithThePhaseIBudget`): 15 excerpts of 3,000 characters fit;
-system 3,648 bytes, user message 49,349 bytes; chat reservation 56,603 + embedding 2,080 = **58,683** tokens held,
-so 10 such requests fit in the 600,000 daily budget at once (13 before Phase I). Ordinary questions are unchanged. Reservations are released and replaced by the real usage when the call ends.
+**Overview budget** (16 excerpts, 48,000 characters; measured by
+`RagReservationMathTest.aMaximumSizeOverviewQuestionUsesTheOverviewBudget`): 15 excerpts of 3,000 characters fit;
+system 3,648 bytes, user message 49,349 bytes; chat reservation 56,603 + embedding 2,080 = 58,683 tokens held,
+so 10 such requests fit in the 600,000 daily budget at once (13 with the ordinary budget). Ordinary questions are unchanged. Reservations are released and replaced by the real usage when the call ends.
 
-**The one guard widening (approved in Phase H).** `RequestFeatureGuard` refuses a request whose output cap is above
-the budget's configured maximum. That maximum is now the larger cap, 3,500, so a chat request with a cap from 2,501 to
+**Output-cap check.** `RequestFeatureGuard` refuses a request whose output cap is above
+the budget's configured maximum. That maximum is the larger cap, 3,500, so a chat request with a cap from 2,501 to
 3,500 is accepted for any question type. Such a request still reserves its full own cap (`BudgetAdvisor` reserves the
-request's cap), so no output is ever unreserved. Everything else refused before is still refused: no output cap, a cap
+request's cap), so no output is ever unreserved. Still refused: no output cap, a cap
 above 3,500, `n` > 1, JSON / structured response formats, and tools the reservation does not count
 (`BudgetAdvisorRequestCapTest`). Agents keep their own 1,000 cap.
 
@@ -260,11 +259,11 @@ above 3,500, `n` > 1, JSON / structured response formats, and tools the reservat
 
 | Feature | State | Why |
 |---|---|---|
-| Parallel retrieval | **On** | Same SQL, same repository / owner filters, same fusion. It only runs the keyword and identifier queries while the question is embedded. Bounded slots; a query without a slot runs on the request thread. |
-| Exact answer cache | **On** | Same wording + same repository + same indexed commit + same prompt version. Only found, grounded, cited, output-guard-clean answers are stored; an answer citing only the repository map is not stored. **Never** used or filled for follow-ups (with history); truncated answers are never stored. A re-index changes the commit and makes old entries unreachable. Phase H: the stored payload also keeps the answer's follow-up suggestions (key version `v2`; v1 entries are unreachable). |
-| Symbol index | **On** | Answers only pure "where is X?" questions about one unambiguous symbol, from the index, without a model call. Never answers overview questions ("explain this repo", "project kya karta hai", "where is the setup?"). Ambiguous or truncated look-ups fall back to the normal pipeline. |
-| Semantic cache | **Off** | It serves the answer of a *different* wording whose meaning is close. Its `semantic-max-distance` (0.08) has never been measured on this answer policy. |
-| Model router | **Off** | It answers look-ups with a cheaper model. The answer quality of that model under the v2 policy has not been measured. |
+| Parallel retrieval | On | Same SQL, same repository / owner filters, same fusion. It only runs the keyword and identifier queries while the question is embedded. Bounded slots; a query without a slot runs on the request thread. |
+| Exact answer cache | On | Same wording + same repository + same indexed commit + same prompt version. Only found, grounded, cited, output-guard-clean answers are stored; an answer citing only the repository map is not stored. Never used or filled for follow-ups (with history); truncated answers are never stored. A re-index changes the commit and makes old entries unreachable. The stored payload also keeps the answer's follow-up suggestions (key version `v2`). |
+| Symbol index | On | Answers only pure "where is X?" questions about one unambiguous symbol, from the index, without a model call. Never answers overview questions ("explain this repo", "project kya karta hai", "where is the setup?"). Ambiguous or truncated look-ups fall back to the normal pipeline. |
+| Semantic cache | Off | It serves the answer of a *different* wording whose meaning is close. Its `semantic-max-distance` (0.08) has never been measured on this answer policy. |
+| Model router | Off | It answers look-ups with a cheaper model. The answer quality of that model under the current policy has not been measured. |
 
 **Before turning on the semantic cache**, measure on the answer-quality dataset (`eval/answer/dataset-v1.json`) and
 on real paraphrase pairs: the false-hit rate at the chosen `semantic-max-distance` (a hit must give the same answer
@@ -283,21 +282,22 @@ Indexed: `.java`; `README*` and `.md`; `.yml` / `.yaml` / `.properties`; `.sql`;
 files; `Dockerfile`; `docker-compose*.yml`; `.json` up to 50 KB. Never indexed: `.env` files, keys and key stores,
 `application-local.*`, `secrets/`, names containing credential / secret / password, lockfiles, minified files,
 build output, IDE / VCS / dependency folders, generated sources, and test sources unless `include-tests` is true.
-Credentials are masked **before** embedding: the masked text is what is embedded, hashed and stored. Order before the
-`max-files` cap (Phase J, see `docs/indexing.md`): source code, build / config, README / docs, then SQL and the rest,
+Credentials are masked before embedding: the masked text is what is embedded, hashed and stored. Order before the
+`max-files` cap (see `docs/indexing.md`): source code, build / config, README / docs, then SQL and the rest,
 spread round-robin across modules and packages; skipped files are reported (`skippedFiles`, `limitReached`, up to 50
 `skippedSample` paths on the index job).
 
 ## 5. Limits of the input guard
 
-The input guard (`InputGuard`, `InjectionDetector`) is a **regex-based heuristic**. It blocks blatant override,
-role-hijack, prompt-leak, fake-role-tag and exfiltration attempts in English and Hinglish, after normalisation
-(NFKC, zero-width removal, leetspeak). It is deliberately narrow so that ordinary questions which mention "ignore",
-"rules", "instructions", "system prompt", "secrets" or "admin" are not blocked, and that means a determined attacker
-can phrase an attack it does not recognise. There is no LLM classifier, by design (no extra dependency, no extra
-paid call, no new attack surface).
+The input guard (`InputGuard`, `InjectionDetector`) is a pattern-based heuristic. It blocks blatant override,
+role-hijack, prompt-leak, fake-role-tag and exfiltration attempts in English, Hindi and Hinglish, after normalisation
+(NFKC, zero-width and bidi removal, leetspeak, look-alike letters, spaced letters) and inside base64 / hex /
+URL-encoded payloads (decoded once). It is narrow so that ordinary questions which mention "ignore", "rules",
+"instructions", "system prompt", "secrets" or "admin" are not blocked, and that means a determined attacker can phrase
+an attack it does not recognise. An optional model classifier (`codesentinel.guard.classifier.enabled`, off by
+default) checks text that passed the patterns but looks suspicious; it fails open to the pattern verdict.
 
-It is **one layer**. The protections that actually bound the damage are:
+It is one layer. The protections that actually bound the damage are:
 
 - **Grounding and citations**: every factual sentence must cite a supplied excerpt; invented identifiers and code
   make an answer "not grounded", and ungrounded answers are never cached.
@@ -318,27 +318,13 @@ Nothing is stored server-side. Earlier questions pass the input guard; earlier a
 have credentials masked; the prompt shows them inside `<conversation>` as context only (never evidence, never
 citable).
 
-## 7. Manual steps
+## 7. Operations
 
-These are for the operator. Nothing here is done automatically, and none of it was run during the fix.
+Operator tasks; none of them runs automatically.
 
-### 7.1 Back up the database before V11
+### 7.1 Re-index a repository
 
-`V11__index_job_skipped_files.sql` adds two columns to `index_jobs` (`skipped_files INTEGER NOT NULL DEFAULT 0`,
-`limit_reached BOOLEAN NOT NULL DEFAULT FALSE`). It is additive, but take a backup before the first start of the new
-version (Flyway applies it on startup):
-
-```powershell
-# PowerShell; asks for the password
-pg_dump -h localhost -p 5432 -U <db-user> -Fc -f "<backup-dir>\codesentinel_db-before-v11.dump" codesentinel_db
-```
-
-Restore if needed (into an empty database): `pg_restore -h localhost -p 5432 -U <db-user> -d <empty-db> --no-owner "<dump file>"`.
-
-### 7.2 Re-index the repositories
-
-Existing indexes keep their old Java-only chunks, old TYPE line ranges and unmasked config content until a
-repository is re-indexed. For every connected repository, start a full index from the Repositories page, or:
+Start a full index from the Repositories page, or:
 
 ```powershell
 $h = @{ Authorization = "Bearer <JWT>" }
@@ -346,17 +332,17 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8080/api/repos/<repoId>/in
 Invoke-RestMethod -Uri "http://localhost:8080/api/index-jobs/<jobId>" -Headers $h   # status, skippedFiles, limitReached
 ```
 
-Re-indexing calls the embedding API (paid) only for chunks whose text changed (Phase J reuse, `chunksReused` /
+Re-indexing calls the embedding API (paid) only for chunks whose text changed (embedding reuse, `chunksReused` /
 `chunksEmbedded` / `embeddingTokens` on the job). If `limitReached` is `true`, raise `app.indexing.max-files` or accept
 the skipped files.
 
-### 7.3 Calibrate the not-found gate (`app.rag.max-distance`)
+### 7.2 Calibrate the not-found gate (`app.rag.max-distance`)
 
 `GateCalibrationIT` measures the best vector distance of the answerable and unanswerable questions in
 `eval/answer/dataset-v1.json` plus the extra NOT_FOUND questions in `eval/answer/gate-calibration-not-found-v1.json`,
 and the gate's answerable recall, NOT_FOUND recall and precision, and model calls saved at 0.30, 0.32, …, 0.90, with
 the production retrieval and gate rules, separately for the TUNE and HOLDOUT splits. Answerable questions whose
-expected files are no longer indexed are excluded and listed. It is opt-in, opens **read-only** connections, and
+expected files are no longer indexed are excluded and listed. It is opt-in, opens read-only connections, and
 computes the 70 question embeddings (paid, about $0.00002) only with the separate paid authorization and at most 100
 per run; they are cached in `target/gate-calibration/`.
 
@@ -374,14 +360,15 @@ The report is written to `target/gate-calibration-report.md` (question ids and n
 (TUNE split only):** keep 100 % of the answerable questions and refuse as many NOT_FOUND questions as possible; among
 ties, the lowest threshold. The two errors do not cost the same: refusing an answerable question gives the user a wrong
 "not found", while letting a NOT_FOUND question through costs one answer-model call (the model still answers that it is
-not in the code). HOLDOUT is reported separately and never used to choose. The earlier ">= 95 % (before that 98 %)
-answerable recall" rule is still printed as an alternative.
+not in the code). HOLDOUT is reported separately and never used to choose. The ">= 95 % answerable recall" rule is printed as an
+alternative.
 
-The Phase O3 run chose **0.70** (was the provisional 0.80): on TUNE 29/29 answerable kept and NOT_FOUND refusals
-6/25 -> 10/25; on HOLDOUT 6/7 answerable kept and NOT_FOUND refusals 0/9 -> 4/9. Details, the question list and its
+The calibration run (syedayan990/spring-petclinic, 2026-12-29) chose 0.70 instead of the uncalibrated 0.80: on
+TUNE 29/29 answerable kept and NOT_FOUND refusals 6/25 -> 10/25; on HOLDOUT 6/7 answerable kept and NOT_FOUND refusals
+0/9 -> 4/9. Details, the question list and its
 limits: [eval/reports/gate-calibration-2026-12-29.md](../eval/reports/gate-calibration-2026-12-29.md).
 
-### 7.4 If the model rejects `reasoning_effort` or the rewriter fails
+### 7.3 If the model rejects `reasoning_effort` or the rewriter fails
 
 Symptoms: every chat answer fails with `LLM_UNAVAILABLE` (the server log shows `LLM call failed ... errorType=...`),
 or the metric `codesentinel.rag.query.rewrites{outcome="error"}` grows while `outcome="rewritten"` stays at 0.
@@ -390,7 +377,7 @@ or the metric `codesentinel.rag.query.rewrites{outcome="error"}` grows while `ou
 |---|---|
 | Stop sending `reasoning_effort` on answers | Set `app.rag.reasoning-effort: ""` in `application.yml` (or start with `--app.rag.reasoning-effort=`). Note: in PowerShell, `$env:APP_RAG_REASONING_EFFORT = ""` *removes* the variable, so the default `low` would apply; use the YAML or the command-line argument. |
 | Stop sending it on rewrites | `app.rag.query-rewrite.reasoning-effort: ""` |
-| Stop sending it on OVERVIEW / FLOW / WHY answers (Phase H) | `app.rag.deep-reasoning-effort: ""` (or a lower value such as `low`); same PowerShell caveat as above. |
+| Stop sending it on OVERVIEW / FLOW / WHY answers | `app.rag.deep-reasoning-effort: ""` (or a lower value such as `low`); same PowerShell caveat as above. |
 | Turn the rewriter off | `APP_RAG_QUERY_REWRITE_ENABLED=false` (or `app.rag.query-rewrite.enabled: false`). Questions are then retrieved as asked; follow-ups use "previous question + current question". |
 | Use another rewrite model | `app.rag.query-rewrite.model: <model>` (add its prices under `app.observability.pricing` for cost metrics). |
 
@@ -419,7 +406,7 @@ Also check: no answer shows an unmasked secret from config files; the evidence p
 overview questions; the 21st question within a minute is rate-limited (`app.rate-limit.chat.max-requests: 20`); the
 daily budget counts the rewrite calls (`codesentinel.llm.tokens{operation="query_rewrite"}`).
 
-**Phase H (answer shape).** After restarting the app, on a re-indexed repository (for example FluxGateShield), ask:
+**Answer shapes.** On an indexed repository (for example FluxGateShield), ask:
 
 1. `what is in this repo`: summary, then Purpose / Architecture / Main components / Tech stack sections.
 2. `isme grafana ka use kiya hai kya? agr ha to kyu kiya hai?`: direct answer, "What it does here" (which metrics, who exports them, where configured), "Why it is needed" or the gap line.
@@ -427,5 +414,4 @@ daily budget counts the rewrite calls (`codesentinel.llm.tokens{operation="query
 4. `kaunse services compose.yaml me hain?`: a complete list or table, every item cited.
 5. `kafka kahan configure hai?`: file path and symbol first, then a short description.
 
-Each answer should show citations as separate chips, a Sources row, and up to 3 suggestion chips (the frontend part
-arrives with Phase H2).
+Each answer should show citations as separate chips, a Sources row, and up to 3 suggestion chips.

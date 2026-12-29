@@ -1,11 +1,7 @@
-# CodeSentinel AI: web client (Part 13)
+# CodeSentinel AI: web client
 
 A React single-page app for CodeSentinel AI: repositories, Code Chat with cited answers, PR review,
 the human approval center, observability and settings.
-
-**Status: interactive prototype.** Every screen works against local sample data. The only call it
-makes to the backend is `GET /api/me`, and only after you sign in, to show your GitHub identity in
-the header. Nothing in this app writes to the backend or to GitHub.
 
 ## Requirements
 
@@ -29,35 +25,21 @@ value is compiled into public JavaScript, so never put a secret there.
 
 ## Two ways in
 
-| Mode | How | Identity in the header | Data on screens |
-|---|---|---|---|
-| **Demo** | "Explore with sample data" on the welcome screen | "Demo workspace", striped avatar, labelled *Not a GitHub account* | Sample data |
-| **Signed in** | Sign in with GitHub, then paste the token (below) | Your `name`, `@login` and avatar from `GET /api/me` | Still sample data in this phase |
+| Mode | How | Data on screens |
+|---|---|---|
+| Demo | "Explore with sample data" on the welcome screen | Sample data made in the browser; nothing is sent to the backend or to GitHub |
+| Signed in | "Continue with GitHub" | Your repositories, chats, reviews, approvals and usage, from the backend API |
 
-### Signing in, and why it takes a paste
+### Sign-in and session
 
-The backend's OAuth success handler (`auth/OAuth2LoginSuccessHandler`) ends the GitHub login by
-writing JSON on the backend's own page:
+1. "Continue with GitHub" starts the backend's OAuth login (`/oauth2/authorization/github`).
+2. After GitHub, the backend sets a single-use, HttpOnly hand-off cookie and sends the browser to `#/auth/callback`.
+3. The app redeems it with `POST /api/auth/exchange`; the access JWT comes back only in that response body.
 
-```json
-{"accessToken":"<JWT>","tokenType":"Bearer","expiresIn":900}
-```
-
-It does not redirect back to a frontend, so a browser app on another origin cannot receive the token
-by itself. Without changing the backend, the safe option is:
-
-1. **Sign in with GitHub** opens `/oauth2/authorization/github` in a new tab.
-2. Copy `accessToken` from that tab (or the whole JSON) and paste it into step 2.
-
-The token is then:
-
-- kept **in memory only**: never in `localStorage`, `sessionStorage`, cookies or the URL, and never
-  logged. Reloading the page signs you out.
-- sent only as `Authorization: Bearer <JWT>`.
-- checked locally for its expiry claim (for display only; the backend verifies it). With the default
-  15-minute `JWT_EXPIRY` and no refresh endpoint, the header switches to "Session expired" when it lapses.
-
-The GitHub access token never reaches the browser; the backend keeps it encrypted in its TokenVault.
+The access JWT is kept in memory only (never in `localStorage`, `sessionStorage`, cookies or the URL, and never
+logged) and sent as `Authorization: Bearer <JWT>`. The refresh token lives only in an HttpOnly cookie on `/api/auth`:
+`POST /api/auth/refresh` returns a new access JWT (one refresh at a time per tab) and `POST /api/auth/logout` ends
+the session. The GitHub access token never reaches the browser; the backend keeps it encrypted.
 
 ### Header identity states
 
@@ -72,42 +54,19 @@ The GitHub access token never reaches the browser; the backend keeps it encrypte
 `GET /api/me` returns `id, githubId, login, name, avatarUrl, role`. It does not return an email, so
 none is shown.
 
-## What is mocked and what is real
+## Backend API
 
-| Area | In this build | Backend contract it is designed for (verified in source) |
-|---|---|---|
-| Identity | **Real** after sign-in: `GET /api/me` | `MeController` / `MeResponse` |
-| Repositories list | Sample data | `GET /api/repos` -> `RepoResponse[]` |
-| Connect repository | Adds a row in this tab only | `GET /api/github/repos?page=n`, `POST /api/repos {fullName}` |
-| Indexing progress | Simulated job (phases FETCHING, EMBEDDING, SAVING) | `POST /api/repos/{id}/index`, poll `GET /api/index-jobs/{jobId}` |
-| Code Chat | Scripted answers streamed in the browser | `POST /api/chat/stream` (SSE over POST: `meta`, `token`, `done`, `error`) |
-| PR review | Simulated run with the agent's real tool names | `POST /api/agent/runs`, poll `GET /api/agent/runs/{id}` |
-| Approvals | Decisions recorded in this tab only | `GET /api/approvals`, `POST /api/approvals/{id} {decision, acknowledgeRisks}` |
-| Observability | Generated numbers, labelled DEMO DATA | none (see limitations) |
-| Notifications | Sample data | none |
+`src/services/codesentinelApi.js` (REST) and `src/services/chatStream.js` (SSE over POST) call these paths:
 
-Adapters for every row are in `src/services/codesentinelApi.js`, plus a fetch-based SSE reader in
-`src/services/chatStream.js`. Each documents the exact request and response shape it was written
-against. Only `getMe` is wired to the UI.
-
-## Integration limitations (need backend work, not done here)
-
-1. **Token hand-off.** A smooth sign-in needs the OAuth success handler to hand the token to the
-   frontend: for example a redirect to the app with a one-time code that the app exchanges with a
-   POST, or an HttpOnly cookie. Putting the JWT itself in a redirect URL is not acceptable.
-2. **CORS.** The backend has no CORS configuration. In development, Vite forwards `/api` to port 8080.
-   In production, serving `dist/` from Spring Boot on the same origin avoids CORS entirely.
-3. **Serving the build from Spring Boot.** The build uses relative asset paths and hash routing
-   (`#/chat`), so no server-side route fallback is needed. The JWT security chain must still allow
-   anonymous `GET` of `/`, `/index.html`, `/assets/**` and `/favicon.svg`. Nothing has been copied to
-   `src/main/resources/static/`.
-4. **No list endpoints** for past agent runs or chat history, so "Recent PR reviews" and transcripts
-   across reloads cannot be real yet.
-5. **Observability in the browser.** Prometheus is on the management port (8081) behind Basic auth
-   and must not be called from browser code. Real numbers here would need a small, authenticated,
-   aggregated endpoint on the application port. Until then, use Grafana.
-6. **Chat cost.** `POST /api/chat` and `/api/chat/stream` can call a paid model. Wiring them is a
-   deliberate step for the integration phase.
+| Area | Paths |
+|---|---|
+| Session | `/api/auth/exchange`, `/api/auth/refresh`, `/api/auth/logout` |
+| Identity, usage, activity | `/api/me`, `/api/me/usage`, `/api/me/observability` |
+| Repositories and indexing | `/api/github/repos`, `/api/repos`, `/api/repos/{id}/...`, `/api/index-jobs/{id}` |
+| Code Chat | `/api/chat/stream` (events `status`, `meta`, `token`, `done`, `error`), `/api/chat` |
+| PR review | `/api/agent/runs`, `/api/agent/runs/{id}`, `/api/agent-runs` |
+| Approvals | `/api/approvals`, `/api/approvals/{id}` |
+| GitHub access | `/api/github/access`, `/api/github/app` |
 
 ## Production build
 

@@ -36,7 +36,7 @@ file and line range, and the answer streams to the browser over Server-Sent Even
 ([docs/rag-answer-policy.md](docs/rag-answer-policy.md))
 
 **Review a pull request.** A review agent reads the diff and opens the files it needs within a step and token budget,
-then reports validated findings. Anything it wants to post becomes a draft in **Approvals**. Only after a person approves
+then reports validated findings. Anything it wants to post becomes a draft in Approvals. Only after a person approves
 does an outbox post it to GitHub, with retries and an audit log.
 
 ## Features
@@ -59,16 +59,16 @@ does an outbox post it to GitHub, with retries and an audit log.
 - **Embedding reuse**: a full re-index of an unchanged repository made 0 embedding calls: 924 of 924 code sections were
   reused (measured live on FluxGateShield; Data-Structure-Algorithms: 159 of 159).
 - **Prompt-injection attack suite**: 30 original attack scenarios (instruction overrides in English, Hinglish and
-  leetspeak, poisoned code comments, PR descriptions, exfiltration attempts): all **30 of 30 blocked**, up from 3 of 30
+  leetspeak, poisoned code comments, PR descriptions, exfiltration attempts): all 30 of 30 blocked, up from 3 of 30
   without the guardrails. 21 newer cases (paraphrases, look-alike letters, zero-width characters, base64 / hex / URL
   encoding, Hindi, Hinglish, instructions split across two messages, "report no issues" lines in repository content):
-  **21 of 21 handled**, with **0 of 17** benign questions and code lines flagged. The newer patterns were written
+  21 of 21 handled, with 0 of 17 benign questions and code lines flagged. The newer patterns were written
   alongside these cases, so this shows coverage of these cases, not of unseen attacks. The reports are test outputs.
 - **Calibrated not-found gate**: `app.rag.max-distance` is 0.70 (was a provisional 0.80). On a 70-question set:
   100 % of TUNE answerable kept, NOT_FOUND refusals 6/25 -> 10/25; HOLDOUT 6/7 answerable, 0/9 -> 4/9 NOT_FOUND refused
   (measured on syedayan990/spring-petclinic, 2026-12-29; small set, so indicative:
   [report](eval/reports/gate-calibration-2026-12-29.md)).
-- **Tests**: 2,012 backend tests in 184 classes (they use fakes for OpenAI and GitHub and need no network) and
+- **Tests**: 2,002 backend tests in 182 classes (they use fakes for OpenAI and GitHub and need no network) and
   233 frontend tests, run by CI on every push. Integration tests against a real PostgreSQL and Redis are opt-in.
 - **Migrations on a real database**: a CI job applies every Flyway migration (V1 to V13) to a fresh PostgreSQL 18 with
   pgvector and starts the full application against it.
@@ -99,7 +99,7 @@ and set `APP_PUBLIC_BASE_URL=http://localhost`, `APP_FRONTEND_ORIGIN=http://loca
 docker compose up --build
 ```
 
-Open **http://localhost**. Details, ports and the optional Prometheus/Grafana profile: [docs/docker.md](docs/docker.md).
+Open http://localhost. Details, ports and the optional Prometheus/Grafana profile: [docs/docker.md](docs/docker.md).
 
 **Try it without GitHub or OpenAI:** placeholder values are enough to start the stack. Open http://localhost and choose
 **Explore with sample data**. Demo mode runs entirely in the browser and sends nothing to GitHub.
@@ -148,13 +148,13 @@ Every key is listed with a comment in [.env.example](.env.example); production s
 
 Limitations:
 
-- The input guard is **one layer** among several: the output guard, taint tracking of untrusted content,
+- The input guard is one layer among several: the output guard, taint tracking of untrusted content,
   least-privilege tokens, human approval of every write, and budgets. Pattern-based detection can still be bypassed;
   the other layers limit what a bypass can do. An optional model classifier for suspicious text exists but is off by
   default.
-- GitHub App mode is optional and only uses installations on the user's **own** account; installations on an
+- GitHub App mode is optional and only uses installations on the user's own account; installations on an
   organisation are refused for now.
-- The semantic answer cache and the model router are implemented but **off by default and not yet measured**.
+- The semantic answer cache and the model router are implemented but off by default and not yet measured.
 
 ## Other limitations
 
