@@ -41,7 +41,7 @@ import java.util.function.LongFunction;
 import java.util.regex.Pattern;
 
 /**
- * "RepoSage", the read-only MCP tools of CodeSentinel AI (endpoint {@code /mcp}, stateless
+ * The read-only MCP tools of CodeSentinel AI (endpoint {@code /mcp}, stateless
  * Streamable HTTP, behind the existing JWT chain).
  *
  * <p>Thin adapters over existing services only:
@@ -68,9 +68,9 @@ import java.util.regex.Pattern;
  * messages are never passed through. Output is bounded to about {@value #MAX_OUTPUT_CHARS} characters.
  */
 @Component
-public class RepoSageMcpTools {
+public class RepositoryMcpTools {
 
-    private static final Logger log = LoggerFactory.getLogger(RepoSageMcpTools.class);
+    private static final Logger log = LoggerFactory.getLogger(RepositoryMcpTools.class);
 
     public static final String LIST_REPOS = "listRepos";
     public static final String SEARCH_CODE = "searchCode";
@@ -110,7 +110,7 @@ public class RepoSageMcpTools {
     private final CodeSentinelMetrics metrics;
     private final JsonMapper json;
 
-    public RepoSageMcpTools(RepoService repos, PermissionFilter permissions, KeywordQueryBuilder keywords,
+    public RepositoryMcpTools(RepoService repos, PermissionFilter permissions, KeywordQueryBuilder keywords,
                             IndexedCodeSearch search, SymbolIndexTool symbols, GitHubPrClient github,
                             McpCallLimiter limiter, CodeSentinelMetrics metrics, JsonMapper json) {
         this.repos = repos;

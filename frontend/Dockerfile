@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# CodeSentinel AI web container (Phase N3): the built frontend served by nginx, which also proxies /api, /oauth2 and
+# CodeSentinel AI web container: the built frontend served by nginx, which also proxies /api, /oauth2 and
 # /login/oauth2 to the backend. Build from the REPO ROOT (it needs deploy/nginx):
 #   docker build -f frontend/Dockerfile -t codesentinel-web .
 # Ignore rules: frontend/Dockerfile.dockerignore.

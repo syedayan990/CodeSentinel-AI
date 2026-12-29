@@ -59,11 +59,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * {@link RepoSageMcpTools} with every collaborator mocked. No Spring context, database, Redis, GitHub or
+ * {@link RepositoryMcpTools} with every collaborator mocked. No Spring context, database, Redis, GitHub or
  * OpenAI. The caller identity comes from a JWT placed in the security context, exactly as the JWT chain does.
  */
 @ExtendWith(MockitoExtension.class)
-class RepoSageMcpToolsTest {
+class RepositoryMcpToolsTest {
 
     private static final long USER = 7L;
     private static final long REPO = 11L;
@@ -78,7 +78,7 @@ class RepoSageMcpToolsTest {
 
     private final JsonMapper json = JsonMapper.builder().build();
     private SimpleMeterRegistry registry;
-    private RepoSageMcpTools tools;
+    private RepositoryMcpTools tools;
     private Repo repo;
 
     @BeforeEach
@@ -96,8 +96,8 @@ class RepoSageMcpToolsTest {
         SecurityContextHolder.clearContext();
     }
 
-    private RepoSageMcpTools newTools(McpCallLimiter limiter) {
-        return new RepoSageMcpTools(repos, permissions, keywords, search, symbols, github, limiter,
+    private RepositoryMcpTools newTools(McpCallLimiter limiter) {
+        return new RepositoryMcpTools(repos, permissions, keywords, search, symbols, github, limiter,
                 new CodeSentinelMetrics(registry, ObservabilityProperties.defaults()), json);
     }
 
@@ -242,7 +242,7 @@ class RepoSageMcpToolsTest {
         JsonNode b = body(tools.listRepos());
 
         assertThat(b.get("total").asInt()).isEqualTo(150);
-        assertThat(b.get("results")).hasSizeLessThanOrEqualTo(RepoSageMcpTools.MAX_REPOS);
+        assertThat(b.get("results")).hasSizeLessThanOrEqualTo(RepositoryMcpTools.MAX_REPOS);
         assertThat(b.get("truncated").asBoolean()).isTrue();
         JsonNode first = b.get("results").get(0);
         assertThat(first.propertyNames()).containsExactlyInAnyOrder("id", "fullName", "defaultBranch", "status",
@@ -314,7 +314,7 @@ class RepoSageMcpToolsTest {
     void theDefaultTopKIsTheMaximum() {
         ownRepo();
         when(keywords.build("x")).thenReturn("x");
-        when(search.search(USER, REPO, SHA, "x", RepoSageMcpTools.MAX_TOP_K)).thenReturn(List.of());
+        when(search.search(USER, REPO, SHA, "x", RepositoryMcpTools.MAX_TOP_K)).thenReturn(List.of());
 
         assertThat(body(tools.searchCode(REPO, "x", null, null)).get("status").asString()).isEqualTo("OK");
     }
@@ -371,12 +371,12 @@ class RepoSageMcpToolsTest {
         JsonNode b = body(tools.readFileLines(REPO, "src/A.java", 10, 1000));
 
         assertThat(b.get("startLine").asInt()).isEqualTo(10);
-        assertThat(b.get("endLine").asInt()).isEqualTo(10 + RepoSageMcpTools.MAX_LINES - 1);
+        assertThat(b.get("endLine").asInt()).isEqualTo(10 + RepositoryMcpTools.MAX_LINES - 1);
         assertThat(b.get("totalLines").asInt()).isEqualTo(500);
         assertThat(b.get("truncated").asBoolean()).isTrue();
-        assertThat(b.get("nextStartLine").asInt()).isEqualTo(10 + RepoSageMcpTools.MAX_LINES);
+        assertThat(b.get("nextStartLine").asInt()).isEqualTo(10 + RepositoryMcpTools.MAX_LINES);
         assertThat(b.get("content").asString()).startsWith("10| line 10\n").doesNotContain("| line 9\n");
-        assertThat(b.get("content").asString().split("\n")).hasSizeLessThanOrEqualTo(RepoSageMcpTools.MAX_LINES);
+        assertThat(b.get("content").asString().split("\n")).hasSizeLessThanOrEqualTo(RepositoryMcpTools.MAX_LINES);
     }
 
     @Test
@@ -390,8 +390,8 @@ class RepoSageMcpToolsTest {
         assertThat(exact.has("nextStartLine")).isFalse();
 
         JsonNode dflt = body(tools.readFileLines(REPO, "src/A.java", null, null));
-        assertThat(dflt.get("endLine").asInt()).isEqualTo(RepoSageMcpTools.MAX_LINES);
-        assertThat(dflt.get("nextStartLine").asInt()).isEqualTo(RepoSageMcpTools.MAX_LINES + 1);
+        assertThat(dflt.get("endLine").asInt()).isEqualTo(RepositoryMcpTools.MAX_LINES);
+        assertThat(dflt.get("nextStartLine").asInt()).isEqualTo(RepositoryMcpTools.MAX_LINES + 1);
     }
 
     @Test
@@ -446,7 +446,7 @@ class RepoSageMcpToolsTest {
         while (start != null) {
             assertThat(++pages).as("no infinite paging").isLessThan(1_000);
             CallToolResult r = tools.readFileLines(REPO, "src/A.java", start, null);
-            assertThat(text(r).length()).as("response bound").isLessThanOrEqualTo(RepoSageMcpTools.MAX_OUTPUT_CHARS);
+            assertThat(text(r).length()).as("response bound").isLessThanOrEqualTo(RepositoryMcpTools.MAX_OUTPUT_CHARS);
             JsonNode b = body(r);
             assertThat(b.get("status").asString()).isEqualTo("OK");
             int first = b.get("startLine").asInt();
@@ -480,9 +480,9 @@ class RepoSageMcpToolsTest {
         assertThat(b.get("lineTruncated").asBoolean()).isTrue();
         assertThat(b.get("truncated").asBoolean()).isTrue();
         assertThat(b.get("nextStartLine").asInt()).isEqualTo(3);
-        assertThat(b.get("content").asString()).startsWith("2| xxx").endsWith(RepoSageMcpTools.LINE_TRUNCATED_MARK);
+        assertThat(b.get("content").asString()).startsWith("2| xxx").endsWith(RepositoryMcpTools.LINE_TRUNCATED_MARK);
         assertThat(text(tools.readFileLines(REPO, "src/A.java", 2, null)).length())
-                .isLessThanOrEqualTo(RepoSageMcpTools.MAX_OUTPUT_CHARS);
+                .isLessThanOrEqualTo(RepositoryMcpTools.MAX_OUTPUT_CHARS);
     }
 
     @Test
@@ -531,14 +531,14 @@ class RepoSageMcpToolsTest {
 
     @Test
     void sourceLinesCountsLikeAnEditor() {
-        assertThat(RepoSageMcpTools.sourceLines("a\nb\n")).containsExactly("a", "b");
-        assertThat(RepoSageMcpTools.sourceLines("a\nb")).containsExactly("a", "b");
-        assertThat(RepoSageMcpTools.sourceLines("a\r\nb\r\n")).containsExactly("a", "b");
-        assertThat(RepoSageMcpTools.sourceLines("a\rb\r")).containsExactly("a", "b");
-        assertThat(RepoSageMcpTools.sourceLines("a\n\n")).containsExactly("a", "");   // a real empty second line
-        assertThat(RepoSageMcpTools.sourceLines("\n")).containsExactly("");
-        assertThat(RepoSageMcpTools.sourceLines("")).isEmpty();
-        assertThat(RepoSageMcpTools.sourceLines(null)).isEmpty();
+        assertThat(RepositoryMcpTools.sourceLines("a\nb\n")).containsExactly("a", "b");
+        assertThat(RepositoryMcpTools.sourceLines("a\nb")).containsExactly("a", "b");
+        assertThat(RepositoryMcpTools.sourceLines("a\r\nb\r\n")).containsExactly("a", "b");
+        assertThat(RepositoryMcpTools.sourceLines("a\rb\r")).containsExactly("a", "b");
+        assertThat(RepositoryMcpTools.sourceLines("a\n\n")).containsExactly("a", "");   // a real empty second line
+        assertThat(RepositoryMcpTools.sourceLines("\n")).containsExactly("");
+        assertThat(RepositoryMcpTools.sourceLines("")).isEmpty();
+        assertThat(RepositoryMcpTools.sourceLines(null)).isEmpty();
     }
 
     @Test
@@ -629,7 +629,7 @@ class RepoSageMcpToolsTest {
 
         JsonNode b = body(tools.searchCode(REPO, "x", null, null));
 
-        assertThat(b.get("notice").asString()).isEqualTo(RepoSageMcpTools.NOTICE);
+        assertThat(b.get("notice").asString()).isEqualTo(RepositoryMcpTools.NOTICE);
         assertThat(b.get("taint").get(0).asString()).isEqualTo("untrusted_repo_content");
     }
 
@@ -637,7 +637,7 @@ class RepoSageMcpToolsTest {
 
     @Test
     void theRateLimitDeniesBeforeAnyWork() {
-        RepoSageMcpTools limited = newTools(new McpCallLimiter(() -> 0L, 2, 10));
+        RepositoryMcpTools limited = newTools(new McpCallLimiter(() -> 0L, 2, 10));
         when(repos.listConnected(USER)).thenReturn(List.of());
 
         limited.listRepos();
@@ -665,7 +665,7 @@ class RepoSageMcpToolsTest {
     @Test
     void exactlyTheFourReadOnlyToolsAreExposed() {
         List<String> names = new ArrayList<>();
-        for (Method m : RepoSageMcpTools.class.getMethods()) {
+        for (Method m : RepositoryMcpTools.class.getMethods()) {
             McpTool t = m.getAnnotation(McpTool.class);
             if (t != null) {
                 names.add(t.name());
@@ -673,16 +673,16 @@ class RepoSageMcpToolsTest {
                 assertThat(t.annotations().destructiveHint()).as(t.name()).isFalse();
             }
         }
-        assertThat(names).containsExactlyInAnyOrderElementsOf(RepoSageMcpTools.TOOL_NAMES);
+        assertThat(names).containsExactlyInAnyOrderElementsOf(RepositoryMcpTools.TOOL_NAMES);
         assertThat(names).noneMatch(n -> n.matches("(?i).*(create|update|delete|approve|comment|push|commit|write"
                 + "|action|ask|chat).*"));
-        assertThat(McpExposureGuard.exactlyAllowed("RepoSageMcpTools",
+        assertThat(McpExposureGuard.exactlyAllowed("RepositoryMcpTools",
                 McpExposureGuard.annotatedToolNames(List.of(tools)))).isEmpty();
     }
 
     @Test
     void noToolTakesAUserIdParameter() {
-        for (Method m : RepoSageMcpTools.class.getMethods()) {
+        for (Method m : RepositoryMcpTools.class.getMethods()) {
             if (m.isAnnotationPresent(McpTool.class)) {
                 assertThat(Arrays.stream(m.getParameters()).map(p -> p.getName().toLowerCase()))
                         .as(m.getName()).noneMatch(n -> n.contains("user"));

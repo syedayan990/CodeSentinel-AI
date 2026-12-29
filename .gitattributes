@@ -1,4 +1,4 @@
-# Line endings (Phase N1). The repository stores text with LF; only Windows scripts are CRLF.
+# Line endings. The repository stores text with LF; only Windows scripts are CRLF.
 # Linux CI and Docker builds need LF (mvnw, shell scripts); Windows tools and IntelliJ read LF fine.
 * text=auto eol=lf
 

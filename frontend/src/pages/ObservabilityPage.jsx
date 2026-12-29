@@ -147,7 +147,7 @@ function DemoObservability() {
           </div>
         </Panel>
 
-        <Panel title="MCP tool activity" sub="RepoSage read-only tools, last 24h">
+        <Panel title="MCP tool activity" sub="Read-only MCP tools, last 24h">
           <div className="table-wrap -mx-[18px] -my-4">
             <table className="table">
               <thead>
@@ -225,7 +225,7 @@ const NOT_TRACKED = [
   ['Response latency', 'Latency percentiles are service-wide.'],
   ['How questions were answered', 'Answer routes (model, cache, symbol index, not found) are counted service-wide.'],
   ['Estimated cost', 'Cost is estimated in memory per server since its start, so it would not be reliable per account.'],
-  ['MCP tool activity', 'RepoSage tool calls are counted service-wide.'],
+  ['MCP tool activity', 'MCP tool calls are counted service-wide.'],
   ['Daily chat tokens', 'Only today’s chat total is kept (the daily budget); earlier days are not stored.'],
 ];
 

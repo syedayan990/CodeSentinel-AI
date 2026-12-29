@@ -50,10 +50,10 @@ application-local.yml
 application-local.yaml
 application-local.properties
 
-# Part 12: local Prometheus scrape password (same value as PROMETHEUS_SCRAPE_PASSWORD); never commit
+# Local Prometheus scrape password (same value as PROMETHEUS_SCRAPE_PASSWORD); never commit
 observability/prometheus/scrape_password
 
-# Phase Q: never commit dependencies, logs, SSH keys, database dumps or OS metadata
+# Never commit dependencies, logs, SSH keys, database dumps or OS metadata
 node_modules/
 *.log
 id_rsa*

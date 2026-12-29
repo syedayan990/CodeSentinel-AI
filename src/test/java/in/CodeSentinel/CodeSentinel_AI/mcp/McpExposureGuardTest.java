@@ -30,8 +30,8 @@ import static org.mockito.Mockito.mock;
 class McpExposureGuardTest {
 
     /** The real tool class with null collaborators: only its annotations are read here. */
-    private static RepoSageMcpTools tools() {
-        return new RepoSageMcpTools(null, null, null, null, null, null, null, null, null);
+    private static RepositoryMcpTools tools() {
+        return new RepositoryMcpTools(null, null, null, null, null, null, null, null, null);
     }
 
     private static McpExposureGuard guard(GenericApplicationContext ctx) {
@@ -67,7 +67,7 @@ class McpExposureGuardTest {
     }
 
     static class SecondSearchCode {
-        @McpTool(name = RepoSageMcpTools.SEARCH_CODE, description = "a second tool with an approved name")
+        @McpTool(name = RepositoryMcpTools.SEARCH_CODE, description = "a second tool with an approved name")
         public CallToolResult searchCode() {
             return null;
         }
@@ -78,21 +78,21 @@ class McpExposureGuardTest {
     @Test
     void exactlyTheFourApprovedNamesPass() {
         assertThat(McpExposureGuard.annotatedToolNames(List.of(tools())))
-                .containsExactlyInAnyOrderElementsOf(RepoSageMcpTools.TOOL_NAMES);
+                .containsExactlyInAnyOrderElementsOf(RepositoryMcpTools.TOOL_NAMES);
         assertThat(McpExposureGuard.exactlyAllowed("x", McpExposureGuard.annotatedToolNames(List.of(tools())))).isEmpty();
     }
 
     @Test
     void extraDuplicateAndMissingNamesAreAllProblems() {
-        List<String> names = new ArrayList<>(RepoSageMcpTools.TOOL_NAMES);
+        List<String> names = new ArrayList<>(RepositoryMcpTools.TOOL_NAMES);
         names.add("createIssue");
         assertThat(McpExposureGuard.exactlyAllowed("x", names)).anyMatch(p -> p.contains("outside the allow-list"));
 
-        List<String> dup = new ArrayList<>(RepoSageMcpTools.TOOL_NAMES);
-        dup.add(RepoSageMcpTools.SEARCH_CODE);
+        List<String> dup = new ArrayList<>(RepositoryMcpTools.TOOL_NAMES);
+        dup.add(RepositoryMcpTools.SEARCH_CODE);
         assertThat(McpExposureGuard.exactlyAllowed("x", dup)).anyMatch(p -> p.contains("duplicate tool names"));
 
-        assertThat(McpExposureGuard.exactlyAllowed("x", List.of(RepoSageMcpTools.LIST_REPOS)))
+        assertThat(McpExposureGuard.exactlyAllowed("x", List.of(RepositoryMcpTools.LIST_REPOS)))
                 .anyMatch(p -> p.contains("approved tools missing"));
     }
 
@@ -110,7 +110,7 @@ class McpExposureGuardTest {
         List<String> names = McpExposureGuard.annotatedToolNames(List.of(tools(), new SecondSearchCode()));
 
         assertThat(McpExposureGuard.exactlyAllowed("x", names))
-                .anyMatch(p -> p.contains("duplicate tool names") && p.contains(RepoSageMcpTools.SEARCH_CODE));
+                .anyMatch(p -> p.contains("duplicate tool names") && p.contains(RepositoryMcpTools.SEARCH_CODE));
     }
 
     // ------------------------------------------------------------------ the final server

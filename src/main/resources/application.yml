@@ -79,13 +79,13 @@ spring:
       observations:
         include-content: false
 
-    # MCP server "RepoSage" - read-only tools (RepoSageMcpTools), stateless Streamable HTTP on the
+    # MCP server - read-only tools (RepositoryMcpTools), stateless Streamable HTTP on the
     # application port at /mcp, behind the existing JWT chain (SecurityConfig). Only @McpTool methods are exposed:
     # the app must declare no ToolCallback / ToolCallbackProvider beans (McpExposureGuard fails startup otherwise).
     mcp:
       server:
         enabled: true
-        name: codesentinel-reposage
+        name: codesentinel
         version: "@project.version@"
         type: SYNC
         protocol: STATELESS

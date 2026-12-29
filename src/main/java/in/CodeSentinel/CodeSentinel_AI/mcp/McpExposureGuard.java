@@ -40,7 +40,7 @@ import java.util.TreeMap;
  *       {@link McpStatelessAsyncServer}, {@link McpSyncServer}, {@link McpAsyncServer}) is asked for its tool list.
  *       That list is what clients can call, whatever path a tool came through (the {@code @McpTool} annotations, the
  *       ToolCallback converter, any {@code List<SyncToolSpecification>} bean, a server customizer). It must contain
- *       exactly {@link RepoSageMcpTools#TOOL_NAMES}, each exactly once (the server adds build-time tools without
+ *       exactly {@link RepositoryMcpTools#TOOL_NAMES}, each exactly once (the server adds build-time tools without
  *       de-duplicating, so a duplicate name shows up twice).</li>
  *   <li><b>ToolCallback sources.</b> Spring AI's converter publishes every {@code ToolCallback},
  *       {@code ToolCallbackProvider}, {@code List<ToolCallback>} and {@code List<ToolCallbackProvider>} bean, and
@@ -77,7 +77,7 @@ class McpExposureGuard implements SmartInitializingSingleton {
         List<String> problems = problems();
         if (!problems.isEmpty()) {
             throw new IllegalStateException("MCP exposure guard: refusing to start, the MCP server could publish more "
-                    + "than the read-only tools " + RepoSageMcpTools.TOOL_NAMES + ": " + problems);
+                    + "than the read-only tools " + RepositoryMcpTools.TOOL_NAMES + ": " + problems);
         }
     }
 
@@ -151,7 +151,7 @@ class McpExposureGuard implements SmartInitializingSingleton {
 
     /** Problems unless {@code names} is exactly the allow-list with every name exactly once. */
     static List<String> exactlyAllowed(String source, List<String> names) {
-        Set<String> allowed = RepoSageMcpTools.TOOL_NAMES;
+        Set<String> allowed = RepositoryMcpTools.TOOL_NAMES;
         Map<String, Integer> counts = new TreeMap<>();
         names.forEach(n -> counts.merge(n, 1, Integer::sum));
 

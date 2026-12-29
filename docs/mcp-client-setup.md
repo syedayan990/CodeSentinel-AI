@@ -1,10 +1,10 @@
-# CodeSentinel AI: MCP client setup ("RepoSage", Part 12)
+# CodeSentinel AI: MCP client setup
 
 CodeSentinel exposes four **read-only** tools over the Model Context Protocol so that an MCP client
 (MCP Inspector, or Claude Desktop through `mcp-remote`) can explore **your own** indexed repositories.
 
-> Status: implemented and compiled. Runtime connectivity with real clients has **not** been verified yet
-> (see the Part 12 test checklist).
+> Status: implemented and covered by unit tests. Runtime connectivity with real clients has **not** been
+> verified yet.
 
 ## 1. How the endpoint works
 
@@ -12,7 +12,7 @@ CodeSentinel exposes four **read-only** tools over the Model Context Protocol so
 |---|---|
 | URL | `http://localhost:8080/mcp` (the application port; never the management port 8081) |
 | Transport | Streamable HTTP, **stateless** (each request stands alone, no MCP session id). `POST` only; `GET` is not used. |
-| Server name | `codesentinel-reposage` |
+| Server name | `codesentinel` |
 | Authentication | `Authorization: Bearer <JWT>`: the same application JWT the REST API uses |
 | Tools | `listRepos`, `searchCode`, `findSymbol`, `readFileLines` (all read-only) |
 | Limits | At most 60 accepted tool calls per user in any rolling 60-second window (all four tools together); responses of at most about 12,000 characters |

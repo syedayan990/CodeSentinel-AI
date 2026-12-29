@@ -38,7 +38,7 @@ class EmbeddingStartupCheck implements ApplicationRunner {
                     + " embedding dimensions but got " + embedding.length);
         }
 
-        log.info("OpenAI Embedding API working successfully.");
+        log.info("OpenAI embedding API reachable");
         log.info("Embedding dimensions: {}", embedding.length);
     }
 }

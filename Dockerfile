@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# CodeSentinel AI backend (Phase N3). Build: docker build -t codesentinel-backend .
+# CodeSentinel AI backend. Build: docker build -t codesentinel-backend .
 # Tests are not run here (CI runs them); no secret is baked in: every key comes from the environment at run time.
 
 # --- build: Maven wrapper on a full JDK ---------------------------------------------------------------------------
