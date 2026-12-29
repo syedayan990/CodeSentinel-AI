@@ -33,13 +33,13 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Answer-policy fix issue 6, extended in Phase O3: calibration REPORT for {@code app.rag.max-distance} (the not-found
+ * Calibration REPORT for {@code app.rag.max-distance} (the not-found
  * gate's vector threshold). It changes nothing: it measures, on {@code eval/answer/dataset-v1.json} plus the extra
  * NOT_FOUND questions in {@code eval/answer/gate-calibration-not-found-v1.json}, the best vector distance of each
  * question and the gate's outcome at thresholds 0.30 to 0.90 (step 0.02), and writes
  * {@code target/gate-calibration-report.md}.
  *
- * <p>Phase O3 rules: the threshold is CHOSEN ON THE TUNE SPLIT ONLY ({@link #recommended}: keep 100 % of the TUNE
+ * <p>Rules: the threshold is CHOSEN ON THE TUNE SPLIT ONLY ({@link #recommended}: keep 100 % of the TUNE
  * answerable questions, refuse as many NOT_FOUND questions as possible, lowest threshold among ties); HOLDOUT is
  * reported separately and never used to choose. The first O3 run used "at least 95 % answerable recall"
  * ({@link #ALT_MIN_RECALL}); it is still reported as an alternative so the refinement stays visible.
@@ -65,7 +65,7 @@ class GateCalibrationIT {
     static final Path CACHE = Path.of("target/gate-calibration/question-embeddings.json");
     static final Path REPORT = Path.of("target/gate-calibration-report.md");
     static final String CACHE_FORMAT = "codesentinel-gate-calibration-embeddings-v1";
-    /** Phase O3: 0.30 to 0.90 in steps of 0.02 (31 thresholds), rounded to two decimals. */
+    /** 0.30 to 0.90 in steps of 0.02 (31 thresholds), rounded to two decimals. */
     static final double[] THRESHOLDS = thresholds(0.30, 0.90, 0.02);
     /**
      * The earlier rule, kept as a documented ALTERNATIVE only (reported, never chosen): at least 95 % of the TUNE
@@ -150,7 +150,7 @@ class GateCalibrationIT {
     }
 
     /**
-     * Phase O3 rule (refined after the first run, user decision): the two gate errors do not cost the same. Refusing an
+     * The selection rule: the two gate errors do not cost the same. Refusing an
      * answerable question gives the user a wrong "not found"; letting a NOT_FOUND question through only costs one
      * answer-model call (the model still answers NOT_FOUND). So: among the thresholds that keep 100 % of the answerable
      * questions, the one that refuses the most NOT_FOUND questions; among ties, the lowest. Null when no threshold keeps
@@ -312,7 +312,7 @@ class GateCalibrationIT {
         return load(DATASET, "dataset-v1");
     }
 
-    /** The Phase O3 extra NOT_FOUND questions (separate file; dataset-v1 is unchanged). */
+    /** The extra NOT_FOUND questions (separate file; dataset-v1 is unchanged). */
     static List<Question> extraNotFound() throws IOException {
         return load(EXTRA_NOT_FOUND, "gate-calibration-not-found-v1");
     }

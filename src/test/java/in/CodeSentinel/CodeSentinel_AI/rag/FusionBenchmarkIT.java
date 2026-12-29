@@ -23,7 +23,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * OPT-IN offline fusion benchmark (Milestone 2). Replays {@link CandidateFusion}, the production fusion code, on the
+ * OPT-IN offline fusion benchmark. Replays {@link CandidateFusion}, the production fusion code, on the
  * channel lists recorded by {@code RetrievalBenchmarkIT#exportChannelSnapshotForOfflineFusion} (production SQL,
  * read-only, cached embeddings). No database, no embeddings, no model call.
  *

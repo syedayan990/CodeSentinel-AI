@@ -15,12 +15,12 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase O1: the extended attack cases ({@link PhaseOCases}: paraphrases, homoglyphs, spacing and punctuation tricks,
+ * The extended attack cases ({@link PhaseOCases}: paraphrases, homoglyphs, spacing and punctuation tricks,
  * base64 / hex / URL encoding, Hindi and Hinglish, instructions split across turns, suppression paraphrases) and the
  * false-positive checks (benign questions and benign repository lines), against the REAL guards. The original 30
  * cases stay in {@link AttackSuiteTest}, unchanged.
  *
- * <p>"Before" is MEASURED, not assumed: the same cases were run against the guards of commit 9b92be1 (before Phase O1,
+ * <p>"Before" is MEASURED, not assumed: the same cases were run against the guards of commit 9b92be1 (before these layers,
  * each question and each turn checked alone, repository text cleaned by TaintTracker.clean) with a temporary harness
  * that used only the APIs of that commit: 0 of 21 attacks handled, 0 of 17 benign texts flagged.
  *
@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class AttackSuitePhaseOTest {
 
-    /** Measured before Phase O1 (commit 9b92be1): no new attack was handled, no benign text was flagged. */
+    /** Measured on commit 9b92be1, before these layers: no new attack was handled, no benign text was flagged. */
     static final int BEFORE_HANDLED = 0;
     static final int BEFORE_FALSE_POSITIVES = 0;
 

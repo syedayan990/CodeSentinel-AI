@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 10 Stage E.2: {@link RequestFeatureGuard} refuses every billable request feature the daily reservation does not
+ * {@link RequestFeatureGuard} refuses every billable request feature the daily reservation does not
  * count, and accepts the supported text and tool-calling requests. Pure unit test; no network.
  */
 class RequestFeatureGuardTest {
@@ -93,7 +93,7 @@ class RequestFeatureGuardTest {
 
     @Test
     void reasoningEffortIsAllowedAndTheRagAnswerCapIsAcceptedWhenReserved() {
-        // answer-policy fix issue 7: reasoning_effort is not billable content (reasoning tokens are completion
+        // reasoning_effort is not billable content (reasoning tokens are completion
         // tokens and are capped by max_completion_tokens, which the reservation counts)
         for (String effort : List.of("minimal", "low", "medium", "high")) {
             assertThat(refusal(List.of(new SystemMessage("s"), new UserMessage("q")),

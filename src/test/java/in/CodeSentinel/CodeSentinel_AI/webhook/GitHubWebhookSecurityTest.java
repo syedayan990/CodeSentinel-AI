@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Part 11: the real, unmodified SecurityConfig + JwtConfig in an MVC slice, following
+ * The real, unmodified SecurityConfig + JwtConfig in an MVC slice, following
  * {@code ChatControllerSecurityTest}. Only {@code POST /api/webhooks/github} may skip the JWT; everything else under
  * /api/** stays behind the bearer-token chain.
  * <p>
@@ -87,7 +87,7 @@ class GitHubWebhookSecurityTest {
         Instant exp = Instant.now().plusSeconds(600);
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject("7")
-                .issuer("codesentinel-test") // Phase K: aud is required
+                .issuer("codesentinel-test") // Aud is required
                 .audience(java.util.List.of("codesentinel-api"))
                 .issuedAt(exp.minusSeconds(900))
                 .expiresAt(exp)

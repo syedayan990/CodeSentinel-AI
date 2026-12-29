@@ -42,7 +42,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: every repository tool output is cleaned before the model sees it, its taint is recorded first,
+ * Every repository tool output is cleaned before the model sees it, its taint is recorded first,
  * and a failed recording stops all further output (fail-closed). Mocked GitHub and database; fake credentials.
  */
 class RepoToolsTaintTest {

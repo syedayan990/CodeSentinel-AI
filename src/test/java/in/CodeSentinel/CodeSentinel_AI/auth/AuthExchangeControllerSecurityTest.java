@@ -56,7 +56,7 @@ class AuthExchangeControllerSecurityTest {
     @MockitoBean private LoginHandoffStore handoffs;
     @MockitoBean private UserRepository users;
     @MockitoBean private JwtService jwtService;
-    /** Phase K: the exchange now starts a sign-in session (access JWT + HttpOnly refresh cookie). */
+    /** The exchange now starts a sign-in session (access JWT + HttpOnly refresh cookie). */
     @MockitoBean private AuthSessionService sessions;
     @MockitoBean private ClientRegistrationRepository clientRegistrationRepository;
     @MockitoBean private OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
@@ -88,7 +88,7 @@ class AuthExchangeControllerSecurityTest {
         assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store");
         assertThat(result.getResponse().getHeader(HttpHeaders.LOCATION)).isNull();
         assertCookieCleared(result);
-        // Phase K: the refresh token is only in the HttpOnly cookie, never in the body
+        // The refresh token is only in the HttpOnly cookie, never in the body
         assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE)).anySatisfy(c -> assertThat(c)
                 .startsWith(RefreshCookies.COOKIE + "=" + "R".repeat(43))
                 .contains("HttpOnly", "SameSite=Strict", "Path=/api/auth", "Max-Age=604800", "Secure"));

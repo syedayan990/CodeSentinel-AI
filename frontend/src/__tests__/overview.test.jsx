@@ -20,7 +20,7 @@ describe('Overview (authenticated)', () => {
             ),
         );
         await signIn();
-        // Phase M: the KPI strip is gone; the same real counts are in the Repositories summary and the decision card
+        // The KPI strip is gone; the same real counts are in the Repositories summary and the decision card
         const repos = await screen.findByRole('region', {name: /^repositories$/i});
         expect(await within(repos).findByText(/^3 connected, 2 ready to ask$/)).toBeInTheDocument();
         const decision = await screen.findByRole('region', {name: /needs your decision/i});

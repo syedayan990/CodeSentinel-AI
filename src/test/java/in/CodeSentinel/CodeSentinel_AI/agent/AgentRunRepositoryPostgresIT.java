@@ -217,7 +217,7 @@ class AgentRunRepositoryPostgresIT {
     @Test
     void v1ToV10WereAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }

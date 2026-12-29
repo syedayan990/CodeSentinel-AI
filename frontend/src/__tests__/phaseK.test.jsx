@@ -6,7 +6,7 @@ import { fetchCalls } from '../test/setup';
 import { RUN_ID, agentRun, indexJob, problem, repo } from '../test/fixtures';
 import { navigate, signIn } from '../test/renderApp';
 
-/** Phase K2 in the UI: disconnect, latest job after a reload, cancel a review, usage on Settings. */
+/** Session features in the UI: disconnect, latest job after a reload, cancel a review, usage on Settings. */
 
 function approvalsEmpty() {
   server.use(http.get('/api/approvals', () => HttpResponse.json([])));
@@ -29,7 +29,7 @@ describe('repositories (Phase K)', () => {
       ),
     );
     await signIn({ route: '/repositories' });
-    expect(await screen.findByText('100 new, 4,000 reused')).toBeInTheDocument();          // Phase M wording
+    expect(await screen.findByText('100 new, 4,000 reused')).toBeInTheDocument();
     expect(screen.getByText('Indexed 500 of 512 files. 12 files were skipped (file limit).')).toBeInTheDocument();
     expect(fetchCalls.some((c) => c.url.startsWith('/api/index-jobs/'))).toBe(false);
   });
@@ -45,7 +45,7 @@ describe('repositories (Phase K)', () => {
       }),
     );
     const { user } = await signIn({ route: '/repositories' });
-    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // Phase M: in the row menu
+    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // In the row menu
     await user.click(screen.getByRole('menuitem', { name: 'Disconnect octo-org/ledger-api' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Disconnect octo-org/ledger-api?')).toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('repositories (Phase K)', () => {
       ),
     );
     const { user } = await signIn({ route: '/repositories' });
-    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // Phase M: in the row menu
+    await user.click(await screen.findByRole('button', { name: 'More actions for octo-org/ledger-api' }));   // In the row menu
     await user.click(screen.getByRole('menuitem', { name: 'Disconnect octo-org/ledger-api' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: /^disconnect ledger-api$/i }));

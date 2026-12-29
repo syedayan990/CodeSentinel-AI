@@ -26,7 +26,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 /**
- * Part 10: the exact answer cache on a REAL Redis. Opt-in and guarded exactly like RedisDailyTokenLedgerIT:
+ * The exact answer cache on a REAL Redis. Opt-in and guarded exactly like RedisDailyTokenLedgerIT:
  * {@code -Dcodesentinel.budget.test.redis=localhost:PORT}, loopback only, never 6380 (the application's Redis), 6379 or
  * {@code REDIS_PORT}, no password, EMPTY at start. Every key it writes is under the answer-cache prefix.
  */
@@ -99,7 +99,7 @@ class AnswerCacheRedisIT {
         String key = AnswerCache.exactKey(10, AnswerCacheTest.SHA, QUESTION);
         Long ttlSeconds = redis.getExpire(key);
         assertThat(ttlSeconds).isNotNull().isBetween(1L, 600L);
-        // Phase O0: was the literal "codesentinel:cache:answer:v1:"; Phase H bumped AnswerCache.VERSION to v2 (the payload
+        // AnswerCache.VERSION is part of the key (the payload
         // gained suggestions). The production prefix (version + prompt version) keeps this check exact without going stale.
         assertThat(AnswerCache.KEY_PREFIX).startsWith("codesentinel:cache:answer:");
         assertThat(redis.keys("*")).allMatch(k -> k.startsWith(AnswerCache.KEY_PREFIX));

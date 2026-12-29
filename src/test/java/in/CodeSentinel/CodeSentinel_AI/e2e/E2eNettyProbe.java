@@ -17,7 +17,7 @@ import java.net.InetSocketAddress;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Netty resolution probes for the egress self-test. The DNS resolver is deliberately configured so that even a missing
+ * Netty resolution probes for the egress self-test. The DNS resolver is configured so that even a missing
  * hook could not reach a real DNS server: its only name server is the loopback sentinel 127.0.0.77:53 (refused by
  * the UDP gate as well) and its hosts-file lookup is disabled, so the DNS client path itself is exercised.
  */

@@ -198,7 +198,7 @@ class GroundingVerifierTest {
         assertThat(GroundingVerifier.mentions("class Refund { void apply() {} }", "Refund.apply")).isTrue();
     }
 
-    // ---- answer-policy fix issue 1: the one gap line -----------------------------------------
+    // ---- the one gap line -----------------------------------------
 
     private static final String CITED = "`requireIndexedRepo` throws `REPO_NOT_INDEXED` when nothing is indexed [1].";
 
@@ -258,7 +258,7 @@ class GroundingVerifierTest {
         assertThat(RagService.isNotFound("", false)).as("unchanged: empty output is not the gap rule").isFalse();
     }
 
-    // ---- Phase H: Markdown structure --------------------------------------------------------
+    // ---- Markdown structure --------------------------------------------------------
 
     @Test
     void shapeHeadingsAndShortHeadingsAreLabels() {

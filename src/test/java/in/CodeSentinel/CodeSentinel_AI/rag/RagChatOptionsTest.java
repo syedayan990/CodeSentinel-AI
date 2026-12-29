@@ -48,7 +48,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Requirement 2 of Phase C (issue 7): the RAG answer's {@code max_completion_tokens} and {@code reasoning_effort}
+ * The RAG answer's {@code max_completion_tokens} and {@code reasoning_effort}
  * reach the provider identically on /api/chat (call) and /api/chat/stream (stream), and never override the model:
  * the configured default model stays, and a route chosen by {@link RouterAdvisor} still wins. Uses a REAL
  * {@link ChatClient} (with the real RouterAdvisor and BudgetAdvisor / RequestFeatureGuard) over a mocked
@@ -63,7 +63,7 @@ class RagChatOptionsTest {
     private static final String DEFAULT_MODEL = "gpt-5.4-mini";
     private static final String CHEAP = "cheap-model-a";
     private static final String ROUTED_QUESTION = "Which class processes refunds?";          // a look-up
-    // Phase H: a GENERAL question (a FLOW question would now get the deep cap and effort, see answerShapeOptions...)
+    // A GENERAL question (a FLOW question would now get the deep cap and effort, see answerShapeOptions...)
     private static final String UNROUTED_QUESTION = "Does the refund service log anything?";
 
     @Mock private PermissionFilter permissionFilter;
@@ -99,7 +99,7 @@ class RagChatOptionsTest {
     }
 
     private RagService rag(boolean routing) {
-        // Phase H: the production wiring: the budget's configured maximum is the larger of the two answer caps
+        // The production wiring: the budget's configured maximum is the larger of the two answer caps
         return rag(routing, RagTestFixtures.props(24000).maxCompletionTokensCeiling());
     }
 
@@ -193,7 +193,7 @@ class RagChatOptionsTest {
         return sent(prompt);
     }
 
-    // ------------------------------------------------------------------ Phase H: options by question type
+    // ------------------------------------------------------------------ options by question type
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
@@ -261,7 +261,7 @@ class RagChatOptionsTest {
         return prompt.getValue();
     }
 
-    // ------------------------------------------------------------------ Phase I: optional deep model
+    // ------------------------------------------------------------------ optional deep model
 
     private static final RagProperties WITH_DEEP_MODEL = new RagProperties(20, 20, 8, 60, 0.6, 24000, null, null, null,
             null, null, null, null, null, null, "gpt-5.4");

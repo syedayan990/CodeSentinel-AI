@@ -14,7 +14,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 10: the evaluation metrics and the workload file, offline (no network, no model). */
+/** The evaluation metrics and the workload file, offline (no network, no model). */
 class OptimizationEvalMetricsTest {
 
     private static OptimizationEvalMetrics.Row row(String phase, int http, String by, boolean found, boolean grounded,

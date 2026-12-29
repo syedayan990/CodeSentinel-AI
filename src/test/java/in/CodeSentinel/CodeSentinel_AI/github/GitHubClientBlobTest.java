@@ -30,7 +30,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
- * Phase J3 + J5: {@link GitHubClient#getBlobText} against {@link MockRestServiceServer} (no network): which GitHub
+ * {@link GitHubClient#getBlobText} against {@link MockRestServiceServer} (no network): which GitHub
  * responses are retried, which fail fast, and how bytes become text.
  */
 class GitHubClientBlobTest {

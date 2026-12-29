@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Line windows, now also used for config/build files with their own chunk type (issue 2). */
+/** Line windows, now also used for config/build files with their own chunk type. */
 class LineChunkerTest {
 
     private final LineChunker chunker = new LineChunker();

@@ -8,7 +8,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 5: credential masking. All values are synthetic. A mask keeps the non-secret prefix (so the
+ * Credential masking. All values are synthetic. A mask keeps the non-secret prefix (so the
  * reader knows WHAT was there) and never the value; placeholders and ordinary code are left alone.
  */
 class SecretScannerTest {

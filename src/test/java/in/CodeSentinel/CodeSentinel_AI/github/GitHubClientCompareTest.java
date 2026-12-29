@@ -30,7 +30,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
- * Part 11: {@link GitHubClient#compareCommits} against {@link MockRestServiceServer} (no network, no real GitHub).
+ * {@link GitHubClient#compareCommits} against {@link MockRestServiceServer} (no network, no real GitHub).
  * <p>
  * GitHubClient builds its RestClient internally, so the test mutates that same client (keeping its base URL,
  * default headers and error-status handler) and binds the mock server to it. Only the transport is replaced.

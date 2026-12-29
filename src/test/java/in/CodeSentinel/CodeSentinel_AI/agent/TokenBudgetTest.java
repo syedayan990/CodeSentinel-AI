@@ -7,7 +7,7 @@ import org.springframework.ai.chat.metadata.EmptyUsage;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Step 7: the pre-call token budget (pure). */
+/** The pre-call token budget (pure). */
 class TokenBudgetTest {
 
     @Test

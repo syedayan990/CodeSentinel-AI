@@ -12,7 +12,7 @@ import static in.CodeSentinel.CodeSentinel_AI.action.ApprovalRules.evaluate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 8 Step 10: pure approval decision rules (offline). */
+/** Pure approval decision rules (offline). */
 class ApprovalRulesTest {
 
     @Test

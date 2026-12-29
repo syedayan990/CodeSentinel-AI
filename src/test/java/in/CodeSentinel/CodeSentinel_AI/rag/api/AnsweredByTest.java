@@ -10,7 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 10 Phase 1: {@code answeredBy} on {@link ChatAnswer} and {@link RagStreamEvent.Done}. The pre-Part-10
+ * {@code answeredBy} on {@link ChatAnswer} and {@link RagStreamEvent.Done}. The pre-Part-10
  * constructors keep working and derive the route; JSON gains exactly one field and old JSON still reads.
  */
 class AnsweredByTest {
@@ -72,8 +72,8 @@ class AnsweredByTest {
 
         List<String> expected = new ArrayList<>(PRE_PART10_CHAT_FIELDS);
         expected.add("answeredBy");
-        expected.add("truncated");      // answer-policy fix issue 7: the only other additive field
-        expected.add("suggestions");    // Phase H: follow-up suggestions (additive)
+        expected.add("truncated");      // The only other additive field
+        expected.add("suggestions");    // Follow-up suggestions (additive)
         assertThat(fields(node)).containsExactlyInAnyOrderElementsOf(expected);
         assertThat(node.get("truncated").asBoolean()).isFalse();
         assertThat(node.get("answeredBy").asString()).isEqualTo("llm");
@@ -128,8 +128,8 @@ class AnsweredByTest {
         JsonNode node = json.readTree(json.writeValueAsString(RagStreamEvent.Done.of(legacy(false))));
         List<String> expected = new ArrayList<>(PRE_PART10_DONE_FIELDS);
         expected.add("answeredBy");
-        expected.add("truncated");      // answer-policy fix issue 7: the only other additive field
-        expected.add("suggestions");    // Phase H: follow-up suggestions (additive)
+        expected.add("truncated");      // The only other additive field
+        expected.add("suggestions");    // Follow-up suggestions (additive)
         assertThat(fields(node)).containsExactlyInAnyOrderElementsOf(expected);
         assertThat(node.get("truncated").asBoolean()).isFalse();
         assertThat(node.get("answeredBy").asString()).isEqualTo("not_found_gate");

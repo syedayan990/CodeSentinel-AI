@@ -38,7 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase K2 (decision 2): soft disconnect, reconnect of the same row, the repository list (hidden + latest job), the
+ * Soft disconnect, reconnect of the same row, the repository list (hidden + latest job), the
  * job history, and every repository-scoped gate answering 404 for a disconnected repository. Database and Redis are
  * mocks; the real transaction and the V13 constraint are covered by the opt-in Postgres IT.
  */

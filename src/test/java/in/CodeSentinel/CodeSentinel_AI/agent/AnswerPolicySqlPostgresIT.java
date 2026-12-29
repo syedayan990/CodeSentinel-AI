@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The answer-policy fix's new SQL on a REAL PostgreSQL + pgvector: V11's columns, the overview query
+ * The answer-policy SQL on a REAL PostgreSQL + pgvector: V11's columns, the overview query
  * ({@code HybridRetriever.OVERVIEW_SQL} through the public {@code retrieve}), the repository map queries
  * ({@link RepoMapBuilder}), and the TYPE-extent subqueries of {@link SymbolIndexTool} and {@link IndexedCodeSearch}
  * (TYPE chunks are header-only since the fix, so both must report the end of the type's last member chunk).
@@ -218,7 +218,7 @@ class AnswerPolicySqlPostgresIT {
         assertThat(row).containsEntry("skipped_files", 37).containsEntry("limit_reached", true);
     }
 
-    // ------------------------------------------------------------------ V12 (Phase J)
+    // ------------------------------------------------------------------ V12
 
     @Test
     void v12AddsReuseCountersTheSkippedSampleAndTheReuseIndex() {
@@ -246,7 +246,7 @@ class AnswerPolicySqlPostgresIT {
                 Integer.class)).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ V13 (Phase K)
+    // ------------------------------------------------------------------ V13
 
     @Test
     void v13RefreshTokensRotateAndRevokeInPostgresWithHashesOnly() {
@@ -279,8 +279,8 @@ class AnswerPolicySqlPostgresIT {
         long u = user();
         long r = repo(u);
         java.util.UUID run = java.util.UUID.randomUUID();
-        // Phase O0: a RUNNING run needs an owner and a lease (V6 chk_agent_runs_running_has_lease); this test predates
-        // that rule being exercised here and inserted a lease-less RUNNING row, which the database rightly refuses
+        // A RUNNING run needs an owner and a lease (V6 chk_agent_runs_running_has_lease); a lease-less RUNNING
+        // row is refused by the database
         jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps, worker_id, "
                 + "lease_expires_at) VALUES (?, ?, ?, 'review', 1, 'RUNNING', 8, 'worker-1', now() + interval '1 minute')",
                 run, u, r);
@@ -303,7 +303,7 @@ class AnswerPolicySqlPostgresIT {
                 Boolean.class, r, r)).isFalse();
     }
 
-    // ------------------------------------------------------------------ Phase L1: /api/me/observability SQL
+    // ------------------------------------------------------------------ /api/me/observability SQL
 
     @Test
     void observabilityAggregatesCountOnlyTheUsersRowsInsideTheWindow() {
@@ -413,7 +413,7 @@ class AnswerPolicySqlPostgresIT {
         assertThat(c.filePath()).isEqualTo("src/main/java/org/shop/web/OrderController.java");
         assertThat(c.startLine()).isEqualTo(10);
         // header is 10-11; the member chunks end at 60 (the OLD_SHA chunk at 140 is still the same file: the symbol
-        // index is commit-agnostic by design, it only reads the current index of the repository)
+        // index is commit-agnostic, it only reads the current index of the repository)
         assertThat(c.endLine()).isGreaterThanOrEqualTo(60);
 
         // owner filter

@@ -11,7 +11,7 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase I: /api/chat/stream must never be compressed (a gzip stream is flushed in blocks, which turns smooth tokens
+ * /api/chat/stream must never be compressed (a gzip stream is flushed in blocks, which turns smooth tokens
  * into bursts). Response compression is off unless {@code server.compression.enabled} is set; if it is ever
  * switched on, {@code text/event-stream} must not be among its mime types. The response headers themselves
  * (no-cache, no-store; X-Accel-Buffering: no; no Content-Encoding) are checked in ChatStreamControllerSecurityTest.

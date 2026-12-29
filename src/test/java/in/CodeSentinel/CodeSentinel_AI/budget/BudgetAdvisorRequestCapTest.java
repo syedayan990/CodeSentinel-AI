@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase D item 1: {@link BudgetAdvisor} reserves the REQUEST's own output cap when it is set and not above the
+ * {@link BudgetAdvisor} reserves the REQUEST's own output cap when it is set and not above the
  * configured maximum (app.rag.max-completion-tokens, 2500), and the configured maximum otherwise. Real ChatClient over
  * a mocked ChatModel; no network.
  *
@@ -178,7 +178,7 @@ class BudgetAdvisorRequestCapTest {
         assertThat(min.maxOutputPerCall()).isEqualTo(1000).isLessThan(CONFIGURED_MAX);
     }
 
-    // ------------------------------------------------------------------ Phase H: the deep cap (approved widening)
+    // ------------------------------------------------------------------ the deep cap (approved widening)
 
     /** The production wiring: the configured maximum is the larger of app.rag.max- and deep-max-completion-tokens. */
     private static final int PHASE_H_MAX = BudgetConfiguration.configuredMaximum(2500, 3500);

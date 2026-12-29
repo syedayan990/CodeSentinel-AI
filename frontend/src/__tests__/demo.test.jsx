@@ -7,7 +7,7 @@ describe('demo mode', () => {
     it('works without a backend: every page and simulated action makes zero network requests', async () => {
         const fetchSpy = vi.spyOn(globalThis, 'fetch');
         const {user} = await enterDemo();
-        // Phase K: the only request before demo mode is the sign-in page's one session-restore refresh (answered 401);
+        // The only request before demo mode is the sign-in page's one session-restore refresh (answered 401);
         // from here on, demo mode itself must make none
         expect(fetchCalls.map((c) => c.url)).toEqual(['/api/auth/refresh']);
         fetchCalls.length = 0;

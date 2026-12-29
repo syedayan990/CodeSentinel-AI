@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Phase K4: the real Spring Boot health endpoint behind {@link HealthSecurityConfiguration}, with the show-details
+ * The real Spring Boot health endpoint behind {@link HealthSecurityConfiguration}, with the show-details
  * settings of application.yml. A fake health indicator stands in for database / Redis (no connection is made).
  */
 @SpringBootTest(classes = HealthDetailsSecurityTest.App.class, webEnvironment = SpringBootTest.WebEnvironment.MOCK,

@@ -1,5 +1,5 @@
 /*
- * The live step list of an answer (Phase I): the backend's `status` events, in order.
+ * The live step list of an answer: the backend's `status` events, in order.
  *   understanding -> (rewriting) -> searching -> reading {excerpts, files} -> thinking (heartbeats) -> writing
  * A step is {stage, detail, elapsedMs}. Detail holds counts only. Labels are English; the answer language follows
  * the question.

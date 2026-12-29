@@ -47,7 +47,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: the action drafter inherits the source review's taint, always adds UNTRUSTED_REPO_CONTENT,
+ * The action drafter inherits the source review's taint, always adds UNTRUSTED_REPO_CONTENT,
  * cleans every finding before the model sees it, stores the action run's taint before the first model call and
  * stops when that fails. Mocked ChatModel and repositories; nothing is posted; fake credentials.
  */

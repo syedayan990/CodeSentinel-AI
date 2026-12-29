@@ -11,7 +11,7 @@ import java.util.Random;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 5: what a MODEL produced, before anyone sees it. The blocking and the streaming paths must give
+ * What a MODEL produced, before anyone sees it. The blocking and the streaming paths must give
  * the same result for every chunking, and a streamed answer must never release a raw secret, key material,
  * hidden characters or an external image at any point. All credentials are synthetic.
  */
@@ -157,7 +157,7 @@ class OutputGuardTest {
         }
     }
 
-    // ------------------------------------------------------------------ Phase I: minimal hold
+    // ------------------------------------------------------------------ minimal hold
 
     /** Every case the blocking guard catches, one per input (secrets, PEM, images, hidden text, leaked prompt). */
     static final List<String> CASES = List.of(
@@ -253,7 +253,7 @@ class OutputGuardTest {
 
     @Test
     void aLeakedPhraseIsRemovedFromWhereItStartsOnBothEndpoints() {
-        // Phase I: before, the whole sentence was removed; now from the phrase to the end of its sentence
+        // Before, the whole sentence was removed; now from the phrase to the end of its sentence
         String answer = "Intro text you are codesentinel, an assistant that answers questions here. Next [1].";
         assertThat(OutputGuard.sanitizeAnswer(answer)).isEqualTo("Intro text " + OutputGuard.REMOVED_INSTRUCTIONS + " Next [1].");
     }

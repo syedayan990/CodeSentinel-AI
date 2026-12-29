@@ -9,7 +9,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Answer-policy fix issue 3: merge overlaps, diversity cap, deterministic order. Pure, no I/O. */
+/** Merge overlaps, diversity cap, deterministic order. Pure, no I/O. */
 class ExcerptSelectionTest {
 
     private static final RagProperties.Excerpts ON = RagProperties.Excerpts.DEFAULT;   // merge, 2 per file, 4 named

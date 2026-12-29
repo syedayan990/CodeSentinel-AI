@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Answer-policy fix, Phase A follow-up: credentials are now masked at INDEX time (ChunkEmbedder), so a taint tracker
+ * Credentials are masked at INDEX time (ChunkEmbedder), so a taint tracker
  * that cleaned indexed content would no longer see them and would not raise {@link TaintLabel#SECRET_MASKED}.
  *
  * <p>Why no behaviour change was needed (pinned here):
@@ -39,7 +39,7 @@ class IndexedContentTaintBoundaryTest {
     private static final Set<String> ALLOWED_READERS = Set.of(
             "rag/HybridRetriever.java",
             "rag/RepoMapBuilder.java",
-            // Phase I (I3) taint decision: the whole-named-file excerpt is part of the chat retrieval path (called only
+            // The whole-named-file excerpt is part of the chat retrieval path (called only
             // from HybridRetriever's shared fuse step); like every excerpt it is cleaned by PromptBuilder
             // (TaintTracker.clean) and inspected by the input guard, and it records no taint labels.
             "rag/NamedFileExcerpt.java");

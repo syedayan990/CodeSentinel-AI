@@ -12,7 +12,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 8 Step 10: the action drafter offers only the two proposal tools and keeps its security rules. */
+/** The action drafter offers only the two proposal tools and keeps its security rules. */
 class AgentActionDrafterTest {
 
     @Test

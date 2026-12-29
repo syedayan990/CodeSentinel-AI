@@ -29,7 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Phase K2: GET /api/me/usage reads the same ledgers and windows the limits use, and never increments anything. */
+/** GET /api/me/usage reads the same ledgers and windows the limits use, and never increments anything. */
 class UsageControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T10:15:00Z");

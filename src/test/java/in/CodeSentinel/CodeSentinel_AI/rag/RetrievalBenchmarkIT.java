@@ -322,7 +322,7 @@ class RetrievalBenchmarkIT {
     }
 
     /**
-     * Refuses (before any DataSource exists) without opt-in, an explicit URL, or a user name. Phase O3: DB_PASSWORD may
+     * Refuses (before any DataSource exists) without opt-in, an explicit URL, or a user name. DB_PASSWORD may
      * be left unset, and then the PostgreSQL driver reads the standard password file itself (pgpass.conf / .pgpass,
      * exactly as {@code psql -w} does), so a read-only role's password never has to pass through an environment variable.
      */
@@ -778,7 +778,7 @@ class RetrievalBenchmarkIT {
         assertThat(foreign.chunks()).isEmpty();
     }
 
-    // ---- Milestone 2: channel snapshot for offline fusion experiments ---------------------------------
+    // ---- channel snapshot for offline fusion experiments ---------------------------------
 
     /** Opt-in (in addition to {@link #OPT_IN}): writes {@link #SNAPSHOT} for {@code FusionBenchmarkIT}. */
     static final String EXPORT_CHANNELS = "benchmark.exportChannels";

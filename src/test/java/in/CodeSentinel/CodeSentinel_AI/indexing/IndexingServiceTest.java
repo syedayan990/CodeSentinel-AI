@@ -324,7 +324,7 @@ class IndexingServiceTest {
                 .isInstanceOf(AssertionError.class);
     }
 
-    // ------------------------------------------------- Part 11: startIncremental
+    // ------------------------------------------------- startIncremental
 
     private static final String INDEXED = "a".repeat(40);
 

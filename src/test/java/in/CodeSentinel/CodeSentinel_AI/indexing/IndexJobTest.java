@@ -177,7 +177,7 @@ class IndexJobTest {
         assertThat(job.isLimitReached()).isFalse();
     }
 
-    // ---- Phase J (V12) ----
+    // ---- indexing caps and budget (V12) ----
 
     @Test
     void theSkippedSampleKeepsAtMostFiftyPathsEachCutToThreeHundredCharacters() {

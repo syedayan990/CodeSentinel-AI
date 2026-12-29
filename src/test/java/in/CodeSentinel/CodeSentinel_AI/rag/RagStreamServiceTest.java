@@ -102,7 +102,7 @@ class RagStreamServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(requestSpec.call()).thenReturn(callSpec);
 
@@ -277,7 +277,7 @@ class RagStreamServiceTest {
             if (sync.found()) {
                 assertThat(sink.tokens()).as(raw).isEqualTo(sync.answer());
             } else {
-                // Phase I: a not-found reply may have shown text before it was known (retracted by done.answer)
+                // A not-found reply may have shown text before it was known (retracted by done.answer)
                 assertThat(done.answer()).as(raw).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
             }
         }
@@ -303,7 +303,7 @@ class RagStreamServiceTest {
 
     // ---- gate behaviour through the stream ----------------------------------------------
 
-    // Phase I: text is released before the first citation (only text that could still be NOT_FOUND_IN_REPO and an
+    // Text is released before the first citation (only text that could still be NOT_FOUND_IN_REPO and an
     // unfinished marker are held); the earlier "nothing before the first valid citation" tests changed accordingly.
 
     @Test
@@ -548,7 +548,7 @@ class RagStreamServiceTest {
         assertThat(sink.terminals()).isZero();
         assertThat(streams.activeStreams()).isZero();
         time.advanceTimeBy(Duration.ofSeconds(200));
-        // only meta and the Phase I thinking step (no thinking heartbeat after the cancel)
+        // only meta and the thinking step (no thinking heartbeat after the cancel)
         assertThat(sink.events).hasSize(2);
         assertThat(sink.events.get(1)).isInstanceOf(RagStreamEvent.Status.class);
     }

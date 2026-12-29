@@ -39,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase J2/J4: embedding reuse and the indexing budget, with a fake embedding model that COUNTS what it is sent, an
+ * Embedding reuse and the indexing budget, with a fake embedding model that COUNTS what it is sent, an
  * in-memory chunk store and an in-memory budget ledger. No OpenAI, no database, no Redis.
  */
 class EmbeddingReuseTest {

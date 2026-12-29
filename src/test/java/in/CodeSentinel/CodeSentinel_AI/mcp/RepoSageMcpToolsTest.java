@@ -59,7 +59,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 12: {@link RepoSageMcpTools} with every collaborator mocked. No Spring context, database, Redis, GitHub or
+ * {@link RepoSageMcpTools} with every collaborator mocked. No Spring context, database, Redis, GitHub or
  * OpenAI. The caller identity comes from a JWT placed in the security context, exactly as the JWT chain does.
  */
 @ExtendWith(MockitoExtension.class)
@@ -601,7 +601,7 @@ class RepoSageMcpToolsTest {
         assertThat(second.get("content").asString()).endsWith("300| l300\n");
     }
 
-    // ------------------------------------------------------------------ untrusted content (Part 9)
+    // ------------------------------------------------------------------ untrusted content
 
     @Test
     void repositoryTextIsLabelledAndCleanedAsUntrusted() {

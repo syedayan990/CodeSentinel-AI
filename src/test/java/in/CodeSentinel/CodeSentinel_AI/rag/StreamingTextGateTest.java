@@ -148,7 +148,7 @@ class StreamingTextGateTest {
                 assertTrue(exp.answer().startsWith(e),
                         () -> describe("emitted text is not a prefix of the final answer", raw, partition, e));
             }
-            // Phase I: a not-found answer may show text once it can no longer be the token; it is retracted at done
+            // A not-found answer may show text once it can no longer be the token; it is retracted at done
             assertTrue(noSplitSurrogate(e), () -> describe("split surrogate pair", raw, partition, e));
 
             if (!e.isEmpty()) {
@@ -402,7 +402,7 @@ class StreamingTextGateTest {
 
     // ---- commit-on-certainty ------------------------------------------------------------
 
-    // Phase I: the gate no longer waits for the first valid citation (that delayed every answer by its first
+    // The gate no longer waits for the first valid citation (that delayed every answer by its first
     // sentence); it waits only while the text could still be the not-found token.
 
     @Test
@@ -524,7 +524,7 @@ class StreamingTextGateTest {
         assertTrue(exp.found(), "5A: token with a valid citation is found");
 
         StreamingTextGate gate = new StreamingTextGate(EXTRACTOR, 3);
-        // Phase I: held while it could still be the bare token, i.e. through "NOT_FOUND_IN_REPO" and the blank
+        // Held while it could still be the bare token, i.e. through "NOT_FOUND_IN_REPO" and the blank
         int commitPoint = (TOKEN + " f").length();
         StringBuilder emitted = new StringBuilder();
         for (int i = 0; i < raw.length(); i++) {
@@ -580,7 +580,7 @@ class StreamingTextGateTest {
 
     @Test
     void theGapLineIsStreamedAfterACitedAnswer() {
-        // answer-policy fix issue 1: the final uncited gap line is part of the streamed answer
+        // The final uncited gap line is part of the streamed answer
         String raw = "Refunds go through `refundService.process` [1].\n"
                 + "Not shown in the indexed code: how `RefundAudit` stores history.";
         replay(raw, 3, oneCharChunks(raw), "one char");
@@ -640,7 +640,7 @@ class StreamingTextGateTest {
         assertEquals("", gate.finish(true, "Something else entirely"));
         assertFalse(gate.consistent());
 
-        // Phase I: shown text followed by a not-found result is an expected retraction (the done event replaces the
+        // Shown text followed by a not-found result is an expected retraction (the done event replaces the
         // text), no longer reported as an inconsistency
         StreamingTextGate gate2 = new StreamingTextGate(EXTRACTOR, 3);
         gate2.accept("Refunds use apply [1]. More");

@@ -6,7 +6,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** AI/RAG fix issue 5: TYPE chunks cover only the declaration header and carry a richer overview. */
+/** AI/RAG fix TYPE chunks cover only the declaration header and carry a richer overview. */
 class JavaAstChunkerTest {
 
     private final JavaAstChunker chunker = new JavaAstChunker(new LineChunker());

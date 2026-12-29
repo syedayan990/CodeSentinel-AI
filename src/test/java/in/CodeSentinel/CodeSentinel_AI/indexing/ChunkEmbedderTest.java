@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * AI/RAG fix issue 2 + requirement A: credentials in indexed content are masked BEFORE embedding, and the masked
+ * Credentials in indexed content are masked BEFORE embedding, and the masked
  * text is at once what is embedded, what the content hash is computed from, and what ChunkStore saves. Masking
  * never changes the line count, so start/end lines stay correct. EmbeddingModel and JdbcTemplate are mocks: no
  * OpenAI call, no database.

@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Phase L2: the optional CORS allow-list. Empty (default) = no CORS at all, as before; when set, only the listed
+ * The optional CORS allow-list. Empty (default) = no CORS at all, as before; when set, only the listed
  * origins get CORS headers, with credentials, and never a wildcard. Runs behind the real SecurityConfig.
  */
 class CorsAllowListTest {

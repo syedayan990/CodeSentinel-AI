@@ -78,7 +78,7 @@ class AgentRunRepositoryTest {
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), any(RowMapper.class), eq(2L), eq(7L));
         assertThat(sql.getValue()).isEqualTo(
-                // Phase K: a DISCONNECTED repository is not found for agent runs
+                // A DISCONNECTED repository is not found for agent runs
                 "SELECT id, full_name, status, last_indexed_sha FROM repos WHERE id = ? AND user_id = ? AND status <> 'DISCONNECTED'");
     }
 

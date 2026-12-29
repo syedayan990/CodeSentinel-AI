@@ -10,7 +10,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 5: the model, the grounding check and the citations all see the CLEANED excerpt, built from the
+ * The model, the grounding check and the citations all see the CLEANED excerpt, built from the
  * synthetic attack fixtures. Secrets are masked, hidden characters stripped, instructions kept visible as data.
  */
 class PromptBuilderGuardTest {

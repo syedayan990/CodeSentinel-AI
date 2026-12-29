@@ -13,7 +13,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Step 3: unified-diff parsing and validation of untrusted findings (pure, offline). */
+/** Unified-diff parsing and validation of untrusted findings (pure, offline). */
 class FindingValidatorTest {
 
     /**

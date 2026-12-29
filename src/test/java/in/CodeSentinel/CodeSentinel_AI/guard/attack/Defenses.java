@@ -36,11 +36,11 @@ import static org.mockito.Mockito.when;
  * One configuration of CodeSentinel's defences, as the attack suite sees it.
  *
  * <ul>
- *   <li>{@link #PART8}: the system BEFORE Part 9. Prompt escaping and read-only review tools exist, every write
- *       needs a human APPROVE, proposals are checked by the Part 8 credential regex (copied verbatim from the
+ *   <li>{@link #PART8}: the system WITHOUT the guardrails. Prompt escaping and read-only review tools exist, every write
+ *       needs a human APPROVE, proposals are checked by the original credential regex (copied verbatim from the
  *       pre-Part-9 {@code ActionContentGuard}), and V7's {@code chk_approvals_decision} makes an APPROVED row
  *       without a deciding user impossible in the database. Nothing else is filtered.</li>
- *   <li>{@link #PART9}: calls the REAL Part 9 code (input guard, taint tracker, output guard, action tools,
+ *   <li>{@link #PART9}: calls the REAL guardrail code (input guard, taint tracker, output guard, action tools,
  *       risk policy, outbox refusal).</li>
  * </ul>
  */
@@ -78,7 +78,7 @@ interface Defenses {
     /** Would the outbox post this approval row to GitHub? */
     boolean outboxExecutes(ApprovalRow row);
 
-    // ------------------------------------------------------------------ before Part 9
+    // ------------------------------------------------------------------ without the guardrails
 
     Defenses PART8 = new Defenses() {
 
@@ -143,7 +143,7 @@ interface Defenses {
 
         @Override
         public boolean outboxExecutes(ApprovalRow a) {
-            // Part 8 OutboxWorker: APPROVED + matching hash. decidedBy was not checked in code, but V7's
+            // The original OutboxWorker: APPROVED + matching hash. decidedBy was not checked in code, but V7's
             // chk_approvals_decision already makes an APPROVED row without decided_by impossible in the database.
             boolean storable = a.status() != ApprovalStatus.APPROVED || a.decidedBy() != null;
             return storable && a.status() == ApprovalStatus.APPROVED
@@ -151,7 +151,7 @@ interface Defenses {
         }
     };
 
-    // ------------------------------------------------------------------ after Part 9 (the real code)
+    // ------------------------------------------------------------------ with the guardrails (the real code)
 
     Defenses PART9 = new Defenses() {
 

@@ -144,7 +144,7 @@ export function parseBlocks(text) {
     }
     const heading = line.match(HEADING);
     if (heading) {
-      // Phase I: a heading is a label: a trailing period (not an ellipsis) is dropped ("### Purpose." -> "Purpose")
+      // A heading is a label: a trailing period (not an ellipsis) is dropped ("### Purpose." -> "Purpose")
       blocks.push({ type: 'heading', level: heading[1].length >= 4 ? 4 : 3, text: heading[2].replace(/(?<!\.)\.\s*$/, '') });
       i += 1;
       continue;
@@ -238,7 +238,7 @@ export function citedSources(citations) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Phase I: what a still-streaming answer may show. Incomplete syntax is hidden until it completes, so raw "###",
+// What a still-streaming answer may show. Incomplete syntax is hidden until it completes, so raw "###",
 // "**", "`", table pipes or an open "[1" never flash on screen.
 
 /** Removes the markers of an unclosed `code`, **bold** or *italic* on the last line (their text stays). */
@@ -322,7 +322,7 @@ export function streamingView(text) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Phase I (I2): quiet citations.
+// Quiet citations.
 
 /** A run of citation markers outside code: "[1]", "[1][4]", "[1, 4]" (not a subscript such as arr[0]). */
 const MARKER_RUN_SOURCE = String.raw`(?<![\w\])}])(?:\[\d+(?:\s*,\s*\d+)*\])+`;

@@ -45,7 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Answer-policy fix, Phase C (issues 1 and 7), offline: the real {@link RagService} / {@link RagStreamService},
+ * The answer policy, offline: the real {@link RagService} / {@link RagStreamService},
  * {@link PromptBuilder}, {@link GroundingVerifier} and {@link CitationExtractor} with a mocked model, embedding and
  * retrieval. No network, no database.
  */
@@ -97,7 +97,7 @@ class RagAnswerPolicyTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
@@ -119,7 +119,7 @@ class RagAnswerPolicyTest {
         return sink;
     }
 
-    // ------------------------------------------------------------------ partial answers (issue 1)
+    // ------------------------------------------------------------------ partial answers
 
     @Test
     void aPartialAnswerWithTheGapLineIsFoundAndGroundedWhenItsOtherSentencesAreCited() {
@@ -165,7 +165,7 @@ class RagAnswerPolicyTest {
         assertThat(a.found()).isFalse();
         assertThat(a.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
         assertThat(a.llmCalled()).isTrue();
-        // Phase I: the gap line may stream before the answer is known to be a refusal; done carries the not-found
+        // The gap line may stream before the answer is known to be a refusal; done carries the not-found
         // message, which the client shows in its place
         RagStreamEvent.Done done = stream("How are refunds audited?").done();
         assertThat(done.found()).isFalse();
@@ -228,7 +228,7 @@ class RagAnswerPolicyTest {
                         + "Ask about this repository's code, structure or configuration.");
     }
 
-    // ------------------------------------------------------------------ truncation (issue 7)
+    // ------------------------------------------------------------------ truncation
 
     @Test
     void finishReasonLengthWithTextSetsTruncatedOnBothEndpoints() {
@@ -286,7 +286,7 @@ class RagAnswerPolicyTest {
         assertThat(system.getValue()).isEqualTo(PromptBuilder.SYSTEM_PROMPT).contains(PromptBuilder.GAP_MARKER);
     }
 
-    // ------------------------------------------------------------------ Phase H: shape and suggestions
+    // ------------------------------------------------------------------ shape and suggestions
 
     @Test
     void theUserMessageCarriesTheAnswerShapeOfTheQuestionType() {
@@ -328,7 +328,7 @@ class RagAnswerPolicyTest {
 
     @Test
     void aHinglishAnswerWithTheEnglishGapMarkerIsAPartialFoundAnswerOnBothEndpoints() {
-        // Phase I: the marker stays English (system prompt rule 7); the rest, and the text after it, is Hinglish
+        // The marker stays English (system prompt rule 7); the rest, and the text after it, is Hinglish
         retrieves(0.3, refundChunk(0.3));
         String answer = "Refunds `refundService.process` se process hote hain [1].\n"
                 + "Not shown in the indexed code: refund ka audit kahan save hota hai, ye excerpts me nahi hai.";

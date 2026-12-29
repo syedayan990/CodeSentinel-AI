@@ -28,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Phase I (I3): a LIST / LOOKUP / GENERAL question that names a file gets that whole file, in line order. */
+/** A LIST / LOOKUP / GENERAL question that names a file gets that whole file, in line order. */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class NamedFileExcerptTest {

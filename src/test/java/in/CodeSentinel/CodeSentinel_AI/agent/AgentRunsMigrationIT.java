@@ -57,7 +57,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *       extensions (other than the default {@code plpgsql}).</li>
  * </ol>
  * It never uses the application's datasource and never starts Spring. Each test runs in its own
- * transaction that is rolled back. pgvector must be installed (V1).
+ * transaction that is rolled back. pgvector must be installed.
  *
  * <pre>
  * .\mvnw.cmd -o test "-Dtest=AgentRunsMigrationIT" "-Dsurefire.failIfNoSpecifiedTests=false"
@@ -369,7 +369,7 @@ class AgentRunsMigrationIT {
 
         /** SHA-256 of V1–V5 as approved; later migrations must never require changing them. */
         /*
-         * Phase O0 follow-up: SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
+         * SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
          * CRLF -> LF ({@link MigrationFiles#lfBytes}). V1-V4 were first recorded from a Windows working copy where they were
          * CRLF, so CI's LF checkout failed although the content never changed (each file was committed once; identical
          * after line-ending normalisation). Any other change to a migration still fails this check.
@@ -512,11 +512,11 @@ class AgentRunsMigrationIT {
         @Test
         void v1ToV10AppliedToTheEmptyDatabase() throws SQLException {
             assertThat(migration.success).isTrue();
-            assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+            assertThat(migration.migrationsExecuted)
                     .isEqualTo(MigrationFiles.count());
             assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
             assertThat(strings("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank"))
-                    .containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
+                    .containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());
             assertThat(strings("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
                     + " AND tablename IN ('agent_runs', 'agent_steps') ORDER BY 1"))
                     .containsExactly("agent_runs", "agent_steps");
@@ -534,7 +534,7 @@ class AgentRunsMigrationIT {
             }
             MigrationInfo[] applied = Flyway.configure().dataSource(url, user, password)
                     .locations("classpath:db/migration").load().info().applied();
-            // Phase O0: was hasSize(10); every migration on the classpath, numbered 1..n without gaps, must be applied
+            // Every migration on the classpath, numbered 1..n without gaps, must be applied
             assertThat(MigrationFiles.versions())
                     .isEqualTo(java.util.stream.IntStream.rangeClosed(1, MigrationFiles.count()).boxed().toList());
             assertThat(applied).hasSize(MigrationFiles.count());
@@ -597,7 +597,7 @@ class AgentRunsMigrationIT {
         void everyAllowedRunStatusIsAccepted(String status) throws SQLException {
             UUID id = UUID.randomUUID();
             if (status.equals("CANCELLED")) {
-                // Phase O0: V7 made CANCELLED action-only; V13 (Phase K) lets a user cancel a REVIEW run as well
+                // V7 made CANCELLED action-only; V13 lets a user cancel a REVIEW run as well
                 // (chk_agent_runs_action_states, V13 line 9), so a review run may now be CANCELLED ...
                 exec(run(id, alice, aliceRepo, "'g'", 1, status, 1, 0, "NULL"));
                 // ... and an ACTION run still may be, too
@@ -743,7 +743,7 @@ class AgentRunsMigrationIT {
         void repositoryAndUserWithAgentHistoryCannotBeDeleted() throws SQLException {
             insertRun();
             rejects(RESTRICT, "DELETE FROM repos WHERE id = " + aliceRepo);
-            // users -> repos is ON DELETE CASCADE (V2), but the cascade stops at the agent history
+            // users -> repos is ON DELETE CASCADE, but the cascade stops at the agent history
             rejects(RESTRICT, "DELETE FROM users WHERE id = " + alice);
             // without agent history the existing V2/V3 cascades are unchanged
             assertThat(exec("DELETE FROM repos WHERE id = " + bobRepo)).isEqualTo(1);

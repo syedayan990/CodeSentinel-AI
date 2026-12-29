@@ -6,7 +6,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 8 Step 10: obvious credentials are refused in proposals (offline; all values are fake). */
+/** Obvious credentials are refused in proposals (offline; all values are fake). */
 class ActionContentGuardTest {
 
     @Test

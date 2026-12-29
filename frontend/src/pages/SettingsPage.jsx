@@ -215,7 +215,7 @@ function SessionTab() {
   );
 }
 
-/** Phase K: today's budgets and request quotas (GET /api/me/usage). Numbers only. */
+/** today's budgets and request quotas (GET /api/me/usage). Numbers only. */
 function UsageTab() {
   const { mode } = useAuth();
   const [state, setState] = useState({ status: 'loading', usage: null, error: null });

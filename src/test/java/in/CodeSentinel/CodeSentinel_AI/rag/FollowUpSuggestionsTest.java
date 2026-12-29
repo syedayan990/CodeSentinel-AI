@@ -7,7 +7,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase H: deterministic follow-up suggestions from what a found answer cites (no model call). */
+/** Deterministic follow-up suggestions from what a found answer cites (no model call). */
 class FollowUpSuggestionsTest {
 
     private static final String SHA = "a".repeat(40);
@@ -99,7 +99,7 @@ class FollowUpSuggestionsTest {
         assertThat(FollowUpSuggestions.forChunks(null, null, null)).containsExactly("Explain the architecture of this project");
     }
 
-    // ---- Phase I: a file name shared by several files is named like the Sources row ----
+    // ---- a file name shared by several files is named like the Sources row ----
 
     @Test
     void twoCitedFilesWithTheSameNameGetTheirFolder() {

@@ -52,7 +52,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 10 on a REAL, isolated running application with EVERY optimization switched on: exact cache (Redis),
+ * Cost / latency optimizations on a REAL, isolated running application with EVERY optimization switched on: exact cache (Redis),
  * semantic cache (pgvector), symbol index, model routing and parallel retrieval, together with the daily token budget.
  * Same isolation as {@link Part9HttpCheckpointsIT}: localhost:8081, a DISPOSABLE empty {@code *_migration_test}
  * database ({@code -Dcodesentinel.migration.test.url}), a DISPOSABLE empty Redis
@@ -126,7 +126,7 @@ class Part10OptimizationHttpIT {
         String jwtSecret = random(48);
         String tokenKey = random(32);
         r.add("server.port", () -> PORT);
-        // Part 12: actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
+        // Actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
         r.add("management.server.port", () -> PORT);
         r.add("spring.datasource.url", () -> url);
         r.add("spring.datasource.username", () -> user);
@@ -144,7 +144,7 @@ class Part10OptimizationHttpIT {
         r.add("spring.data.redis.port", () -> Part9HttpCheckpointsIT.redisPort);
         r.add("spring.data.redis.password", () -> "");
         r.add("app.budget.enabled", () -> true);
-        // Part 10: everything on (the production default is everything off)
+        // Everything on (the production default is everything off)
         r.add("app.optimization.enabled", () -> true);
         r.add("app.optimization.cache.enabled", () -> true);
         r.add("app.optimization.cache.semantic-enabled", () -> true);
@@ -300,7 +300,7 @@ class Part10OptimizationHttpIT {
         assertThat(openAi.chatCalls.size()).isEqualTo(chats + 1);
         assertThat(openAi.embeddingCalls.get()).isEqualTo(embeds + 1);
         assertThat(usedToday()).as("a cache hit charges nothing").isEqualTo(usedAfterFirst);
-        // answer-policy fix: keys carry the prompt version
+        // Keys carry the prompt version
         assertThat(redis.keys("codesentinel:cache:answer:v2:answer-policy-v5:" + repoId + ":*")).hasSize(1);
         evidence.add("Exact cache: first ask answeredBy=llm (routed to " + CHEAP_MODEL + "), repeat answeredBy=cache, "
                 + "model calls +0, embeddings +0, budget used +0");
@@ -311,7 +311,7 @@ class Part10OptimizationHttpIT {
     void aStreamedCacheHitIsMetaThenDoneWithTheRoute() throws Exception {
         int chats = openAi.chatCalls.size();
         List<String[]> events = stream("What does PetValidator validate?");
-        // Phase O0: was ("meta", "done"). Since Phase I the stream opens with a live "status" step event (the step list
+        // The stream opens with a live "status" step event (the step list
         // the user sees while the answer is prepared), so a cache hit is status, meta, done
         assertThat(events).extracting(e -> e[0]).containsExactly("status", "meta", "done");
         assertThat(json.readTree(events.get(0)[1]).has("stage")).as("the first event is a step event").isTrue();

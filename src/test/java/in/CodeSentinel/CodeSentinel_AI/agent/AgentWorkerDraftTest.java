@@ -23,8 +23,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: AgentWorker opens an approval only for a WAITING_APPROVAL result that carries a draft (with
- * its taint), and keeps the Part 8 fail-closed handling. Mocked repository, reviewer and drafter.
+ * AgentWorker opens an approval only for a WAITING_APPROVAL result that carries a draft (with
+ * its taint), and keeps the fail-closed handling. Mocked repository, reviewer and drafter.
  */
 class AgentWorkerDraftTest {
 

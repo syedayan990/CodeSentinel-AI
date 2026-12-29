@@ -13,13 +13,13 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Answer-policy fix: the daily-budget reservation of ONE full-size chat request with the new settings (36,000-char
+ * The daily-budget reservation of ONE full-size chat request with the new settings (36,000-char
  * context, 12 excerpts, max-completion-tokens 2500, the v2 system prompt, a 2,000-char question), computed with the
  * production {@link TokenEstimates#upperBound} exactly as BudgetAdvisor does. Prints the breakdown (sizes only).
  */
 class RagReservationMathTest {
 
-    // Mirrors application.yml; max-distance follows the Phase O3 calibration (0.80 -> 0.70). It does not enter this math.
+    // Mirrors application.yml (max-distance is not used in this math).
     private static final RagProperties PROD = new RagProperties(40, 30, 12, 60, 0.70, 36000);
 
     @Test
@@ -56,7 +56,7 @@ class RagReservationMathTest {
                 daily, daily / (reservation + embedding));
     }
 
-    // ------------------------------------------------------------------ Phase H: a maximum-size OVERVIEW question
+    // ------------------------------------------------------------------ a maximum-size OVERVIEW question
 
     private static List<ScoredChunk> fullContext() {
         List<ScoredChunk> chunks = new ArrayList<>();
@@ -115,7 +115,7 @@ class RagReservationMathTest {
                 daily / firstTotal, followChat, rewrite, followEmbedding, worstTotal, daily / worstTotal);
     }
 
-    // ------------------------------------------------------------------ Phase I: overview budget 16 / 48,000
+    // ------------------------------------------------------------------ overview budget 16 / 48,000
 
     @Test
     void aMaximumSizeOverviewQuestionWithThePhaseIBudget() {

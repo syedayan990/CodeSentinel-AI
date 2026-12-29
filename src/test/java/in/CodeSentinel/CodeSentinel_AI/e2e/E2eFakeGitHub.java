@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
 
 /**
  * Test-only stand-in for the GitHub REST API (loopback, OS-assigned port), for the browser E2E harness. Separate
- * from the Part 9/10 fake, which stays untouched. Routes follow the production clients exactly:
+ * from the HTTP IT fake (FakeGitHubServer), which stays untouched. Routes follow the production clients exactly:
  * <ul>
  *   <li>github/GitHubClient: {@code GET /user/repos?visibility=public&per_page=50&page&sort=updated},
  *       {@code /repos/{o}/{r}}, {@code /commits/{branch}}, {@code /git/trees/{sha}?recursive=1},

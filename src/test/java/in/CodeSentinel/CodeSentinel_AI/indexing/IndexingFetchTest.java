@@ -46,7 +46,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase J3/J5 inside a whole {@link RepoIndexer} job: retries with a fake clock and sleeper, the fetch concurrency
+ * Fetching inside a whole {@link RepoIndexer} job: retries with a fake clock and sleeper, the fetch concurrency
  * limit, results in the capped order, the token resolved by explicit user id on worker threads, and binary files.
  * GitHub, the embedder and the store are mocks: no network, no database, no OpenAI.
  */

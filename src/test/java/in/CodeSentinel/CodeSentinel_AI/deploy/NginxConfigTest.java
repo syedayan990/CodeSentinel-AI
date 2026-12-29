@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Phase L2: what can be checked about deploy/nginx without running nginx or Docker. The config is parsed (comments
+ * What can be checked about deploy/nginx without running nginx or Docker. The config is parsed (comments
  * removed) and compared with the backend's REAL routes (every @RestController mapping, the OAuth paths, the cookie
  * paths): everything the browser must reach is proxied, nothing else is, the SSE stream is unbuffered, and the
  * security headers are on every location.
@@ -43,7 +43,7 @@ class NginxConfigTest {
         return stripComments(Files.readString(DIR.resolve("codesentinel.conf")));
     }
 
-    /** Phase N3: the http-only variant used inside the docker-compose "web" container. */
+    /** The http-only variant used inside the docker-compose "web" container. */
     private static String dockerConfig() throws IOException {
         return stripComments(Files.readString(DIR.resolve("docker/codesentinel.conf")));
     }
@@ -175,7 +175,7 @@ class NginxConfigTest {
     }
 
     /**
-     * Phase N3: the docker-compose config must route exactly like production (so every check above holds for it too):
+     * The docker-compose config must route exactly like production (so every check above holds for it too):
      * the same location blocks, word for word, an upstream on the compose service's port 8080, plain http on port 80
      * only, and no path to the management port or /mcp.
      */

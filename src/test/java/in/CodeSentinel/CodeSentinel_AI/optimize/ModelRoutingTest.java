@@ -13,7 +13,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 10: {@link ModelRouter} picks only configured, allow-listed models; {@link RouterAdvisor} changes only the model. */
+/** {@link ModelRouter} picks only configured, allow-listed models; {@link RouterAdvisor} changes only the model. */
 class ModelRoutingTest {
 
     private static OptimizationProperties routing(String cheap, String smart) {

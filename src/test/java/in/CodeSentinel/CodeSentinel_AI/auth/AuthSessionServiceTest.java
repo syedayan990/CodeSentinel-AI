@@ -41,7 +41,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase K1: refresh-token rotation, grace window, theft detection, logout and logout-all, with an in-memory store,
+ * Refresh-token rotation, grace window, theft detection, logout and logout-all, with an in-memory store,
  * an in-memory Redis for access-token revocation, a fake clock and the real JWT encoder/decoder. No database, no
  * Redis server.
  */

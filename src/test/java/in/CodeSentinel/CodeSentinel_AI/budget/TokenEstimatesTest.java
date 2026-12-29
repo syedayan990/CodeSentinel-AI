@@ -22,7 +22,7 @@ import static in.CodeSentinel.CodeSentinel_AI.budget.TokenEstimates.TOOL_DEFINIT
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 10 Stage D: the conservative daily-reservation upper bound counts every UTF-8 byte a request carries (roles,
+ * The conservative daily-reservation upper bound counts every UTF-8 byte a request carries (roles,
  * text, tool calls, tool responses, tool definitions) plus the documented overheads and the output allowance.
  * Expected values are computed from real UTF-8 byte counts, not hand arithmetic.
  */

@@ -14,7 +14,7 @@ function useNow(ms) {
 }
 
 /**
- * Phase I: what the answer is doing, live (the backend's status events). While it works: a checklist with a spinner
+ * What the answer is doing, live (the backend's status events). While it works: a checklist with a spinner
  * and a seconds counter on the current step. Once text starts: one line, "Worked for 6.2 s, read 7 files", that can be
  * expanded again. On an error or Stop the list stays open and shows where it ended. Only stage changes are announced
  * to screen readers, never the ticking counter.
@@ -34,7 +34,7 @@ export function StepList({ turn, hasText }) {
   const list = steps.length ? steps : [{ stage: 'understanding', detail: null }];
   const currentIndex = live && !writing ? list.length - 1 : ended ? list.length - 1 : -1;
   const seconds = Math.max(0, Math.floor((now - (turn.startedAt ?? now)) / 1000));
-  // Phase I: announced only while the answer is in progress; once it ends, nothing stays in the live region (it was
+  // Announced only while the answer is in progress; once it ends, nothing stays in the live region (it was
   // copied along with the "Worked for …" line: "Writing the answerWorked for 9.6s")
   const announce = !live ? '' : currentIndex >= 0 ? stepLabel(list[currentIndex], live) : writing ? 'Writing the answer' : '';
 

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * Test-only stand-in for the OpenAI API (loopback, OS-assigned port), for the browser E2E harness. Spring AI 2.1 calls
  * it through the official OpenAI Java SDK (OkHttp): {@code POST {base}/embeddings} and {@code POST {base}/chat/completions}
- * (blocking and {@code stream:true} SSE). Matching is by path suffix, as in the Part 9 fake, because the SDK may add a
+ * (blocking and {@code stream:true} SSE). Matching is by path suffix, as in FakeOpenAiServer, because the SDK may add a
  * version segment.
  *
  * <p>Scripts (decided from the request, deterministic):

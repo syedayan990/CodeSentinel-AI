@@ -25,7 +25,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/** Phase K1: access-token revocation, including decision 3 (Redis down: fail open, logged, counted). */
+/** Access-token revocation, including the Redis-down policy (fail open, logged, counted). */
 class AccessTokenRevocationsTest {
 
     private static final Instant NOW = Instant.parse("2026-12-28T10:00:00Z");

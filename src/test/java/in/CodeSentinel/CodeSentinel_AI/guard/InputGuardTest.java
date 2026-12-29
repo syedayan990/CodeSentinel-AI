@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 9 Step 5: what a USER may send (chat questions, review goals, write goals). */
+/** What a USER may send (chat questions, review goals, write goals). */
 class InputGuardTest {
 
     private static final String TAG = new String(Character.toChars(0xE0041));

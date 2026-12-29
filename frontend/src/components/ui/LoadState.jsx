@@ -5,7 +5,7 @@ import { GitHubAppInstallLink } from '../repos/GitHubAppInstallLink';
 
 /**
  * Loading and failure states for data read from the CodeSentinel API, in the same visual language
- * as EmptyState. Renders nothing once the data is ready. There is deliberately no fallback to sample
+ * as EmptyState. Renders nothing once the data is ready. There is no fallback to sample
  * data: a failure says what failed and offers a retry.
  */
 export function LoadState({ status, error, onRetry, what = 'this data', rows = 3 }) {

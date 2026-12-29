@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class PromptBuilderTest {
 
-    // ---- answer-policy fix issue 8: the conversation block ---------------------------------
+    // ---- the conversation block ---------------------------------
 
     @Test
     void earlierTurnsGoIntoAnEscapedConversationBlockOutsideTheExcerptBudget() {
@@ -229,7 +229,7 @@ class PromptBuilderTest {
 
     @Test
     void systemPromptAllowsOnlyNonFactualLeadInsAndOneGapLineWithoutCitation() {
-        // answer-policy v2 (issue 1): partial answers instead of refusals; the only uncited sentences are a
+        // answer-policy v2: partial answers instead of refusals; the only uncited sentences are a
         // non-factual lead-in ending with a colon and the single final gap line
         assertThat(PromptBuilder.SYSTEM_PROMPT)
                 .contains("A short lead-in that states no fact (plain text ending with a colon)\n   needs no citation.")
@@ -249,12 +249,12 @@ class PromptBuilderTest {
 
     @Test
     void thePromptVersionIsPinnedSoCachedAnswersOfOtherPromptsAreNeverServed() {
-        // Phase H: v2 -> v3 (rule 10 and the <answer_shape> block); Phase I: v3 -> v4 (richer shapes, missing_lines),
+        // v2 -> v3 (rule 10 and the <answer_shape> block); v3 -> v4 (richer shapes, missing_lines),
         // v4 -> v5 (literal headings, the English gap marker)
         assertThat(PromptBuilder.PROMPT_VERSION).isEqualTo("answer-policy-v5");
     }
 
-    // ---- Phase H: answer shape ----------------------------------------------------------------
+    // ---- answer shape ----------------------------------------------------------------
 
     @Test
     void systemPromptHasRule10OnMarkdownShape() {
@@ -381,7 +381,7 @@ class PromptBuilderTest {
                 .contains("for example [2] or [1][3].")
                 .contains("Only use numbers that exist in the supplied context.")
                 .contains("never attach it\n   directly to a word, and put code and identifiers in backticks.")
-                // answer-policy v2 (issue 1): was "If the excerpts do not contain the answer, reply with exactly"
+                // answer-policy v2: was "If the excerpts do not contain the answer, reply with exactly"
                 .contains("Reply with exactly NOT_FOUND_IN_REPO only when the question is not about\n"
                         + "   this repository at all, or when no excerpt is relevant to it.")
                 .contains("Never refuse when at least one excerpt is relevant.")

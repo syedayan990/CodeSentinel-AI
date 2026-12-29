@@ -103,7 +103,7 @@ class HybridRetrieverOverviewTest {
 
         RetrievalResult rr = retriever.retrieve(USER, REPO, "explain this repo", vector());
 
-        // Phase I: an overview gets app.rag.overview-final-top-k (16) excerpts: the map + up to 10 overview pieces
+        // An overview gets app.rag.overview-final-top-k (16) excerpts: the map + up to 10 overview pieces
         // (two thirds of 16) + the fused hits; here all 8 overview rows and all 5 fused hits fit (14 of 16)
         assertThat(ids(rr)).containsExactly(RepoMapBuilder.MAP_ID,
                 11L,        // README, first section
@@ -120,7 +120,7 @@ class HybridRetrieverOverviewTest {
 
     @Test
     void aRewriteThatIsNoLongerAnOverviewStillGetsTheMapBecauseTheOriginalQuestionIsOne() {
-        // Phase D fix: overview = original question OR retrieval text, on both retrieval paths
+        // Overview = original question OR retrieval text, on both retrieval paths
         assertThat(QuestionIntent.isOverview("project purpose main components")).as("the rewrite alone").isFalse();
         assertThat(QuestionIntent.isOverview("project kya karta hai")).isTrue();
         when(repoMap.build(USER, REPO)).thenReturn(Optional.of(RepoMapBuilder.scored("Repository map\npackage a")));
@@ -144,7 +144,7 @@ class HybridRetrieverOverviewTest {
             "what does the codebase include", "is repo me kya hai?", "iss project mein kya kya hai",
             "isme kya hai", "ye app me kya hai"})
     void wholeRepositoryWordingNowGetsTheMapOnBothRetrievalPaths(String question) {
-        // Phase H decision 1: these are overview questions for retrieval too, not only for the answer shape
+        // These are overview questions for retrieval too, not only for the answer shape
         when(repoMap.build(USER, REPO)).thenReturn(Optional.of(RepoMapBuilder.scored("Repository map\npackage a")));
         vectorHits(new Scored(c(21, "src/main/java/a/F1.java", "F1.a", "METHOD", 1, 3, "a\nb\nc"), 0.5));
 

@@ -88,7 +88,7 @@ class RagStreamTraceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
     }
 
@@ -263,7 +263,7 @@ class RagStreamTraceTest {
                 return "meta";
             }
             if (e instanceof RagStreamEvent.Status st) {
-                return "status:" + st.stage() + ":" + st.detail();      // Phase I: elapsed time is not compared
+                return "status:" + st.stage() + ":" + st.detail();      // Elapsed time is not compared
             }
             if (e instanceof RagStreamEvent.Done d) {
                 return new RagStreamEvent.Done(d.found(), d.grounded(), d.citations(), d.usage(), d.model(), 0,

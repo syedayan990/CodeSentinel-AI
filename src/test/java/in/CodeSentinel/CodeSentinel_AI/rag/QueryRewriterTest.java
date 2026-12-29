@@ -34,7 +34,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Answer-policy fix issue 9 + Phase D item 2: the query rewriter over a REAL ChatClient with the real BudgetAdvisor
+ * The query rewriter over a REAL ChatClient with the real BudgetAdvisor
  * (daily budget, RequestFeatureGuard, usage metrics) and a mocked {@link ChatModel}; no network.
  */
 class QueryRewriterTest {
@@ -109,7 +109,7 @@ class QueryRewriterTest {
         assertThat(o.getModel()).isEqualTo("gpt-5.4-nano");                 // not the answer model, not gpt-5-mini
         assertThat(o.getMaxCompletionTokens()).isEqualTo(150);
         assertThat(o.getReasoningEffort()).isEqualTo("minimal");
-        // the daily budget reserved the REQUEST's cap (150), not the answer's 2500 (Phase D item 1)
+        // the daily budget reserved the REQUEST's cap (150), not the answer's 2500
         assertThat(ledger.reservations).hasSize(1);
         assertThat(ledger.reservations.get(0).tokens())
                 .isEqualTo(TokenEstimates.upperBound(sent.getInstructions(), List.of(), 150));

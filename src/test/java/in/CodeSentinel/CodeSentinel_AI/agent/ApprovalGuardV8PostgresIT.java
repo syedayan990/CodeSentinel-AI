@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 9 Step 2: V8 (taint labels, risk flags and the rewritten approval guard) against a REAL PostgreSQL.
+ * V8 (taint labels, risk flags and the rewritten approval guard) against a REAL PostgreSQL.
  *
  * <p>Proves that V8 keeps every V7 approval-guard rule and SQLSTATE (INSERT, UPDATE, DELETE, expiry,
  * decisions, the ACTION-run foreign key and the outbox protections), adds immutability of
@@ -59,7 +59,7 @@ class ApprovalGuardV8PostgresIT {
               (SELECT count(*) FROM pg_extension WHERE extname <> 'plpgsql')                          AS extensions
             """;
 
-    /** The statement Part 9 uses to add taint labels to a run (set union, sorted). */
+    /** The statement that adds taint labels to a run (set union, sorted). */
     private static final String RECORD_TAINT = """
             UPDATE agent_runs
             SET taint_labels = ARRAY(SELECT DISTINCT l FROM unnest(taint_labels || string_to_array(?, ',')) AS l ORDER BY l)
@@ -145,7 +145,7 @@ class ApprovalGuardV8PostgresIT {
         return id;
     }
 
-    /** A REVIEW run; a RUNNING one has worker 'w1' and a live lease (V6). */
+    /** A REVIEW run; a RUNNING one has worker 'w1' and a live lease. */
     private UUID reviewRun(long owner, long repoId, String status) {
         UUID id = UUID.randomUUID();
         boolean running = "RUNNING".equals(status);
@@ -169,7 +169,7 @@ class ApprovalGuardV8PostgresIT {
         return id;
     }
 
-    /** Part 8-style INSERT: the V8 columns are not named, so the database defaults apply. */
+    /** An INSERT that does not name the V8 columns, so the database defaults apply. */
     private UUID insertPart8(UUID run, long owner, long repoId) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
@@ -281,11 +281,11 @@ class ApprovalGuardV8PostgresIT {
     @Test
     void v1ToV10AppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
+                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 
@@ -504,7 +504,7 @@ class ApprovalGuardV8PostgresIT {
                 () -> insertWith("'{}'", "'{}'", "clock_timestamp() - interval '1 second'"));
     }
 
-    // ------------------------------------------------------------------ E. V7 decisions, expiry, delete + Part 9 immutability
+    // ------------------------------------------------------------------ E. V7 decisions, expiry, delete + taint immutability
 
     @Test
     void pendingApprovalsCanBeApprovedOrRejectedOnce() {

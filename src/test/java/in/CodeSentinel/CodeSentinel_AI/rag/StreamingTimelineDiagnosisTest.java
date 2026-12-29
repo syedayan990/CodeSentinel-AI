@@ -55,7 +55,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase I regression (started as the I1 diagnosis): a REAL-TIME timeline of /api/chat/stream's server side with the
+ * Regression test: a REAL-TIME timeline of /api/chat/stream's server side with the
  * PRODUCTION advisor chain (output guard, input guard, budget advisor on a real ChatClient) and the stream started
  * from admission, as the controller does. A fake model streams 2-6 character chunks every 20-40 ms (fixed seed); a
  * sink records the arrival time and size of every event. Asserts that text flows within a chunk or two of arriving,
@@ -98,7 +98,7 @@ class StreamingTimelineDiagnosisTest {
         when(model.stream(any(Prompt.class))).thenAnswer(inv -> modelOutput);
 
         RecordingLedger ledger = new RecordingLedger(600_000);
-        // the production chain: Part 9 guard advisors (as GuardrailConfiguration adds them) and the budget advisor
+        // the production chain: guard advisors (as GuardrailConfiguration adds them) and the budget advisor
         ChatClient.Builder builder = ChatClient.builder(model).defaultAdvisors(new OutputGuardAdvisor(),
                 new InputGuardAdvisor(), new BudgetAdvisor(ledger, props(24000).maxCompletionTokensCeiling()));
         OptimizationProperties p = new OptimizationProperties(true, null, null, null, null);

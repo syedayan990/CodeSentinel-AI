@@ -198,7 +198,7 @@ public final class E2eFixtures {
 
     static final String VALIDATOR = "src/main/java/org/e2e/petclinic/PetValidator.java";
 
-    /** A PetValidator whose name check is on lines 43-48 (base) / 43-49 (head), as in Part 9. */
+    /** A PetValidator whose name check is on lines 43-48 (base) / 43-49 (head), as in FakeGitHubServer. */
     static String validator(boolean head) {
         List<String> l = new ArrayList<>();
         l.add("package org.e2e.petclinic;");

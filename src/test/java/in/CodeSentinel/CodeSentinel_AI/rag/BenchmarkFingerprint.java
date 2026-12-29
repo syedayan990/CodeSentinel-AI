@@ -37,7 +37,7 @@ final class BenchmarkFingerprint {
             MAIN + "QuestionIdentifiers.java",
             MAIN + "RagService.java",
             MAIN + "RagProperties.java",
-            // answer-policy fix: post-fusion selection, overview retrieval and the prompt
+            // Post-fusion selection, overview retrieval and the prompt
             MAIN + "ExcerptSelection.java",
             MAIN + "QuestionIntent.java",
             MAIN + "RepoMapBuilder.java",
@@ -69,7 +69,7 @@ final class BenchmarkFingerprint {
         in.append("indexedSha=").append(indexedSha).append('\n');
         in.append("embedding=").append(embedding).append('\n');
         in.append("rag=").append(ragConfig).append('\n');
-        // answer-policy fix issue 1: a benchmark number belongs to one answer policy
+        // A benchmark number belongs to one answer policy
         in.append("prompt=").append(PromptBuilder.PROMPT_VERSION).append('\n');
         return sha256(in.toString());
     }

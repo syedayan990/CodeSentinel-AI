@@ -9,7 +9,7 @@ import { getAccessToken } from '../services/session';
 import { refreshAccessToken } from '../services/authSession';
 import { saveChatTranscripts } from '../lib/chatTranscripts';
 
-/** Phase K1: sessions that survive a reload, silent refresh, sign-out. The refresh cookie itself is the browser's. */
+/** Sessions that survive a reload, silent refresh, sign-out. The refresh cookie itself is the browser's. */
 
 const refreshCalls = () => fetchCalls.filter((c) => c.url === '/api/auth/refresh' && c.method === 'POST');
 

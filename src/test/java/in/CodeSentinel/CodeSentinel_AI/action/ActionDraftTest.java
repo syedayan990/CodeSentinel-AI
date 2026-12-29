@@ -10,7 +10,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 8 Step 10: the exact payload a human approves (offline). */
+/** The exact payload a human approves (offline). */
 class ActionDraftTest {
 
     private static final UUID ID = UUID.fromString("11111111-2222-3333-4444-555555555555");

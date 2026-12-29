@@ -4,7 +4,7 @@ import { Button } from '../ui/Button';
 import { InlineError } from '../ui/LoadState';
 
 /**
- * Phase K: confirms DELETE /api/repos/{id}. Disconnecting removes CodeSentinel's index of the repository (chunks,
+ * Confirms DELETE /api/repos/{id}. Disconnecting removes CodeSentinel's index of the repository (chunks,
  * symbols, cached answers, index jobs); agent runs, approvals and the audit log are kept. Nothing on GitHub changes.
  */
 export function DisconnectRepoModal({ repo, onClose, onDisconnect, isLive }) {

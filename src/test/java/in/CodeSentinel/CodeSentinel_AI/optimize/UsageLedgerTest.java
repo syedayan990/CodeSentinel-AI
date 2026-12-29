@@ -19,7 +19,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10: {@link UsageLedger} is only a view of the one shared {@link DailyTokenLedger}: every call is delegated,
+ * {@link UsageLedger} is only a view of the one shared {@link DailyTokenLedger}: every call is delegated,
  * failures are never swallowed (fail closed), and it holds no counter or Redis state of its own.
  */
 class UsageLedgerTest {

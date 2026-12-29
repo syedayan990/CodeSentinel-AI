@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
- * Milestone 1: the RAG quality dataset ({@code eval/quality/rag-quality-v2.json}) is well-formed, covers the 80-question
+ * The RAG quality dataset ({@code eval/quality/rag-quality-v2.json}) is well-formed, covers the 80-question
  * target, keeps TUNE and HOLDOUT apart, never claims unreviewed labels as verified, and every label is re-verified
  * against the pinned source in git objects (offline; no network, no database, no model call).
  *

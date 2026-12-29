@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 10 Stage 1: the V9 migration ({@code answer_cache}, {@code agent_runs.token_budget}) against a fresh
+ * The V9 migration ({@code answer_cache}, {@code agent_runs.token_budget}) against a fresh
  * disposable database.
  *
  * <p>Same opt-in and safety gates as {@link AgentRunRepositoryPostgresIT} (it lives in this package to reuse
@@ -67,7 +67,7 @@ class AnswerCacheV9PostgresIT {
 
     /** SHA-256 of V1–V8 recorded before V9 was added; V9 must never require changing them. */
     /*
-     * Phase O0 follow-up: SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
+     * SHA-256 of each file's LF content as committed in git (`git show HEAD:<file>`), hashed after
      * CRLF -> LF ({@link MigrationFiles#lfBytes}). V1-V4 were first recorded from a Windows working copy where they were
      * CRLF, so CI's LF checkout failed although the content never changed (each file was committed once; identical
      * after line-ending normalisation). Any other change to a migration still fails this check.
@@ -90,13 +90,13 @@ class AnswerCacheV9PostgresIT {
 
     private static final String SHA1 = "a".repeat(40);
     private static final String SHA1_OTHER = "b".repeat(40);
-    /** A SHA-256 commit id: deliberately unsupported by V9 (SHA-256 is deferred). */
+    /** A SHA-256 commit id: unsupported by V9 (SHA-256 is deferred). */
     private static final String SHA256_COMMIT = "c".repeat(64);
     private static final String TOO_LONG = "22001";
     private static final String GUARD = "2".repeat(64);
     private static final String GUARD_OTHER = "3".repeat(64);
 
-    /** The statements CacheAdvisor will run (Part 10 patch), parameterised exactly the same way. */
+    /** The statements CacheAdvisor runs, parameterised exactly the same way. */
     private static final String LOOKUP = """
             SELECT id, answer_json::text AS answer_json, question_embedding <=> ?::vector AS distance
             FROM answer_cache
@@ -242,7 +242,7 @@ class AnswerCacheV9PostgresIT {
     private UUID insertRun(Integer tokenBudget) {
         UUID id = UUID.randomUUID();
         if (tokenBudget == null) {
-            // the Part 7 INSERT_RUN statement, unchanged: token_budget is not named
+            // the INSERT_RUN statement as it was before V9: token_budget is not named
             jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps)"
                     + " VALUES (?, ?, ?, ?, ?, 'QUEUED', ?)", id, user, repo, "review", 3, 8);
         } else {
@@ -257,11 +257,11 @@ class AnswerCacheV9PostgresIT {
     @Test
     void cleanV1ToV10MigrationSucceeds() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
+                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
 
         assertThat(jdbc.queryForList("SELECT conname FROM pg_constraint WHERE conrelid = 'answer_cache'::regclass"
@@ -280,7 +280,7 @@ class AnswerCacheV9PostgresIT {
                 + " WHERE conname = 'chk_answer_cache_commit_sha'", String.class)).contains("{40}").doesNotContain("{64}");
         assertThat(jdbc.queryForObject("SELECT character_maximum_length FROM information_schema.columns"
                 + " WHERE table_name = 'answer_cache' AND column_name = 'commit_sha'", Integer.class)).isEqualTo(40);
-        // V9 adds no foreign key to agent_runs/agent_steps: the Part 7/8 delete rules are unchanged
+        // V9 adds no foreign key to agent_runs/agent_steps: the existing delete rules are unchanged
         assertThat(jdbc.queryForList("SELECT conname || '=' || confdeltype::text FROM pg_constraint WHERE contype = 'f'"
                 + " AND conrelid IN ('agent_runs'::regclass, 'agent_steps'::regclass) ORDER BY 1", String.class))
                 .containsExactly("fk_agent_runs_repo_owner=r", "fk_agent_runs_source_owner=r", "fk_agent_runs_user=r",
@@ -306,7 +306,7 @@ class AnswerCacheV9PostgresIT {
         UUID review = insertRun(null);
         assertThat(jdbc.queryForObject("SELECT token_budget FROM agent_runs WHERE id = ?", Integer.class, review)).isNull();
 
-        // Part 8 ACTION run from a COMPLETED review (its INSERT does not name token_budget either)
+        // ACTION run from a COMPLETED review (its INSERT does not name token_budget either)
         jdbc.update("UPDATE agent_runs SET status = 'RUNNING', worker_id = 'w', lease_expires_at = now() + interval '1 minute'"
                 + " WHERE id = ?", review);
         jdbc.update("UPDATE agent_runs SET status = 'COMPLETED', finished_at = now(), lease_expires_at = NULL WHERE id = ?",
@@ -465,7 +465,7 @@ class AnswerCacheV9PostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM answer_cache WHERE repo_id = ?", Integer.class, other))
                 .isEqualTo(1);
 
-        // Part 7: a repository with agent history still cannot be deleted (RESTRICT), cache or not
+        // A repository with agent history still cannot be deleted (RESTRICT), cache or not
         long withRuns = newRepo(user);
         store(withRuns, SHA1, hash(1), GUARD, vector(0), answerJson("x", null), null, 3600);
         jdbc.update("INSERT INTO agent_runs (id, user_id, repo_id, goal, pr_number, status, max_steps)"

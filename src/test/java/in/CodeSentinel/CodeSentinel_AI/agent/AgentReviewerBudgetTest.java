@@ -41,7 +41,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10 Stage 2: the agent review loop under the per-run budget AND the shared daily budget (mocked ChatModel and
+ * The agent review loop under the per-run budget AND the shared daily budget (mocked ChatModel and
  * GitHub, in-memory ledger; no network, no cost).
  */
 class AgentReviewerBudgetTest {
@@ -220,7 +220,7 @@ class AgentReviewerBudgetTest {
         for (int i = 0; i < 2; i++) {
             Prompt sent = prompts.get(i);
             OpenAiChatOptions options = (OpenAiChatOptions) sent.getOptions();
-            // answer-policy fix, Phase D item 1: the reviewer reserves its OWN per-call cap (1000), not the RAG 2500
+            // The reviewer reserves its OWN per-call cap (1000), not the RAG 2500
             assertThat(options.getMaxCompletionTokens()).isEqualTo(AgentProperties.DEFAULT_MAX_OUTPUT_TOKENS_PER_CALL);
             long upper = TokenEstimates.upperBoundForCallbacks(sent.getInstructions(), options.getToolCallbacks(),
                     options.getMaxCompletionTokens());
@@ -265,7 +265,7 @@ class AgentReviewerBudgetTest {
         assertThat(ledger.reservations).isEmpty();
     }
 
-    // ------------------------------------------------------------------ Part 10 Stage E.2: unaccounted request features
+    // ------------------------------------------------------------------ unaccounted request features
 
     @Test
     void everyReviewRequestDisablesReasoningReplayEvenAfterAReplyCarryingReasoning() {

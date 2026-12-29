@@ -94,7 +94,7 @@ class RagStreamWriterTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
     }
 
@@ -391,7 +391,7 @@ class RagStreamWriterTest {
         time.advanceTimeBy(Duration.ofSeconds(25));                   // two heartbeat ticks
 
         release.countDown();
-        // meta, the Phase I thinking and writing steps, the token: no heartbeat piled up behind them
+        // meta, the thinking and writing steps, the token: no heartbeat piled up behind them
         await().atMost(WAIT).until(() -> sink.events.size() >= 4);
         await().during(Duration.ofMillis(200)).atMost(WAIT).until(() -> sink.events.size() == 4);
         assertThat(sink.events).noneMatch(e -> e instanceof RagStreamEvent.Heartbeat);
@@ -404,13 +404,13 @@ class RagStreamWriterTest {
         streams.start();
         BlockingSink open = BlockingSink.free();
         streams.start(rag.prepare(USER, REPO, QUESTION), open);
-        await().atMost(WAIT).until(() -> open.events.size() >= 2);          // meta + the Phase I thinking step
+        await().atMost(WAIT).until(() -> open.events.size() >= 2);          // meta + the thinking step
 
         streams.stop();
 
         assertThat(open.events.get(open.events.size() - 1)).isInstanceOf(RagStreamEvent.Failure.class);
         assertThat(((RagStreamEvent.Failure) open.events.get(open.events.size() - 1)).code())
-                .isEqualTo("SERVER_SHUTTING_DOWN");   // Phase I: after meta and the thinking step
+                .isEqualTo("SERVER_SHUTTING_DOWN");   // After meta and the thinking step
         assertThat(open.completions.get()).isEqualTo(1);
         assertThat(streams.activeStreams()).isZero();
 

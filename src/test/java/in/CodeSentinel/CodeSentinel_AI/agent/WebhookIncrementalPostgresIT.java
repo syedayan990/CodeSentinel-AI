@@ -68,7 +68,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
- * Part 11 against a REAL PostgreSQL: the V10 schema, {@link WebhookDeliveryRepository}'s SQL, {@link ChunkStore}
+ * Webhook-driven incremental indexing against a REAL PostgreSQL: the V10 schema, {@link WebhookDeliveryRepository}'s SQL, {@link ChunkStore}
  * incremental replacement and counting, and the active-job unique index as production hits it (Spring Data JPA +
  * Hibernate + Spring's exception translation).
  *
@@ -304,11 +304,11 @@ class WebhookIncrementalPostgresIT {
     @Test
     void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
         assertThat(jdbc.queryForList("SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
-                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());   // Phase O0: was "1".."10"; V11-V13 came in Phases J and K
+                String.class)).containsExactlyElementsOf(MigrationFiles.versions().stream().map(String::valueOf).toList());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
 

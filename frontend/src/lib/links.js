@@ -4,7 +4,7 @@
  * value such as "javascript:..." can never become a clickable link.
  */
 /**
- * Where "Continue with GitHub" goes. VITE_OAUTH_START_URL wins. Otherwise (Phase L2): in development the backend's own
+ * Where "Continue with GitHub" goes. VITE_OAUTH_START_URL wins. Otherwise: in development the backend's own
  * port (the Vite proxy forwards only /api); in a production build the same-origin path, which the reverse proxy
  * forwards to the backend (deploy/nginx).
  */
@@ -36,7 +36,7 @@ export function resolveBackendUrl(value, startUrl = OAUTH_START_URL, pageOrigin 
   const text = value.trim();
   if (text.startsWith('/') && !text.startsWith('//')) {
     try {
-      // Phase L2: a relative OAuth start URL (production, same origin) means the backend is this page's origin
+      // A relative OAuth start URL (production, same origin) means the backend is this page's origin
       const origin = startUrl.startsWith('/') ? pageOrigin : new URL(startUrl).origin;
       return safeExternalUrl(new URL(text, origin).href);
     } catch {

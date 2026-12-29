@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Part 10 evaluation metrics (pure; unit-tested offline). One {@link Row} per measured request; nothing about the
+ * Optimization evaluation metrics (pure; unit-tested offline). One {@link Row} per measured request; nothing about the
  * question or answer text is kept, only ids, routes, models, counts and latencies.
  *
  * <p>Correctness is stricter than "found and cited something":

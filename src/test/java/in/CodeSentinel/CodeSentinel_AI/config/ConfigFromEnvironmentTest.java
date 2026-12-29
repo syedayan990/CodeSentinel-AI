@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Phase K3: the real application.yml, resolved against a fake process environment (no Spring context, no database,
+ * The real application.yml, resolved against a fake process environment (no Spring context, no database,
  * no Redis): every key comes from the environment, the defaults are the local ones, and an invalid URL fails startup
  * with a clear message.
  */
@@ -48,7 +48,7 @@ class ConfigFromEnvironmentTest {
         assertThat(e.getProperty("app.public-base-url")).isEqualTo("http://localhost:8080");
         assertThat(e.getProperty("app.actions.scope-upgrade-url"))
                 .isEqualTo("http://localhost:8080/oauth2/authorization/github");
-        assertThat(e.getProperty("app.auth.cookie-secure", Boolean.class)).isTrue();  // decision 6
+        assertThat(e.getProperty("app.auth.cookie-secure", Boolean.class)).isTrue();
         assertThat(e.getProperty("app.auth.refresh-ttl")).isEqualTo("7d");
         assertThat(e.getProperty("app.auth.session-max-age")).isEqualTo("30d");
         assertThat(e.getProperty("app.jwt.audience")).isEqualTo("codesentinel-api");
@@ -80,7 +80,7 @@ class ConfigFromEnvironmentTest {
 
     @Test
     void actuatorHealthShowsDetailsOnlyWhenAuthorizedAndKeepsTheSameExposure() throws IOException {
-        // Phase K4 (the HTTP behaviour is tested in HealthDetailsSecurityTest)
+        // health details (the HTTP behaviour is tested in HealthDetailsSecurityTest)
         StandardEnvironment e = env(Map.of());
         assertThat(e.getProperty("management.endpoint.health.show-details")).isEqualTo("when-authorized");
         assertThat(e.getProperty("management.endpoint.health.show-components")).isEqualTo("when-authorized");
@@ -92,7 +92,7 @@ class ConfigFromEnvironmentTest {
 
     @Test
     void forwardedHeadersAreOnByDefaultAndCorsIsOffByDefault() throws IOException {
-        // Phase L2
+        // reverse proxy and CORS
         StandardEnvironment e = env(Map.of());
         assertThat(e.getProperty("server.forward-headers-strategy")).isEqualTo("framework");
         assertThat(e.getProperty("app.cors.allowed-origins")).isEmpty();

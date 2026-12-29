@@ -15,7 +15,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 10: only PURE location questions are recognized; overloads and constructors merge; the text is index-only. */
+/** Only PURE location questions are recognized; overloads and constructors merge; the text is index-only. */
 class SymbolIndexToolTest {
 
     @Test
@@ -46,7 +46,7 @@ class SymbolIndexToolTest {
 
     @Test
     void overviewQuestionsAreNeverSymbolLookups() {
-        // answer-policy fix issue 4/10: the shortcut must not catch overview or Hinglish "explain" questions
+        // The shortcut must not catch overview or Hinglish "explain" questions
         for (String q : List.of("explain this repo", "find the project structure", "where is the setup?",
                 "project kya karta hai", "architecture samjhao", "where are the REST endpoints?",
                 "locate the dependencies")) {
@@ -56,7 +56,7 @@ class SymbolIndexToolTest {
 
     @Test
     void aTypesCitationRangeIsItsExtentNotOnlyTheHeaderOfItsTypeChunk() {
-        // TYPE chunks are header-only since the answer-policy fix (issue 5). The type's end line comes from the TYPE
+        // TYPE chunks are header-only. The type's end line comes from the TYPE
         // header chunk that contains the declaration line OR the last member chunk ("Type." + member) of that file.
         for (String sql : List.of(SymbolIndexTool.LOOKUP, SymbolIndexTool.LOOKUP_IGNORE_CASE)) {
             assertThat(sql)

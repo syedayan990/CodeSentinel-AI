@@ -30,7 +30,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 5: the two guard advisors inside a REAL Spring AI 2.1 {@link ChatClient}, installed by the
+ * The two guard advisors inside a REAL Spring AI 2.1 {@link ChatClient}, installed by the
  * project's own {@link GuardrailConfiguration} customizer, over an in-memory model that records every prompt.
  * Prompts come from the real {@link PromptBuilder}. No network; all credentials are synthetic.
  */
@@ -140,7 +140,7 @@ class GuardAdvisorsTest {
         assertThat(systemSentToModel(model.prompts.get(0))).isEqualTo(p.system());
     }
 
-    // ------------------------------------------------------------------ answer-policy fix: follow-ups (issue 8)
+    // ------------------------------------------------------------------ follow-ups
 
     private PromptBuilder.BuiltPrompt followUp(String earlierQuestion, String earlierAnswer) {
         ConversationHistory h = ConversationHistory.of(List.of(new HistoryTurn(earlierQuestion, earlierAnswer)));
@@ -191,7 +191,7 @@ class GuardAdvisorsTest {
         assertThat(model.prompts).isEmpty();
     }
 
-    // ------------------------------------------------------------------ Phase H: the <answer_shape> block
+    // ------------------------------------------------------------------ the <answer_shape> block
 
     private PromptBuilder.BuiltPrompt shaped(QuestionIntent.Type type) {
         return prompts.build("What does A1 do?", List.of(chunk(1, "class A1 {}")), ConversationHistory.EMPTY, type);
@@ -261,7 +261,7 @@ class GuardAdvisorsTest {
         assertThat(InputGuardAdvisor.withoutAnswerShape(shaped(QuestionIntent.Type.WHY).user())).isEqualTo(plain);
     }
 
-    // ------------------------------------------------------------------ answer-policy fix: query rewrite (issue 9)
+    // ------------------------------------------------------------------ query rewrite
 
     private String rewriteCall(String user, boolean marked) {
         return client.prompt().system(QueryRewriter.SYSTEM_PROMPT).user(user)

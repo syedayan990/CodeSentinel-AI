@@ -198,7 +198,7 @@ export function LiveWorkspaceProvider({ children }) {
   const repos = useMemo(
     () =>
       repoList.map((r) => {
-        // a job followed in this tab wins; otherwise the newest job the API returned with the list (Phase K latestJob)
+        // a job followed in this tab wins; otherwise the newest job the API returned with the list (latestJob)
         const job = jobs[r.id] ?? r.latestJob ?? null;
         return {
           ...r,
@@ -255,7 +255,7 @@ export function LiveWorkspaceProvider({ children }) {
   }, [approvalFilter, refreshPending]);
 
   useEffect(() => {
-    // Approvals expire on the server (24h TTL, swept every minute); keep the badge honest.
+    // Approvals expire on the server (24h TTL, swept every minute); keep the badge accurate.
     const id = setInterval(() => refreshPending(), PENDING_REFRESH_MS);
     return () => clearInterval(id);
   }, [refreshPending]);
@@ -342,7 +342,7 @@ export function LiveWorkspaceProvider({ children }) {
   }, [pendingCount, approvalState, approvalFilter]);
   const notifications = useMemo(() => [], []);
 
-  /** Phase K: DELETE /api/repos/{id} (soft disconnect); the row disappears. 409 REPO_BUSY while indexing or reviewing. */
+  /** DELETE /api/repos/{id} (soft disconnect); the row disappears. 409 REPO_BUSY while indexing or reviewing. */
   const disconnectRepo = useCallback(
     async (repo) => {
       try {

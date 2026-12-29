@@ -125,7 +125,7 @@ class RagServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.call()).thenReturn(callSpec);
         when(callSpec.chatResponse()).thenReturn(response);
     }
@@ -256,7 +256,7 @@ class RagServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.call()).thenReturn(callSpec);
         // the (mocked) model answers whatever it is asked; two questions, two different answers
         when(callSpec.chatResponse()).thenReturn(
@@ -513,7 +513,7 @@ class RagServiceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.call()).thenThrow(new RuntimeException("upstream 500, Authorization: Bearer " + FAKE_SECRET));
 
         ApiException e = catchThrowableOfType(ApiException.class, () -> service.ask(USER, REPO, QUESTION_MARKER));

@@ -30,7 +30,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Phase K2: GET /api/agent-runs and the cancel state machine (repository, approvals and worker are mocks). */
+/** GET /api/agent-runs and the cancel state machine (repository, approvals and worker are mocks). */
 class AgentRunsControllerTest {
 
     private static final long USER = 7L;

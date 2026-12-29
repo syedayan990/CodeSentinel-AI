@@ -46,7 +46,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase J4: admission of POST /api/repos/{id}/index: 409 while a job is active (before the quota), then the hourly
+ * Admission of POST /api/repos/{id}/index: 409 while a job is active (before the quota), then the hourly
  * limit (429 + Retry-After, the chat error shape), then the daily indexing budget. Redis is a mock: no real writes.
  */
 class IndexAdmissionTest {

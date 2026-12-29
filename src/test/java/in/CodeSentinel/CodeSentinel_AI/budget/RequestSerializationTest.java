@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 10 Stage E.2: what the REAL Spring AI 2.1 {@link OpenAiChatModel} serializes, captured by an in-process
+ * What the REAL Spring AI 2.1 {@link OpenAiChatModel} serializes, captured by an in-process
  * loopback HTTP stub (no network, no API key, no cost). Proves the facts {@link RequestFeatureGuard} relies on:
  * reasoning from a provider reply is replayed as {@code reasoning_content} unless {@code replayReasoningContent} is
  * FALSE (the agents' setting), and ChatClient's merged model defaults are what the budget advisor checks and what

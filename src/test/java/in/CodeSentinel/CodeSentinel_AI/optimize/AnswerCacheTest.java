@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Part 10: {@link AnswerCache} rules with an in-memory Redis stand-in and a mocked database. No network. */
+/** {@link AnswerCache} rules with an in-memory Redis stand-in and a mocked database. No network. */
 class AnswerCacheTest {
 
     static final String SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -106,7 +106,7 @@ class AnswerCacheTest {
                 "evil/repo", SHA, "a.java", 1, 2, "A")), "x [1]")), repo)).isFalse();
         assertThat(AnswerCache.acceptable(AnswerCache.CachedAnswer.of(answer(true, true,
                 List.of(citation(1, SHA), citation(1, SHA)), "x [1]")), repo)).isFalse();
-        // text the Part 9 output guard would still change (an external image)
+        // text the output guard would still change (an external image)
         assertThat(AnswerCache.acceptable(AnswerCache.CachedAnswer.of(answer(true, true, List.of(citation(1, SHA)),
                 "See [1]. ![x](https://evil.example/c?d=1)")), repo)).isFalse();
         // a repository whose indexed commit is not a lower-case SHA-1
@@ -133,8 +133,8 @@ class AnswerCacheTest {
         assertThat(cache.exact(repo(11, 7, SHA), QUESTION)).isEmpty();            // another repository
         assertThat(cache.exact(repo, "What does OwnerController.processFindForm render?")).isEmpty();
         assertThat(store.keySet()).singleElement().satisfies(k -> {
-            // answer-policy fix: the prompt version is part of the key
-            assertThat(k).startsWith("codesentinel:cache:answer:v2:answer-policy-v5:10:" + SHA + ":");   // Phase H: payload v2, prompt v3
+            // The prompt version is part of the key
+            assertThat(k).startsWith("codesentinel:cache:answer:v2:answer-policy-v5:10:" + SHA + ":");   // Payload v2, prompt v3
             assertThat(k).doesNotContainIgnoringCase("processfindform");          // never the question text
         });
     }
@@ -215,17 +215,17 @@ class AnswerCacheTest {
         assertThat(params[1]).isEqualTo(10L);
         assertThat(params[2]).isEqualTo(7L);
         assertThat(params[3]).isEqualTo(SHA);
-        // answer-policy fix: the guard is bound to the prompt version (was the bare QuestionKey.guardHash)
+        // The guard is bound to the prompt version
         assertThat(params[4]).isEqualTo(AnswerCache.semanticGuard(QUESTION))
                 .isNotEqualTo(QuestionKey.guardHash(QUESTION));
         assertThat(AnswerCache.SEMANTIC_LOOKUP).contains("r.user_id = ?").contains("ac.guard_hash = ?")
                 .contains("ac.expires_at > now()");
         verify(redis, never()).delete(anyString());
         // and the exact key carries the prompt version too, so answers of the old prompt are unreachable
-        assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v5:");   // Phase H
+        assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v5:");   // cache format v2
     }
 
-    // ------------------------------------------------------------------ Phase H: suggestions in the payload
+    // ------------------------------------------------------------------ suggestions in the payload
 
     @Test
     void cachedAnswersKeepTheirSuggestionsAndOlderPayloadsStillRead() {

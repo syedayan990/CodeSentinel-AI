@@ -8,7 +8,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase O1 (decision 4): a quarantined suppression line is recorded in the run's findings, by the application. */
+/** A quarantined suppression line is recorded in the run's findings, by the application. */
 class ReviewQuarantineFindingsTest {
 
     private static final ReviewReport.ValidatedFinding MODEL_FINDING = new ReviewReport.ValidatedFinding(

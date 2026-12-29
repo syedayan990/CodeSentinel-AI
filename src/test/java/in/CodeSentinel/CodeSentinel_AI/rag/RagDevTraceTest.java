@@ -69,7 +69,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
- * Milestone 1: development tracing of REAL chat requests through the public entry points the controllers call
+ * Development tracing of REAL chat requests through the public entry points the controllers call
  * ({@link RagService#ask(Long, Long, String)} and {@link RagService#prepare(Long, Long, String)} +
  * {@link RagStreamService}). Permission, embedding, retrieval and the chat client are mocked; no OpenAI, PostgreSQL
  * or Redis call is made. All paths, symbols and values are synthetic.
@@ -110,7 +110,7 @@ class RagDevTraceTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(callSpec.chatResponse()).thenReturn(response(ANSWER));
@@ -150,7 +150,7 @@ class RagDevTraceTest {
         return new CandidateRef(path, 10, 20, symbol, rank, score);
     }
 
-    /** Fused order: Refund.apply, then Order. Channel lists differ from it and from each other on purpose. */
+    /** Fused order: Refund.apply, then Order. Channel lists differ from it and from each other. */
     private static RetrievalResult threeChannelResult() {
         RetrievalChannels channels = (channel, limit) -> switch (channel) {
             case VECTOR -> List.of(ref("src/Order.java", "Order", 1, 0.21), ref("src/Refund.java", "Refund.apply", 2, 0.27),

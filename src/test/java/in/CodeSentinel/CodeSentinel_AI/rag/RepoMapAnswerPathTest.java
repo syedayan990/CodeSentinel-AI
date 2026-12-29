@@ -59,7 +59,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Requirement B (answer-policy fix issue 4): an overview answer citing the synthetic repository map (id -1) goes
+ * Requirement B: an overview answer citing the synthetic repository map (id -1) goes
  * through the REAL finalizeAnswer, development trace, metrics and answer cache without errors, and the id -1 never
  * reaches a database (ChunkStore is not on this path; the semantic cache's JDBC is never touched; the cached JSON and
  * the trace carry no id). Mocked model, retrieval and Redis; no network.
@@ -116,7 +116,7 @@ class RepoMapAnswerPathTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(callSpec.chatResponse()).thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(ANSWER)))));

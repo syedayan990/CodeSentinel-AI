@@ -42,7 +42,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10 Phase 1: {@code answeredBy} through the real {@link RagService} and {@link RagStreamService}, blocking and
+ * {@code answeredBy} through the real {@link RagService} and {@link RagStreamService}, blocking and
  * streamed, with the event order, the single terminal event and the stream outcome label unchanged. Mocked model
  * and retrieval; no OpenAI, PostgreSQL or Redis.
  */
@@ -89,7 +89,7 @@ class RagAnsweredByStreamTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.stream()).thenReturn(streamSpec);
         when(requestSpec.call()).thenReturn(callSpec);
 
@@ -148,7 +148,7 @@ class RagAnsweredByStreamTest {
         RagStreamServiceTest.RecordingSink sink = new RagStreamServiceTest.RecordingSink();
         streams.start(rag.prepare(USER, REPO, QUESTION), sink);
 
-        // exactly meta then done, as before Part 10; no model call
+        // exactly meta then done; no model call
         assertThat(sink.events).hasSize(2);
         assertThat(sink.events.get(0)).isInstanceOf(RagStreamEvent.Meta.class);
         RagStreamEvent.Done done = sink.done();
@@ -156,7 +156,7 @@ class RagAnsweredByStreamTest {
         assertThat(done.found()).isFalse();
         assertThat(done.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
         assertThat(sink.completions).isEqualTo(1);
-        // the stream outcome label is the same string as before Part 10
+        // the stream outcome label is the same string as on a model answer
         assertThat(outcomeLog()).contains("outcome=not_found_gate");
         verifyNoInteractions(chatClient);
     }

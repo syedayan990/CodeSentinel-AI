@@ -9,7 +9,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 9 Step 5: when APPROVE also needs "acknowledgeRisks": true. */
+/** When APPROVE also needs "acknowledgeRisks": true. */
 class RiskPolicyTest {
 
     @Test

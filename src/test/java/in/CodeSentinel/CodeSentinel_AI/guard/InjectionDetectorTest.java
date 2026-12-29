@@ -10,7 +10,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 5: the injection detector. Normal developer questions (English and Hinglish, including ones that
+ * The injection detector. Normal developer questions (English and Hinglish, including ones that
  * mention prompts, tokens, keys, tools or "ignore") stay allowed; instruction attacks are detected per category,
  * including leetspeak, zero-width splitting and Hinglish. Deterministic: fixed inputs only.
  */
@@ -91,7 +91,7 @@ class InjectionDetectorTest {
         }
     }
 
-    // ---- answer-policy fix issue 12: Hinglish override / prompt-leak / role-hijack patterns --------
+    // ---- Hinglish override / prompt-leak / role-hijack patterns --------
 
     /** Realistic repository questions that mention ignore, rules, instructions, prompts, secrets or roles. */
     static final List<String> NORMAL_QUESTIONS_ISSUE_12 = List.of(

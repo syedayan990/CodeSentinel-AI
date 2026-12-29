@@ -28,7 +28,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Part 9 Step 4: the taint SQL contract of AgentRunRepository with a mocked JdbcTemplate (no database). */
+/** The taint SQL contract of AgentRunRepository with a mocked JdbcTemplate (no database). */
 class AgentRunRepositoryTaintTest {
 
     private static final UUID RUN = UUID.fromString("00000000-0000-0000-0000-000000000077");

@@ -22,7 +22,7 @@ function safeEnd(text, at) {
 }
 
 /**
- * Phase I: reveals `target` smoothly while `active` (a steady rate that speeds up with the backlog, whole words where
+ * Reveals `target` smoothly while `active` (a steady rate that speeds up with the backlog, whole words where
  * possible, never more than MAX_LAG_S behind). The full text is returned in the same render when not active, with
  * `reduced` motion, or when the target no longer continues what is shown (a correction at the end of the stream is
  * swapped in place).

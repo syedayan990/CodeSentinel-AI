@@ -17,19 +17,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Answer-policy fix issue 6 (extended in Phase O3): the calibration report's math, offline. No database, no embeddings;
+ * The calibration report's math, offline. No database, no embeddings;
  * the live {@link GateCalibrationIT} stays disabled by default.
  *
- * <p>Phase O3 updated three expectations, each because the requested behaviour changed (not to make a test pass):
- * the threshold list is now 0.30-0.90 in steps of 0.02 (it was 0.55-0.85 in steps of 0.05); the report table now has
- * NOT_FOUND recall / precision and calls-saved columns in percent; and the "no recommendation" case moved its far
- * question from 0.90 to 0.95, because 0.90 is now itself a threshold. Synthetic distances are offset by 0.001 so no
- * assertion depends on a value sitting exactly on a threshold.
+ * <p>Thresholds run from 0.30 to 0.90 in steps of 0.02. Synthetic distances are offset by 0.001 so no assertion
+ * depends on a value sitting exactly on a threshold.
  *
- * <p>After the first live O3 run the selection rule was refined by user decision (asymmetric cost: a wrong "not found"
- * is worse than one extra model call): keep 100 % of the TUNE answerable questions, refuse the most NOT_FOUND ones,
- * lowest threshold among ties. The fixture's recommendation therefore moved from 0.60 (>= 95 % rule) to 0.80; the
- * 95 % rule is still asserted, as the reported alternative.
+ * <p>Selection rule (a wrong "not found" costs more than one extra model call): keep 100 % of the TUNE answerable
+ * questions, refuse the most NOT_FOUND ones, lowest threshold among ties. The ">= 95 % recall" rule is still asserted,
+ * as the reported alternative.
  */
 class GateCalibrationMathTest {
 

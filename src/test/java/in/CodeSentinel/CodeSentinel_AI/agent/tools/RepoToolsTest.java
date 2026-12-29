@@ -51,7 +51,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Step 6: the three read-only tools with mocked GitHub and database dependencies (no network, no database). */
+/** The three read-only tools with mocked GitHub and database dependencies (no network, no database). */
 class RepoToolsTest {
 
     private static final String HEAD = "a".repeat(40);
@@ -117,7 +117,7 @@ class RepoToolsTest {
                 .containsExactly("getPrDiff", "readFile", "searchCode");
         List<String> publicMethods = Arrays.stream(RepoTools.class.getDeclaredMethods())
                 .filter(m -> Modifier.isPublic(m.getModifiers())).map(Method::getName).sorted().toList();
-        // Part 9 adds only read-only taint status accessors (no tools, no writes)
+        // only read-only taint status accessors (no tools, no writes)
         assertThat(publicMethods).containsExactly("getPrDiff", "readFile", "remainingOutputChars", "searchCode",
                 "taintFailure", "taintLabels", "taintPersistenceFailed");
     }

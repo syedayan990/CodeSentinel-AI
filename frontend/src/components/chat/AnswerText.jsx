@@ -10,7 +10,7 @@ import { usePreferences } from '../../context/PreferencesContext';
  * the gap-line note, inline code / bold / italic. Everything is rendered as React text nodes, never as HTML, so
  * markup inside an answer is shown as text.
  *
- * Citations (Phase I, I2):
+ * Citations:
  *  - compact (default): no numbers inside sentences; one source chip after each complete paragraph, list item, heading
  *    or table row, with the number of distinct sources, a list of them on hover / focus, and a click that opens the
  *    first one in the evidence panel. While an answer streams, a paragraph or item gets its chip once it is complete,
@@ -167,7 +167,7 @@ function TableRow({ row, columns, align, inline, header }) {
   );
 }
 
-/** One rendered block. Memoised: a completed block is not re-rendered while later text streams in (Phase I). */
+/** One rendered block. Memoised: a completed block is not re-rendered while later text streams in. */
 const Block = memo(
   function Block({ block, inline, caret, open }) {
     switch (block.type) {

@@ -35,7 +35,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase L1: GET /api/me/observability with a fake query layer (no database): days bounds, UTC day buckets, aggregation,
+ * GET /api/me/observability with a fake query layer (no database): days bounds, UTC day buckets, aggregation,
  * owner scoping (only the JWT subject is ever queried) and "numbers only" in the response. The SQL itself is checked
  * for its user and time filters here and run against Postgres in the opt-in AnswerPolicySqlPostgresIT.
  */

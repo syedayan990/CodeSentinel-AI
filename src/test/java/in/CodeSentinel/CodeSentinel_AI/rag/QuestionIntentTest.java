@@ -6,7 +6,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Answer-policy fix issue 4: deterministic overview-intent detection, English and Hinglish. */
+/** Deterministic overview-intent detection, English and Hinglish. */
 class QuestionIntentTest {
 
     @ParameterizedTest
@@ -86,11 +86,11 @@ class QuestionIntentTest {
         assertThat(QuestionIntent.isOverview("  ")).isFalse();
     }
 
-    // ------------------------------------------------------------------ Phase H: answer-shape type
+    // ------------------------------------------------------------------ answer-shape type
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "what is in this repo",                       // live question 1 (an isOverview phrase since Phase H)
+            "what is in this repo",                       // live question 1 (an isOverview phrase)
             "explain this repo",
             "ye project kya karta hai?",
             "architecture samjhao",
@@ -178,7 +178,7 @@ class QuestionIntentTest {
             "isme kya kya hai?"
     })
     void wholeRepositoryWordingIsAnOverviewForRetrievalToo(String question) {
-        // Phase H decision 1: isOverview itself (retrieval + gate), not only the answer shape
+        // isOverview itself (retrieval + gate), not only the answer shape
         assertThat(QuestionIntent.isOverview(question)).as(question).isTrue();
         assertThat(QuestionIntent.type(question)).as(question).isEqualTo(QuestionIntent.Type.OVERVIEW);
     }
@@ -206,7 +206,7 @@ class QuestionIntentTest {
 
     @Test
     void listVocabularyKeepsOverviewRetrieval() {
-        // decision 1: only the presentation changes; retrieval and the gate still see an overview question
+        // Only the presentation changes; retrieval and the gate still see an overview question
         assertThat(QuestionIntent.isOverview("which endpoints are there?")).isTrue();
         assertThat(QuestionIntent.type("which endpoints are there?")).isEqualTo(QuestionIntent.Type.LIST);
         assertThat(QuestionIntent.isOverview("dependencies kaun si use ho rahi hain?")).isTrue();

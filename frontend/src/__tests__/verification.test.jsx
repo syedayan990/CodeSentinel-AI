@@ -10,7 +10,7 @@ import { renderApp, signIn } from '../test/renderApp';
 import { clearAccessToken } from '../services/session';
 
 /**
- * Phase L: proofs for three behaviours that were already in place (items 1, 2 and 4 of the audit).
+ * Proofs for three behaviours that were already in place (items 1, 2 and 4 of the audit).
  */
 
 const NOT_FOUND_MESSAGE = "This question is not about this repository, or the indexed code has nothing on it. Ask about this repository's code, structure or configuration.";

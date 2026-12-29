@@ -15,7 +15,7 @@ import ObservabilityPage from '../pages/ObservabilityPage';
 import SettingsPage from '../pages/SettingsPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
-const EXIT_MS = 0; // Phase M: no route transition; the view swaps at once
+const EXIT_MS = 0; // No route transition; the view swaps at once
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -161,7 +161,7 @@ export default function AppLayout() {
   }, [mobileOpen, isDrawer]);
 
   if (mode === 'signed-out') return <Navigate to="/login" replace />;
-  // Phase K: one refresh call restores the session after a reload; nothing of the workspace is shown meanwhile
+  // One refresh call restores the session after a reload; nothing of the workspace is shown meanwhile
   if (mode === 'restoring') {
     return (
       <div className="welcome" role="status" aria-live="polite">

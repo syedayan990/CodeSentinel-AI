@@ -204,7 +204,7 @@ class HybridRetrieverTest {
 
     @Test
     void reciprocalRankFusionOrdersAndScoresCorrectly() {
-        // Vector rows deliberately out of distance order (relaxed_order HNSW).
+        // Vector rows out of distance order (relaxed_order HNSW).
         stubVector(new Row(1, 0.30), new Row(2, 0.10), new Row(3, 0.20));
         // Keyword rows: ts_rank_cd scores 0.9 / 0.5.
         stubKeyword(new Row(1, 0.9), new Row(4, 0.5));

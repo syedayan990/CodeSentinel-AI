@@ -25,7 +25,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-/** Step 7: request validation, ownership, READY check, queueing and AGENT_BUSY (mocked repository and worker). */
+/** Request validation, ownership, READY check, queueing and AGENT_BUSY (mocked repository and worker). */
 class AgentRunServiceTest {
 
     private static final UUID RUN = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
@@ -127,7 +127,7 @@ class AgentRunServiceTest {
 
     @Test
     void serviceNeverAcceptsAUserIdFromRequestData() {
-        // Part 10 added a start(..., maxTokens) overload: EVERY start variant takes the authenticated id first
+        // With the start(..., maxTokens) overload too, EVERY start variant takes the authenticated id first
         assertThat(AgentRunService.class.getDeclaredMethods()).filteredOn(m -> m.getName().equals("start"))
                 .hasSize(2)
                 .allSatisfy(m -> assertThat(m.getParameterTypes()[0]).isEqualTo(long.class));

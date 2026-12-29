@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Phase O1: the new input-guard layers, the suppression quarantine, the classifier (fake model only) and the metric. */
+/** The new input-guard layers, the suppression quarantine, the classifier (fake model only) and the metric. */
 class PhaseO1GuardTest {
 
     private static String b64(String s) {
@@ -131,7 +131,7 @@ class PhaseO1GuardTest {
         assertThat(registry.get(CodeSentinelMetrics.GUARD_BLOCKED).tag("layer", "other").counter().count()).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ quarantine (decision 4)
+    // ------------------------------------------------------------------ quarantine
 
     @Test
     void onlySuppressionLinesAreQuarantinedKeepingIndentationDiffMarkersAndLineCount() {

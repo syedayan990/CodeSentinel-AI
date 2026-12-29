@@ -57,7 +57,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10 on a REAL PostgreSQL + pgvector: V9 verification (Step 2), the semantic answer cache, the owner-filtered
+ * Cost / latency optimizations on a REAL PostgreSQL + pgvector: V9 verification, the semantic answer cache, the owner-filtered
  * symbol index, and parallel retrieval under connection-pool saturation.
  *
  * <p>Opt-in and guarded exactly like the other PostgreSQL tests: a DISPOSABLE local {@code *_migration_test}
@@ -222,7 +222,7 @@ class OptimizationPostgresIT {
     }
 
     /**
-     * Phase O0: tied candidates come back in one stable order. 50 chunks share the SAME embedding and the SAME text, so
+     * Tied candidates come back in one stable order. 50 chunks share the SAME embedding and the SAME text, so
      * their vector distances and keyword scores tie exactly, and there are more of them than vector-top-k (40), so the
      * tie-breaker (c.id, HybridRetriever) decides which ones make the cut. Before it, tied rows came back in any order
      * under concurrent load; now every call, sequential or concurrent, gets the identical result, lowest ids first.
@@ -270,11 +270,11 @@ class OptimizationPostgresIT {
         return r;
     }
 
-    // ------------------------------------------------------------------ Step 2: V9 verification
+    // ------------------------------------------------------------------ V9 verification
 
     @Test
     void v1ToV10AreAppliedAndV9HasEverythingTheCacheNeeds() {
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(migration.targetSchemaVersion).isEqualTo(MigrationFiles.latestVersion());
 

@@ -39,7 +39,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: risk flags, the second-key acknowledgement and its audit trail in ApprovalService (mocked
+ * Risk flags, the second-key acknowledgement and its audit trail in ApprovalService (mocked
  * repositories, audit log and GitHub; no database, no network). Normal human approval stays required for every
  * write; a missing acknowledgement changes nothing, queues nothing and never calls GitHub.
  */

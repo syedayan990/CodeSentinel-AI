@@ -46,7 +46,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase O2: GitHub App mode against a FAKE GitHub (a local HTTP server); no real GitHub call. Covers the App JWT,
+ * GitHub App mode against a FAKE GitHub (a local HTTP server); no real GitHub call. Covers the App JWT,
  * per-purpose narrowing, caching and expiry, single-use write tokens and their revocation, the own-account rule, error
  * mapping, the installation listing, and that OAuth mode is unchanged.
  */

@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /**
- * Phase L2: {@code server.forward-headers-strategy: framework} installs Spring's {@link ForwardedHeaderFilter}. With
+ * {@code server.forward-headers-strategy: framework} installs Spring's {@link ForwardedHeaderFilter}. With
  * the headers the proxy sets, the backend sees the EXTERNAL https URL, which is what Spring Security uses for the OAuth
  * redirect URI ({baseUrl}/login/oauth2/code/github) and what makes the request "secure" for cookies. Without the
  * filter it would see the internal http://backend:8080.

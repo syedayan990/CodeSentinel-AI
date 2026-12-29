@@ -30,7 +30,7 @@ function renderAnswer(text, props = {}) {
   );
 }
 
-/** Numbered pills (the Settings option); the default is the compact source chip (Phase I). */
+/** Numbered pills (the Settings option); the default is the compact source chip. */
 function renderInline(text, props = {}) {
   return renderAnswer(text, { citationMode: 'inline', ...props });
 }
@@ -101,7 +101,7 @@ describe('AnswerText: Markdown structure (Phase H)', () => {
   });
 
   it('shows a "Building table…" placeholder, never raw pipes, until the separator row arrives', () => {
-    // Phase I: before, the half-streamed header showed as raw text "| Service | Port |"
+    // Before, the half-streamed header showed as raw text "| Service | Port |"
     const { container } = renderAnswer('Services [1]:\n\n| Service | Port |', { streaming: true });
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Building table…');

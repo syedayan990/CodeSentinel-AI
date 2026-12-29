@@ -159,6 +159,6 @@ describe('step helpers (Phase I)', () => {
       { stage: 'reading', detail: { excerpts: 12, files: 7 }, startedMs: 900 },
       { stage: 'writing', detail: null, startedMs: 6200 },
     ];
-    expect(workedSummary(steps)).toBe('Worked for 6.2 s, read 7 files');          // Phase M wording
+    expect(workedSummary(steps)).toBe('Worked for 6.2 s, read 7 files');
   });
 });

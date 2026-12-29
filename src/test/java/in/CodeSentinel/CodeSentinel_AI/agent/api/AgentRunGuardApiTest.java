@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Part 9 Step 4: goal guards for review and write runs, and the authenticated user's taint labels on
+ * Goal guards for review and write runs, and the authenticated user's taint labels on
  * GET /api/agent/runs/{id}. Mocked repository and worker; standalone MockMvc; no database.
  */
 class AgentRunGuardApiTest {

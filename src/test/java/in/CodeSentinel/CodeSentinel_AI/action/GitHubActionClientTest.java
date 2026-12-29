@@ -8,7 +8,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 8 Step 10: pure parts of the GitHub write client (no HTTP, no token). */
+/** Pure parts of the GitHub write client (no HTTP, no token). */
 class GitHubActionClientTest {
 
     @Test

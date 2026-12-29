@@ -51,7 +51,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10 Stage 2: the RAG chat and stream under the daily budget. The question embedding reserves in RagService;
+ * The RAG chat and stream under the daily budget. The question embedding reserves in RagService;
  * the completion reserves in BudgetAdvisor (exercised in BudgetAdvisorTest), which RagService feeds the owner.
  * Mocked embedding and chat client; no OpenAI, PostgreSQL or Redis call.
  */
@@ -89,7 +89,7 @@ class RagBudgetTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);

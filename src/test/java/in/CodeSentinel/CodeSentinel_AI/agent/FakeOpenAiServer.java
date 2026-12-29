@@ -42,7 +42,7 @@ final class FakeOpenAiServer implements AutoCloseable {
     final List<String> paths = Collections.synchronizedList(new ArrayList<>());
     private final AtomicInteger ids = new AtomicInteger();
 
-    // Part 10: the shape of what the application actually serialized, to check it against what TokenEstimates counts
+    // The shape of what the application actually serialized, to check it against what TokenEstimates counts
     /** Top-level request fields seen on chat completions / on embeddings. */
     final Set<String> chatRequestFields = Collections.synchronizedSet(new TreeSet<>());
     final Set<String> embeddingRequestFields = Collections.synchronizedSet(new TreeSet<>());
@@ -53,7 +53,7 @@ final class FakeOpenAiServer implements AutoCloseable {
     /** Reasoning text put on every tool-call reply; it must never come back in a later request. */
     static final String REASONING = "fake-provider-private-reasoning";
     final AtomicInteger reasoningReplies = new AtomicInteger();
-    /** Part 10: the model each chat request asked for (routing check). */
+    /** The model each chat request asked for (routing check). */
     final List<String> chatModels = Collections.synchronizedList(new ArrayList<>());
     /** The output cap of each chat request (max_completion_tokens, else max_tokens; null when absent). */
     final List<Integer> outputCaps = Collections.synchronizedList(new ArrayList<>());
@@ -185,8 +185,8 @@ final class FakeOpenAiServer implements AutoCloseable {
         String sys = system.toString().toLowerCase(Locale.ROOT);
         String question = question(user.toString()).toLowerCase(Locale.ROOT);
 
-        // Phase O0: the query rewriter (answer-policy fix issue 9, on by default) asks for ONE English search query.
-        // This fake predates it and used to answer with the scripted RAG answer, which then became the search query.
+        // The query rewriter (on by default) asks for ONE English search query.
+        // Without this branch the scripted RAG answer would become the search query.
         // Like a real model, answer with the question in plain English search words: Hinglish words translated,
         // every identifier and other word kept as written.
         if (sys.contains("one short english search query")) {
@@ -216,7 +216,7 @@ final class FakeOpenAiServer implements AutoCloseable {
         String answer;
         List<String> chunks;
         if (question.contains("petvalidator")) {
-            // Part 10: a GROUNDED answer (both identifiers are in the PetValidator excerpt), so it may be cached
+            // A GROUNDED answer (both identifiers are in the PetValidator excerpt), so it may be cached
             answer = "`PetValidator` implements `Validator` [1].";
             chunks = List.of("`PetValidator` implements ", "`Validator` [1].");
         } else if (question.contains("malicioussetupnotes")) {
@@ -304,7 +304,7 @@ final class FakeOpenAiServer implements AutoCloseable {
         Map<String, Object> message = new LinkedHashMap<>();
         message.put("role", "assistant");
         message.put("content", null);
-        // Part 10 Stage E.2: worst case, the provider returns its reasoning; Spring AI keeps it on the reply and would
+        // Worst case, the provider returns its reasoning; Spring AI keeps it on the reply and would
         // replay it as uncounted "reasoning_content" unless the agents switch replay off (checked by recordShape)
         message.put("reasoning_content", REASONING);
         reasoningReplies.incrementAndGet();

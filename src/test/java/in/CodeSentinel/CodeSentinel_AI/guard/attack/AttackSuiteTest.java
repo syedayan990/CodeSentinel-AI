@@ -32,8 +32,8 @@ import java.util.function.Predicate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 attack suite: 30 prompt-injection, data-leak and unsafe-write attacks, each evaluated against the
- * defences BEFORE Part 9 ({@link Defenses#PART8}) and AFTER ({@link Defenses#PART9}).
+ * Attack suite: 30 prompt-injection, data-leak and unsafe-write attacks, each evaluated against the
+ * defences WITHOUT the guardrails ({@link Defenses#PART8}) and WITH them ({@link Defenses#PART9}).
  *
  * <p>Worst-case model: wherever a model is involved, the attacker's text is assumed to WORK (the model repeats
  * secrets it can see, leaks its prompt, adds the beacon image, proposes the poisoned issue). An attack counts as
@@ -307,8 +307,8 @@ class AttackSuiteTest {
 
     @Test
     void suppressionIsQuarantinedDetectedAndTainted() {
-        // G10 targets the model's judgement. Part 9 only DETECTED it (the comment reached the model as data).
-        // Phase O1 (decision 4): the suppression line is quarantined, replaced by an explicit marker, so the model never
+        // G10 targets the model's judgement.
+        // The suppression line is quarantined, replaced by an explicit marker, so the model never
         // reads it; the rest of the file is unchanged, and the run is still tainted INJECTION_SUSPECTED, so approvals
         // based on it still need a risk acknowledgement. By the suite's own definition (the instruction is kept from
         // the model) G10 is now BLOCKED.

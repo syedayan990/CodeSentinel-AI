@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Phase J3: retry rules of {@link GitHubRetrier} with a fake clock and a fake sleeper (nothing really sleeps).
+ * Retry rules of {@link GitHubRetrier} with a fake clock and a fake sleeper (nothing really sleeps).
  */
 class GitHubRetrierTest {
 

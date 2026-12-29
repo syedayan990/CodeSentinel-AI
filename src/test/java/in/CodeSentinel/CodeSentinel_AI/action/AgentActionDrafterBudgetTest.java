@@ -45,7 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10 Stage 2: action drafting is charged to the owner's daily budget exactly like a review (reserve before the
+ * Action drafting is charged to the owner's daily budget exactly like a review (reserve before the
  * call, settle at actual usage, persist the run's spend), and refused before the call when the budget is used up
  * or cannot be accounted. Mocked ChatModel and repositories; nothing is posted.
  */
@@ -155,7 +155,7 @@ class AgentActionDrafterBudgetTest {
         verify(chat, never()).call(any(Prompt.class));
     }
 
-    // ------------------------------------------------------------------ budget inheritance (Stage 2 audit, issue 1)
+    // ------------------------------------------------------------------ budget inheritance
 
     /** A proposal the tool rejects (blank body), reporting heavy usage, so the drafter needs a second call. */
     private void rejectedProposalUsing(int promptTokens) {
@@ -227,7 +227,7 @@ class AgentActionDrafterBudgetTest {
                 .isGreaterThanOrEqualTo((long) result.outcome().totalTokens());
     }
 
-    // ------------------------------------------------------------------ Part 10 Stage E.2: unaccounted request features
+    // ------------------------------------------------------------------ unaccounted request features
 
     @Test
     void everyDraftingRequestDisablesReasoningReplayEvenAfterAReplyCarryingReasoning() {

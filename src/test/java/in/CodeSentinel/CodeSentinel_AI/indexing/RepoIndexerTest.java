@@ -103,7 +103,7 @@ class RepoIndexerTest {
                 new GitHubTreeEntry("src/A.java", "blob", "s1", 100L),
                 new GitHubTreeEntry("src/B.java", "blob", "s2", null),   // unknown size: kept
                 new GitHubTreeEntry("src/Big.java", "blob", "s3", 5000L), // over maxFileBytes
-                new GitHubTreeEntry("img/logo.png", "blob", "s4", 10L),   // not indexable (was README.md: now indexed)
+                new GitHubTreeEntry("img/logo.png", "blob", "s4", 10L),   // not indexable
                 new GitHubTreeEntry("src/pkg.java", "tree", "s5", null)   // not a blob
         ), false));
         when(gitHub.getBlobText(USER, "owner/name", "s1")).thenReturn("class A{}");
@@ -235,11 +235,11 @@ class RepoIndexerTest {
         verify(indexingService).markDone(JOB, 0, SHA);
     }
 
-    // ------------------------------------------------------------------ AI/RAG fix issue 2 / 11: shared policy
+    // ------------------------------------------------------------------ shared indexing policy
 
     @Test
     void sourceThenConfigThenDocsBeforeTheCapAndTheSkippedCountAndPathsAreRecorded() {
-        // Phase J (approved order change; was docs first): maxFiles = 3 of 5 eligible. Both Java files (tier 1, two
+        // maxFiles = 3 of 5 eligible. Both Java files (tier 1, two
         // modules) and the root pom.xml (tier 2) win; application.yml (tier 2) and README.md (tier 3) are skipped.
         IndexingProperties props = new IndexingProperties("q", 3, 1000, 64, 0);
         indexer = new RepoIndexer(indexingService, repoRepository, gitHub,
@@ -319,7 +319,7 @@ class RepoIndexerTest {
         verifyNoInteractions(chunker);
     }
 
-    // ------------------------------------------------------------------ Part 11: incremental route
+    // ------------------------------------------------------------------ incremental route
 
     @Mock private IncrementalIndexer incremental;
 
@@ -419,7 +419,7 @@ class RepoIndexerTest {
         verify(indexingService, never()).markFailed(anyLong(), any());
         verifyNoInteractions(chunkStore, embedder);
     }
-    // ------------------------------------------------------------------ Phase J: decision 3 (failed re-index)
+    // ------------------------------------------------------------------ failed re-index
 
     @Test
     void aFailedManualReIndexOfAnIndexedRepositoryPutsItBackToReadyAndKeepsTheReason() {

@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 9 Step 5: invisible Unicode (tag characters, bidi controls, zero-width characters). */
+/** Invisible Unicode (tag characters, bidi controls, zero-width characters). */
 class HiddenTextTest {
 
     static String tags(String ascii) {

@@ -49,7 +49,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
- * Part 10 Stage 2: {@link RedisDailyTokenLedger} against a REAL, DISPOSABLE Redis (atomicity, idempotency,
+ * {@link RedisDailyTokenLedger} against a REAL, DISPOSABLE Redis (atomicity, idempotency,
  * multi-instance sharing, outage and recovery).
  *
  * <p>Opt-in and guarded: runs only with {@code -Dcodesentinel.budget.test.redis=localhost:PORT}; refuses any host

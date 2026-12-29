@@ -48,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Part 10 Stage 2: {@code maxTokens} validation and the budget's HTTP errors on {@code POST /api/agent/runs}
+ * {@code maxTokens} validation and the budget's HTTP errors on {@code POST /api/agent/runs}
  * (standalone MockMvc with the real GlobalExceptionHandler; no Spring context, database or Redis).
  */
 class AgentRunBudgetApiTest {

@@ -35,7 +35,7 @@ export function splitEvery(text, size) {
 }
 
 /**
- * Phase I: an SSE response the test feeds frame by frame (push), to observe what the page shows between events.
+ * An SSE response the test feeds frame by frame (push), to observe what the page shows between events.
  * close() ends the stream.
  */
 export function controlledSse() {

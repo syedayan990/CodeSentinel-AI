@@ -23,7 +23,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 11: POST /api/webhooks/github, called directly with a mock servlet request and a mocked service.
+ * POST /api/webhooks/github, called directly with a mock servlet request and a mocked service.
  * No Spring context, database, Redis or network.
  */
 @ExtendWith(MockitoExtension.class)

@@ -8,7 +8,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 10: every optimization is OFF by default and invalid settings fail startup. */
+/** Every optimization is OFF by default and invalid settings fail startup. */
 class OptimizationPropertiesTest {
 
     private static OptimizationProperties.Cache cacheOn() {

@@ -28,7 +28,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 11: retries of DEFERRED deliveries, with the delivery table, repositories and indexing mocked.
+ * Retries of DEFERRED deliveries, with the delivery table, repositories and indexing mocked.
  * {@code sweepOnce()} is called directly; no scheduler timing, database, Redis or network.
  */
 @ExtendWith(MockitoExtension.class)

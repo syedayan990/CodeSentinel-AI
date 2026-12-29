@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Step 9: HTTP behaviour with standalone MockMvc (same approach as ChatControllerTest): real binding,
+ * HTTP behaviour with standalone MockMvc (same approach as ChatControllerTest): real binding,
  * {@code @Valid}, GlobalExceptionHandler and JWT principal resolution; no Spring context or database.
  */
 class AgentRunControllerTest {

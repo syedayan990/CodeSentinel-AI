@@ -45,7 +45,7 @@ export function Progress({ value, indeterminate = false, label, className }) {
       aria-valuemax={100}
       aria-valuenow={indeterminate ? undefined : ariaValue(value)}
     >
-      {/* Phase L3: 0 is an empty bar (it used to show a 2% sliver) */}
+      {/* 0 is an empty bar (it used to show a 2% sliver) */}
       <div className="progress-fill" style={{ width: `${indeterminate ? Math.max(MIN_VISIBLE, Math.min(100, value ?? 0)) : progressWidth(value)}%` }} />
     </div>
   );

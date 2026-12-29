@@ -8,14 +8,14 @@ import java.util.function.Consumer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 8 Step 10: app.actions.* defaults and startup validation (offline, no Spring context). */
+/** App.actions.* defaults and startup validation (offline, no Spring context). */
 class ActionPropertiesTest {
 
     /** All values null (defaults) except those set by {@code override}. */
     private static final class Values {
         Integer maxSteps, maxTitleChars, maxBodyChars, outboxBatchSize, outboxMaxAttempts;
         Duration approvalTtl, outboxPollInterval, outboxLease, outboxRetryBase, expirySweepInterval;
-        // Phase K3: the URL is now required (no built-in localhost default); other cases keep a valid one
+        // The URL is now required (no built-in localhost default); other cases keep a valid one
         String scopeUpgradeUrl = ActionProperties.TEST_SCOPE_UPGRADE_URL;
 
         ActionProperties build() {
@@ -45,7 +45,7 @@ class ActionPropertiesTest {
         assertThat(p.outboxLease()).isEqualTo(Duration.ofMinutes(2));
         assertThat(p.outboxRetryBase()).isEqualTo(Duration.ofSeconds(10));
         assertThat(p.expirySweepInterval()).isEqualTo(Duration.ofMinutes(1));
-        // Phase K3: no host is hard-coded in Java any more; defaults() (tests) uses a reserved .invalid host
+        // No host is hard-coded in Java any more; defaults() (tests) uses a reserved .invalid host
         assertThat(p.scopeUpgradeUrl()).isEqualTo("https://codesentinel.invalid/oauth2/authorization/github");
 
         assertThat(p.scopeUpgradeUrl("public_repo"))
@@ -57,7 +57,7 @@ class ActionPropertiesTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
 
-        // Phase K3: a blank URL now fails startup (was: fell back to a localhost default);
+        // A blank URL fails startup (there is no localhost default);
         // HTTPS, local http and surrounding whitespace are accepted
         assertThatThrownBy(() -> with(v -> v.scopeUpgradeUrl = "  "))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("APP_PUBLIC_BASE_URL");

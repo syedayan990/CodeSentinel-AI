@@ -33,7 +33,7 @@ class CitationExtractorTest {
                 .isEmpty();
     }
 
-    // ---- Phase H: Markdown answers ---------------------------------------------------------------
+    // ---- Markdown answers ---------------------------------------------------------------
 
     @Test
     void citationsInsideTableCellsAreExtracted() {

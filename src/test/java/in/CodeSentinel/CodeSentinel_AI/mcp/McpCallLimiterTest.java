@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 12: {@link McpCallLimiter}, a strict 60-calls-per-rolling-60-seconds window per user, with a controllable
+ * {@link McpCallLimiter}, a strict 60-calls-per-rolling-60-seconds window per user, with a controllable
  * monotonic clock. Pure unit test, no Spring, no Redis.
  */
 class McpCallLimiterTest {

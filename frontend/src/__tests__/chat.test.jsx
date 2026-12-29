@@ -67,7 +67,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(await screen.findByText(/model answer/i)).toBeInTheDocument();
         expect(screen.getByText('gpt-test-mini')).toBeInTheDocument();
         expect(screen.getByText('960 tokens')).toBeInTheDocument();
-        // Phase I: the default compact mode shows one source chip per paragraph (numbers are a Settings option)
+        // The default compact mode shows one source chip per paragraph (numbers are a Settings option)
         expect(screen.getByRole('button', {name: 'Sources: LedgerService.java'})).toBeInTheDocument();
         const evidence = screen.getByRole('complementary', {name: /evidence/i});
         expect(within(evidence).getByText(/backed by 1 source/i)).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(within(evidence).queryByText(/not fully backed by sources/i)).not.toBeInTheDocument();
         expect(within(evidence).getByText(/nothing is cited/i)).toBeInTheDocument();
         // the earlier answer still keeps its own citation in the transcript
-        // Phase I: the default compact mode shows one source chip per paragraph (numbers are a Settings option)
+        // The default compact mode shows one source chip per paragraph (numbers are a Settings option)
         expect(screen.getByRole('button', {name: 'Sources: LedgerService.java'})).toBeInTheDocument();
     });
 
@@ -291,7 +291,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         await waitFor(() => expect(cancelled).toHaveBeenCalled());
     });
 
-    // ---------------------------------------------------------------- answer-policy fix (Phase F)
+    // ---------------------------------------------------------------- answer policy
 
     function doneFrame(answer, extra = {}) {
         return frame('done', {
@@ -437,12 +437,12 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(screen.getByText('Model: not found in code')).toBeInTheDocument();
         expect(screen.queryByText(/^model answer$/i)).not.toBeInTheDocument();
         const evidence = screen.getByRole('complementary', {name: /evidence/i});
-        expect(within(evidence).getByText('The model read the matching code and found nothing that answers this question.'))   // Phase M wording
+        expect(within(evidence).getByText('The model read the matching code and found nothing that answers this question.'))
             .toBeInTheDocument();
         expect(within(evidence).queryByText(/no model was called/i)).not.toBeInTheDocument();
     });
 
-    // ---------------------------------------------------------------- answer presentation (Phase H)
+    // ---------------------------------------------------------------- answer presentation
 
     const COMPOSE = {...CITATION, id: 2, filePath: 'deploy/compose.yaml', startLine: 1, endLine: 30, symbol: null,
         url: 'https://github.com/octo-org/ledger-api/blob/abc/deploy/compose.yaml#L1-L30'};
@@ -542,7 +542,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(screen.queryByRole('group', {name: /suggested follow-up questions/i})).not.toBeInTheDocument();
     });
 
-    // ---------------------------------------------------------------- live steps and streaming (Phase I)
+    // ---------------------------------------------------------------- live steps and streaming
 
     const status = (stage, elapsedMs, detail = null) => frame('status', {stage, detail, elapsedMs});
 
@@ -606,7 +606,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         await screen.findByRole('button', {name: /copy answer/i});
         const steps = screen.getByTestId('steps');
         // what a reader copies: only the summary (the live region is empty once the answer is done)
-        expect(steps.textContent).toBe('Worked for 9.6 s, read 14 files');                              // Phase M wording
+        expect(steps.textContent).toBe('Worked for 9.6 s, read 14 files');
         expect(within(steps).getByRole('button', {name: 'Worked for 9.6 s, read 14 files'})).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -678,7 +678,7 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(screen.queryByRole('button', {name: /jump to latest/i})).not.toBeInTheDocument();
     });
 
-    // ---------------------------------------------------------------- quiet citations (Phase I, I2)
+    // ---------------------------------------------------------------- quiet citations
 
     it('a compact source chip opens the evidence panel on its first source', async () => {
         workspace();

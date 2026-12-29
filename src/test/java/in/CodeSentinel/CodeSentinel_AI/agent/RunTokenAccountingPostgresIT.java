@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 10 Stage 2: per-run token budgets and crash-safe run spend against the REAL V1–V9 schema.
+ * Per-run token budgets and crash-safe run spend against the REAL V1–V9 schema.
  *
  * <p>Same opt-in and safety gates as {@link AgentRunRepositoryPostgresIT}: a single loopback host, a
  * {@code *_migration_test} database that the server confirms, and an EMPTY database before Flyway. Never
@@ -102,7 +102,7 @@ class RunTokenAccountingPostgresIT {
     @Test
     void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
@@ -173,7 +173,7 @@ class RunTokenAccountingPostgresIT {
 
     @Test
     void theV7SourceRulesStillApplyToTheInheritingInsert() {
-        // a review that is not COMPLETED is refused by fk_agent_runs_source_owner (V7), exactly as before
+        // a review that is not COMPLETED is refused by fk_agent_runs_source_owner, exactly as before
         UUID queued = runs.insertQueued(user, repo, "Review PR #3", 3, 8, 8_000);
         int before = runCount();
         assertThatThrownBy(() -> runs.insertQueuedAction(user, repo, "Open an issue", 3, 2, queued))

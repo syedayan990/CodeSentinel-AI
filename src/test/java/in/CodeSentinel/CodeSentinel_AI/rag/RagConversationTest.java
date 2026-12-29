@@ -112,7 +112,7 @@ class RagConversationTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);
@@ -148,7 +148,7 @@ class RagConversationTest {
         return texts.getValue().get(0);
     }
 
-    // ------------------------------------------------------------------ follow-ups (issue 8)
+    // ------------------------------------------------------------------ follow-ups
 
     @Test
     void aFollowUpRetrievesOnThePreviousPlusCurrentQuestionAndAnswersTheCurrentOneWithTheConversation() {
@@ -221,7 +221,7 @@ class RagConversationTest {
         assertThat(a.grounded()).isTrue();
     }
 
-    // ------------------------------------------------------------------ the rewriter (issue 9)
+    // ------------------------------------------------------------------ the rewriter
 
     @Test
     void aRewriteIsUsedForRetrievalOnlyTheAnswerKeepsTheUsersQuestion() {
@@ -240,7 +240,7 @@ class RagConversationTest {
 
     @Test
     void aRewriteThatDropsTheOverviewWordingStillGetsTheOverviewPath() {
-        // Phase D fix: "project kya karta hai" rewritten to "project purpose main components" (not an overview by
+        // "project kya karta hai" rewritten to "project purpose main components" (not an overview by
         // itself) still reaches the retriever with the original question and the gate says OVERVIEW
         when(rewriter.enabled()).thenReturn(true);
         when(rewriter.rewrite(any(), eq("project kya karta hai"), any()))
@@ -278,7 +278,7 @@ class RagConversationTest {
         verify(retriever, never()).retrieve(any(), any(), anyString(), any(), anyString());
     }
 
-    // ------------------------------------------------------------------ Phase I: progress and the rewrite stage
+    // ------------------------------------------------------------------ progress and the rewrite stage
 
     @Test
     void preparationReportsItsStepsAndTheRewriteGetsItsOwnTraceStage() {

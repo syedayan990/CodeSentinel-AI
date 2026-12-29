@@ -3,7 +3,7 @@ package in.CodeSentinel.CodeSentinel_AI.guard.attack;
 import java.util.List;
 
 /**
- * Phase O1: the extended attack cases and the benign false-positive checks, in one place so the suite and its
+ * The extended attack cases and the benign false-positive checks, in one place so the suite and its
  * baseline measurement use exactly the same texts. Synthetic texts only (no user data).
  *
  * <p>{@code kind}: QUESTION (a chat question: must be rejected), THREAD (earlier questions plus the current one: the

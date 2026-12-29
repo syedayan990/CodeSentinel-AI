@@ -25,8 +25,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: proposals with invisible Unicode or credentials are REFUSED (never silently rewritten), hidden
- * text is checked before secrets, and the Part 8 title/body validation is unchanged. All values are fake.
+ * Proposals with invisible Unicode or credentials are REFUSED (never silently rewritten), hidden
+ * text is checked before secrets, and the title/body validation is unchanged. All values are fake.
  */
 class ActionToolsGuardTest {
 
@@ -117,7 +117,7 @@ class ActionToolsGuardTest {
     @Test
     void theContentGuardKeepsAllPart8DetectionsAndAddsTheSharedScanner() {
         for (String secret : List.of(
-                // Part 8 patterns
+                // action-content patterns
                 "ghp_" + "a1B2c3D4e5".repeat(4), "github_pat_" + "11ABCDEFG0_" + "x".repeat(20),
                 "sk-" + "abcdefghijklmnopqrstuvwx", "AKIA" + "ABCDEFGHIJ234567", "ASIA" + "0123456789ABCDEF",
                 "-----BEGIN PRIVATE KEY-----", "-----BEGIN OPENSSH PRIVATE KEY-----",

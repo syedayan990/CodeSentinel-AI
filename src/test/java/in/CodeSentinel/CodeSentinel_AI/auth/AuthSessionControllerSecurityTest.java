@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Phase K1: /api/auth/refresh, /logout, /logout-all behind the real SecurityConfig and JwtConfig. The session service
+ * /api/auth/refresh, /logout, /logout-all behind the real SecurityConfig and JwtConfig. The session service
  * is mocked; nothing touches a database or Redis.
  */
 @WebMvcTest(AuthSessionController.class)

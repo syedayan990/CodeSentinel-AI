@@ -22,7 +22,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase J: the key-prefix constructor added for the index limiter must leave CHAT exactly as it was: the same Redis
+ * The key-prefix constructor added for the index limiter must leave CHAT exactly as it was: the same Redis
  * key bytes, the same Lua script, the same defaults, the same 429, and Spring still builds chat's limiter through the
  * constructor without a prefix.
  */

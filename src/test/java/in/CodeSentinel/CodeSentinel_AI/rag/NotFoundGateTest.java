@@ -205,7 +205,7 @@ class NotFoundGateTest {
     /**
      * At their real best distances, payment (0.719) and video (0.752) are below maxDistance=0.80
      * and pass by R2 VECTOR. P1 removes the keyword bypass; making them not-found needs the
-     * threshold calibration (P4), which is deliberately not done here.
+     * threshold calibration, which is not done here.
      */
     @Test
     void existingProbesAtTheirRealDistancesDocumentTheP4Dependency() {
@@ -215,7 +215,7 @@ class NotFoundGateTest {
     }
 
     /**
-     * Phase O3: the calibration (P4) is done; application.yml now sets max-distance to 0.70
+     * The calibration is done; application.yml now sets max-distance to 0.70
      * (eval/reports/gate-calibration-2026-12-29.md). The test above still holds at the old provisional 0.80 and is kept
      * as the decision table's reference. At the calibrated value the payment and video probes are refused, because no
      * identifier, literal or coverage evidence rescues them. Caveat: these distances come from FluxGateShield, while the
@@ -256,7 +256,7 @@ class NotFoundGateTest {
      * words, best single chunk holds 2 specific ones, 3 required). Its real distance is 0.455,
      * so production answers it via R2.
      */
-    // ---- answer-policy fix issue 4: overview questions ------------------------------------
+    // ---- overview questions ------------------------------------
 
     @Test
     void anOverviewQuestionIsNeverStoppedWhenSomethingWasRetrievedAndNeedsNoLookup() {
@@ -274,7 +274,7 @@ class NotFoundGateTest {
             "what is in this repo", "what does this repo contain", "is repo me kya hai?", "isme kya hai",
             "what's inside the project"})
     void wholeRepositoryWordingGetsTheOverviewReason(String question) {
-        // Phase H decision 1: the overview flag RagService passes is HybridRetriever.isOverview(question, retrieval)
+        // The overview flag RagService passes is HybridRetriever.isOverview(question, retrieval)
         boolean overview = HybridRetriever.isOverview(question, question);
         assertThat(overview).as(question).isTrue();
         Fixture f = new Fixture(1000);

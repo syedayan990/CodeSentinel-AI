@@ -69,7 +69,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10: the optimizations inside the REAL {@link RagService} and {@link RagStreamService}, with the real
+ * The optimizations inside the REAL {@link RagService} and {@link RagStreamService}, with the real
  * {@link AnswerCache} (in-memory Redis stand-in), the real {@link SymbolIndexTool} (mocked JDBC), the real
  * {@link ModelRouter} and the daily-budget {@link RecordingLedger}. Mocked model and retrieval; no network.
  */
@@ -113,7 +113,7 @@ class RagOptimizationTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         when(requestSpec.stream()).thenReturn(streamSpec);

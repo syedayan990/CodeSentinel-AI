@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Milestone 1: switching development tracing on and off safely, one-shot emission and bounded lists. */
+/** Switching development tracing on and off safely, one-shot emission and bounded lists. */
 class RagTraceFactoryTest {
 
     private final ApplicationContextRunner context = new ApplicationContextRunner()

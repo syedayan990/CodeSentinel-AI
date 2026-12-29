@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Part 10 Stage 2: no billable model call can bypass the daily budget, and the documented exclusions are pinned.
+ * No billable model call can bypass the daily budget, and the documented exclusions are pinned.
  */
 class BudgetWiringTest {
 
@@ -61,7 +61,7 @@ class BudgetWiringTest {
 
     /**
      * Every direct model call in production code. A new call site fails this test until it is either metered or
-     * added deliberately to the exclusion list.
+     * added explicitly to the exclusion list.
      */
     @Test
     void everyDirectModelCallSiteIsMeteredOrADocumentedExclusion() throws IOException {
@@ -97,7 +97,7 @@ class BudgetWiringTest {
     @Test
     void budgetPropertiesDefaultsAndValidation() {
         assertThat(BudgetProperties.defaults().enabled()).isTrue();
-        // answer-policy fix: 600,000 (was 200,000); app.budget.daily-tokens-per-user / APP_DAILY_TOKENS_PER_USER
+        // 600,000; app.budget.daily-tokens-per-user / APP_DAILY_TOKENS_PER_USER
         assertThat(BudgetProperties.defaults().dailyTokensPerUser()).isEqualTo(600_000L);
         assertThatThrownBy(() -> new BudgetProperties(true, 7_999L)).isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("app.budget.daily-tokens-per-user");

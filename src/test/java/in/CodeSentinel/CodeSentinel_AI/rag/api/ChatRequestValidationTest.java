@@ -67,7 +67,7 @@ class ChatRequestValidationTest {
         assertThat(invalidFields(new ChatRequest(null, "a"))).containsExactlyInAnyOrder("repoId", "question");
     }
 
-    // ---- answer-policy fix issue 8: optional history of at most 3 turns ----------------------
+    // ---- optional history of at most 3 turns ----------------------
 
     private static HistoryTurn turn(String q, String a) {
         return new HistoryTurn(q, a);

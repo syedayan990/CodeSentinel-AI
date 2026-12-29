@@ -44,7 +44,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Step 7: the manual tool-calling loop with a mocked ChatModel and mocked GitHub (no network, no cost). The
+ * The manual tool-calling loop with a mocked ChatModel and mocked GitHub (no network, no cost). The
  * tools, callbacks, budgets, validation and JSON handling are the real implementations.
  */
 class AgentReviewerTest {
@@ -89,7 +89,7 @@ class AgentReviewerTest {
         when(runs.findOwnedRepo(7L, 2L)).thenReturn(Optional.of(new AgentRunRepository.RepoRef(2L, "o/r", "READY", BASE)));
         when(runs.startStep(any(), anyLong(), anyString(), anyInt(), anyString(), anyMap()))
                 .thenAnswer(i -> stepIds.incrementAndGet());
-        // Part 9: the owning worker's taint writes succeed (an unstubbed false would correctly stop the run)
+        // The owning worker's taint writes succeed (an unstubbed false would correctly stop the run)
         when(runs.recordTaint(eq(RUN), eq(W), any())).thenReturn(true);
         when(github.getPullRequest(7L, "o/r", 3)).thenReturn(new GitHubPrClient.PullRequest(3, "open", HEAD, BASE, "main", 1));
         when(github.assertSnapshot(7L, "o/r", 3, HEAD, BASE)).thenReturn(new GitHubPrClient.PullRequest(3, "open", HEAD, BASE, "main", 1));

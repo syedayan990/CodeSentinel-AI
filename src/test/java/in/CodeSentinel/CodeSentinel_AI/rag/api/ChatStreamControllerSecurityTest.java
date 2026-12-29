@@ -83,7 +83,7 @@ class ChatStreamControllerSecurityTest {
     private String token(String subject, Instant exp) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .subject(subject)
-                .issuer("codesentinel-test") // Phase K: aud is required
+                .issuer("codesentinel-test") // Aud is required
                 .audience(java.util.List.of("codesentinel-api"))
                 .issuedAt(exp.minusSeconds(900))
                 .expiresAt(exp)
@@ -150,7 +150,7 @@ class ChatStreamControllerSecurityTest {
      */
     @Test
     void validTokenStreamsMetaAndDoneThroughTheSecurityChainIncludingAsyncDispatch() throws Exception {
-        // Phase I: admission before the response; the stream prepares the answer and sends status events
+        // Admission before the response; the stream prepares the answer and sends status events
         RagService.Admission admission = mock(RagService.Admission.class);
         when(ragService.admitStream(eq(42L), eq(1L), anyString(), anyList())).thenReturn(admission);
         when(streamService.transportTimeoutMillis(admission)).thenReturn(5_000L);
@@ -180,7 +180,7 @@ class ChatStreamControllerSecurityTest {
         assertThat(body).contains("\"stage\":\"reading\"").contains("\"excerpts\":12").contains("\"files\":7");
         assertThat(body.indexOf("event:status")).isLessThan(body.indexOf("event:meta"));
         assertThat(body.indexOf("event:meta")).isLessThan(body.indexOf("event:done"));
-        // Phase I: never cached, never buffered by a proxy, never compressed
+        // Never cached, never buffered by a proxy, never compressed
         assertThat(r.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-cache, no-store");
         assertThat(r.getResponse().getHeader("X-Accel-Buffering")).isEqualTo("no");
         assertThat(r.getResponse().getHeader(HttpHeaders.CONTENT_ENCODING)).isNull();

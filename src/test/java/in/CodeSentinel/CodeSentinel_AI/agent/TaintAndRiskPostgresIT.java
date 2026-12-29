@@ -41,7 +41,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4 against a REAL PostgreSQL (V1–V8): worker-fenced taint writes, user-scoped taint reads,
+ * Taint and risk against a REAL PostgreSQL (V1–V8): worker-fenced taint writes, user-scoped taint reads,
  * approval taint / risk-flag round trips, and the risk-acknowledgement flow through the real repositories, audit
  * log and transactions. GitHub is a mock: nothing is ever posted.
  *
@@ -183,7 +183,7 @@ class TaintAndRiskPostgresIT {
     @Test
     void v1ToV10Applied() {
         assertThat(migration.success).isTrue();
-        assertThat(migration.migrationsExecuted)   // Phase O0: was 10 (V10 newest); V11-V13 came in Phases J and K
+        assertThat(migration.migrationsExecuted)
                 .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }

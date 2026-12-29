@@ -63,7 +63,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Answer-policy fix issue 10 + Phase E item 2: with the optimization defaults bound from the real application.yml
+ * With the optimization defaults bound from the real application.yml
  * (exact cache, symbol index and parallel retrieval ON; semantic cache and router OFF), the real RagService still
  * behaves correctly for follow-ups (no cache lookup or store), overview questions (never a symbol-index answer) and
  * truncated answers (never stored). Mocked model / retrieval / Redis, scripted JDBC; no network, no database.
@@ -123,7 +123,7 @@ class OptimizationDefaultsBehaviourTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.advisors(any(Consumer.class))).thenReturn(requestSpec);
         when(requestSpec.call()).thenReturn(callSpec);
         modelSays(GROUNDED, null);

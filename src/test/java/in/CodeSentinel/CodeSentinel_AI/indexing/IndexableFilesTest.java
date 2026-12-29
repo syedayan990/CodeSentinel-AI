@@ -74,7 +74,7 @@ class IndexableFilesTest {
         assertKind("README", Chunking.MARKDOWN, "text", "DOC", Group.DOCS);
         assertKind("docs/arch.md", Chunking.MARKDOWN, "markdown", "DOC", Group.DOCS);
         assertKind("pom.xml", Chunking.LINES, "xml", "CONFIG", Group.BUILD_AND_CONFIG);
-        // Phase J tiers: config is tier 2 wherever it lives, SQL tier 4, every non-test Java file tier 1
+        // Tiers: config is tier 2 wherever it lives, SQL tier 4, every non-test Java file tier 1
         assertKind("src/main/resources/application.yml", Chunking.LINES, "yaml", "CONFIG", Group.BUILD_AND_CONFIG);
         assertKind("application.properties", Chunking.LINES, "properties", "CONFIG", Group.BUILD_AND_CONFIG);
         assertKind("build.gradle.kts", Chunking.LINES, "gradle", "CONFIG", Group.BUILD_AND_CONFIG);
@@ -108,7 +108,7 @@ class IndexableFilesTest {
 
     @Test
     void orderingIsSourceThenConfigThenDocsThenRestSpreadAcrossModules() {
-        // Phase J (approved order change; was docs -> src/main -> config -> rest, path order within a group)
+        // tier order, path order within a tier
         List<String> tree = List.of(
                 "a/Other.java", "pom.xml", "src/main/java/B.java", "docs/z.md", "src/main/java/A.java",
                 "README.md", "Dockerfile", "notes/x.sql");

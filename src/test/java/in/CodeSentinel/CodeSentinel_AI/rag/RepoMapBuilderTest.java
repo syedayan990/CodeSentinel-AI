@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Answer-policy fix issue 4: the repository map excerpt. Mocked JDBC; no database. */
+/** The repository map excerpt. Mocked JDBC; no database. */
 class RepoMapBuilderTest {
 
     private static TypeRow type(String name, String kind, String path, String annotations) {

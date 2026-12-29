@@ -11,10 +11,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Phase O0: the Flyway migrations that ship with the application, read from the classpath
- * ({@code db/migration/V<n>__<name>.sql}). The disposable-database ITs used to assert a hard-coded count (10, when V10
- * was the newest); every new migration (V11 Phase J, V12 Phase J, V13 Phase K) then broke them. They now assert that
- * EVERY migration on the classpath was applied, so the check stays exactly as strict without going stale.
+ * The Flyway migrations that ship with the application, read from the classpath
+ * ({@code db/migration/V<n>__<name>.sql}). The disposable-database ITs assert that EVERY migration on the classpath
+ * was applied, so the check stays strict without a hard-coded count.
  */
 public final class MigrationFiles {
 

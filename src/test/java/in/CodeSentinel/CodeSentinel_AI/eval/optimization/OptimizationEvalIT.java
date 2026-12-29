@@ -27,11 +27,11 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * OPT-IN Part 10 baseline-vs-optimized evaluation against a RUNNING application, through its public HTTP API.
+ * OPT-IN baseline-vs-optimized evaluation against a RUNNING application, through its public HTTP API.
  * Disabled unless {@code -Dcodesentinel.eval.live=true} AND {@code -Dcodesentinel.eval.optimization=true}. Against the
  * real OpenAI this makes PAID calls: run it only with explicit approval.
  *
- * <p>Run it twice on the same indexed repository: once with the app started with every Part 10 feature off (the
+ * <p>Run it twice on the same indexed repository: once with the app started with every optimization off (the
  * default; label {@code baseline}) and once with the features to evaluate switched on (label {@code after}), then
  * {@code compare}. Phases (workload {@code eval/answer/optimization-workload-v1.json}): COLD, REPEAT, PARAPHRASE,
  * SYMBOL and GUARD; see {@link OptimizationEvalMetrics} for the scoring. {@code compare} FAILS on any false cache hit,

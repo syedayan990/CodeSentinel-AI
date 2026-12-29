@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Part 11: which files an incremental re-index touches. */
+/** Which files an incremental re-index touches. */
 class IncrementalPlanTest {
 
     static GitHubCompareFile f(String name, String status, String previous) {
@@ -20,7 +20,7 @@ class IncrementalPlanTest {
 
     @Test
     void onlyChangedIndexableFilesAreIndexedAndDeletedOrRenamedPathsAreRemoved() {
-        // AI/RAG fix issue 2: "indexable" is the shared IndexableFiles policy (was: .java only). A .png is not
+        // AI/RAG fix "indexable" is the shared IndexableFiles policy (was: .java only). A .png is not
         // indexable, so it plays the role README.md played before.
         IncrementalIndexer.Plan p = IncrementalIndexer.plan(List.of(
                 f("src/A.java", "modified", null),

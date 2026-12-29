@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
 
-/** Part 8 Step 10: audit details are small, scalar, non-secret metadata (offline, no database). */
+/** Audit details are small, scalar, non-secret metadata (offline, no database). */
 class AuditLogTest {
 
     @Test

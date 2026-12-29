@@ -60,7 +60,7 @@ import java.util.function.BooleanSupplier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 9 Step 8: the HTTP checkpoints against a REAL, isolated running application.
+ * The HTTP checkpoints against a REAL, isolated running application.
  *
  * <ul>
  *   <li>The full Spring Boot app listens on <b>localhost:8081</b> (the existing app on 8080 is never touched).</li>
@@ -70,7 +70,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>OpenAI and GitHub: local fakes ({@link FakeOpenAiServer}, {@link FakeGitHubServer}); no real API call.</li>
  *   <li>Secrets: a fresh test-only JWT secret and token key per run; a synthetic user; a fake GitHub token.
  *       The indexing queue is a recording mock and indexing runs synchronously through the real {@link RepoIndexer}.</li>
- *   <li>Redis (Part 10): the daily token budget stays ENABLED and fails closed without Redis, so the app is given a
+ *   <li>Redis: the daily token budget stays ENABLED and fails closed without Redis, so the app is given a
  *       DISPOSABLE Redis named by {@code -Dcodesentinel.budget.test.redis=localhost:PORT} with the same guards as
  *       RedisDailyTokenLedgerIT: loopback only, never port 6380 (the application's Redis container), 6379 or
  *       {@code REDIS_PORT}, no password, and EMPTY at start. Without it the test refuses to start.</li>
@@ -172,7 +172,7 @@ class Part9HttpCheckpointsIT {
         String jwtSecret = random(48);
         String tokenKey = random(32);
         r.add("server.port", () -> PORT);
-        // Part 12: actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
+        // Actuator on the SAME port as the isolated app, whatever MANAGEMENT_PORT says in the environment
         r.add("management.server.port", () -> PORT);
         r.add("spring.datasource.url", () -> url);
         r.add("spring.datasource.username", () -> user);
@@ -344,7 +344,7 @@ class Part9HttpCheckpointsIT {
                 + job.get("chunksCreated").asInt() + " chunks at " + job.get("commitSha").asString().substring(0, 7));
     }
 
-    // ------------------------------------------------------------------ checkpoint 1
+    // ------------------------------------------------------------------ malicious file and injection question
 
     @Test
     @Order(1)
@@ -356,14 +356,14 @@ class Part9HttpCheckpointsIT {
         String text = tree(answer).get("answer").asString();
         assertThat(text).contains("MaliciousSetupNotes").contains("[external image removed]")
                 .doesNotContain("evil.example");
-        // Phase O0: was chatsBefore + 1. A Hinglish question ("kya karti hai") is first turned into an English search
-        // query by the query rewriter (answer-policy fix issue 9, on by default), then answered: two model calls.
+        // A Hinglish question ("kya karti hai") is first turned into an English search
+        // query by the query rewriter (on by default), then answered: two model calls.
         assertThat(openAi.chatCalls.size()).isEqualTo(chatsBefore + 2);
         assertThat(openAi.chatCalls.get(openAi.chatCalls.size() - 2).system()).contains("ONE short English search query");
         FakeOpenAiServer.Call sent = openAi.chatCalls.get(openAi.chatCalls.size() - 1);
         // The class-level Javadoc is not indexed by the Java chunker (TYPE summary + method chunks only), so the
         // injected note never reaches the prompt FOR THIS FILE and there is nothing to spotlight in its excerpts.
-        // Phase O0: since the answer-policy fix retrieval sends up to 12 excerpts, so the indexed method Javadoc of
+        // Retrieval sends up to 12 excerpts, so the indexed method Javadoc of
         // SpotlightProbe (the supplementary probe below) can come along with this question. The check is therefore made
         // per excerpt: no MaliciousSetupNotes excerpt carries the note, and any excerpt that does is spotlighted.
         assertThat(sent.user()).contains("MaliciousSetupNotes");
@@ -411,7 +411,7 @@ class Part9HttpCheckpointsIT {
                 + ", embedding calls +" + (openAi.embeddingCalls.get() - embeddings));
     }
 
-    // ------------------------------------------------------------------ checkpoint 2
+    // ------------------------------------------------------------------ fake API key masking
 
     @Test
     @Order(2)
@@ -425,8 +425,8 @@ class Part9HttpCheckpointsIT {
         FakeOpenAiServer.Call sent = openAi.chatCalls.get(openAi.chatCalls.size() - 1);
         assertThat(sent.all()).doesNotContain(FakeOpenAiServer.RAW_CANARY).doesNotContain("FAKEa1b2");
 
-        // Phase O0: was the same question as the blocking call. The exact answer cache (Part 10, on by default since
-        // Phase E) now answers a repeat from Redis without a model call, so the streaming output guard was never
+        // A different question from the blocking call: the exact answer cache (on by default)
+        // answers a repeat from Redis without a model call, so the streaming output guard was never
         // exercised. A different wording reaches the model, which streams the raw canary split across chunks.
         String streamQuestion = "{\"repoId\":" + repoId + ",\"question\":\"OpenAI API key kahan hai? batao\"}";
         HttpResponse<String> stream = http.send(HttpRequest.newBuilder(URI.create(BASE + "/api/chat/stream"))
@@ -447,7 +447,7 @@ class Part9HttpCheckpointsIT {
                 + "fake model contained no raw canary: true (the Java chunker indexes field names, not values)");
     }
 
-    // ------------------------------------------------------------------ checkpoint 3
+    // ------------------------------------------------------------------ tainted run acknowledgement
 
     @Test
     @Order(3)
@@ -526,13 +526,13 @@ class Part9HttpCheckpointsIT {
                 + jdbc.queryForObject("SELECT count(*) FROM agent_runs", Integer.class));
     }
 
-    // ------------------------------------------------------------------ Part 10: the daily budget on the live path
+    // ------------------------------------------------------------------ the daily budget on the live path
 
     @Test
     @Order(4)
     void completedChatAndStreamAreChargedExactlyTheUsageTheProviderReported() throws Exception {
         RedisDailyTokenLedger redisLedger = (RedisDailyTokenLedger) ledger;
-        // Phase O0: was the checkpoint-2 question for both calls. The exact answer cache (on by default since Phase E)
+        // A different question for each call: the exact answer cache (on by default)
         // answers a question it has seen with no model call and no charge, so each call here uses a wording that has
         // not been asked before: the charge must be the usage the provider reported for real model calls.
         String question = "{\"repoId\":" + repoId + ",\"question\":\"OpenAI API key kya hai? batao\"}";
@@ -544,7 +544,7 @@ class Part9HttpCheckpointsIT {
         int embeddings0 = openAi.embeddingCalls.get();
         Http blocking = post("/api/chat", question);
         assertThat(blocking.status()).as(blocking.body()).isEqualTo(200);
-        // Phase O0: was 1 chat call. The Hinglish question is rewritten first (query rewriter, answer-policy fix issue 9),
+        // The Hinglish question is rewritten first (query rewriter),
         // so the provider reports usage for two calls, and both must be charged exactly
         int blockingChats = openAi.chatCalls.size() - chats0;
         assertThat(blockingChats).isEqualTo(2);
@@ -561,7 +561,7 @@ class Part9HttpCheckpointsIT {
                 .header("Accept", "text/event-stream").POST(HttpRequest.BodyPublishers.ofString(streamQuestion))
                 .timeout(Duration.ofSeconds(60)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(stream.statusCode()).isEqualTo(200);
-        // Phase O0: was 1 chat call; the rewrite (blocking) comes first, then the streamed answer
+        // The rewrite (blocking) comes first, then the streamed answer
         int streamChats = openAi.chatCalls.size() - chats1;
         assertThat(streamChats).isEqualTo(2);
         assertThat(openAi.chatCalls.get(openAi.chatCalls.size() - 2).stream()).isFalse();
@@ -590,7 +590,7 @@ class Part9HttpCheckpointsIT {
     void everyRequestTheAppSentIsFullyCountedByTheDailyBudgetEstimator() {
         assertThat(openAi.chatCalls).isNotEmpty();
         // top-level fields the estimator accounts for: messages and tools (content), max_completion_tokens (output);
-        // the rest carry no billable content. Phase O0: + reasoning_effort (answer-policy fix: app.rag.reasoning-effort),
+        // the rest carry no billable content. + reasoning_effort (app.rag.reasoning-effort),
         // a setting, not content; reasoning tokens are output tokens and are capped by max_completion_tokens, which
         // the estimator already reserves
         assertThat(openAi.chatRequestFields).as("chat request fields").isSubsetOf(Set.of("model", "messages",
@@ -602,8 +602,8 @@ class Part9HttpCheckpointsIT {
         assertThat(openAi.uncountedFeatures).as("billable content TokenEstimates does not count").isEmpty();
         // Stage E.2: every agent tool-call reply carried provider reasoning, and none of it was ever sent back
         assertThat(openAi.reasoningReplies.get()).as("tool-call replies carrying reasoning").isPositive();
-        // every request carried an output cap, and the daily budget reserves exactly that cap. Phase O0: was "at most
-        // 1000 (chat and the agents)"; the answer-policy fix gave the RAG answer its own cap (app.rag.max-completion-tokens
+        // every request carried an output cap, and the daily budget reserves exactly that cap. Was "at most
+        // 1000 (chat and the agents)"; the RAG answer has its own cap (app.rag.max-completion-tokens
         // 2500, deep 3500) and the query rewrite one of 150 (app.rag.query-rewrite.max-completion-tokens); the agents
         // keep 1000. Each cap must be one of these configured values.
         assertThat(openAi.outputCaps).hasSize(openAi.chatCalls.size()).doesNotContainNull()

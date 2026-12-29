@@ -36,7 +36,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 11: {@link IncrementalIndexer#run} with GitHub, chunker, OpenAI embedder, ChunkStore and IndexingService
+ * {@link IncrementalIndexer#run} with GitHub, chunker, OpenAI embedder, ChunkStore and IndexingService
  * mocked. No network, database or embedding cost.
  */
 @ExtendWith(MockitoExtension.class)
@@ -223,8 +223,7 @@ class IncrementalIndexerTest {
 
     @Test
     void aPushWithoutIndexableChangesAdvancesTheCommitWithoutCallingTheEmbedder() {
-        // Was the README-only case from the live smoke test; README is indexable now (issue 2), so a
-        // non-indexable file (an image) plays that role.
+        // A non-indexable file (an image) is the only change.
         headIs(HEAD);
         compareReturns("ahead", List.of(file("docs/logo.png", "modified")));
 
@@ -270,7 +269,7 @@ class IncrementalIndexerTest {
                 file("src/A.java", "modified"),
                 file("src/C.java", "removed"),
                 new GitHubCompareFile("src/New.java", "renamed", "src/Old.java", "blob-new"),
-                file("docs/logo.png", "modified")));   // not indexable (was README.md before issue 2)
+                file("docs/logo.png", "modified")));   // not indexable
         when(chunkStore.countIndexedFiles(REPO)).thenReturn(10);
         when(chunkStore.countIndexedFiles(REPO, List.of("src/A.java", "src/C.java", "src/Old.java", "src/New.java")))
                 .thenReturn(3);
@@ -316,7 +315,7 @@ class IncrementalIndexerTest {
 
     @Test
     void aFileThatBecameBinaryIsRemovedCountedAndNotEmbedded() {
-        // Phase J5
+        // fetch retries
         headIs(HEAD);
         compareReturns("ahead", List.of(file("src/Data.java", "modified")));
         when(chunkStore.countIndexedFiles(REPO)).thenReturn(5);

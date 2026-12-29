@@ -33,7 +33,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 11: processing of verified deliveries, with the delivery table, repositories and indexing mocked.
+ * Processing of verified deliveries, with the delivery table, repositories and indexing mocked.
  * No database, Redis or network.
  */
 @ExtendWith(MockitoExtension.class)
@@ -190,7 +190,7 @@ class GitHubWebhookServiceTest {
 
     @Test
     void aDisconnectedRepositoryIgnoresPushes() {
-        // Phase K: a disconnected repository is treated as not connected; no job is queued
+        // A disconnected repository is treated as not connected; no job is queued
         claimed();
         Repo disconnected = repo(1, 7, "main", INDEXED);
         disconnected.disconnect();

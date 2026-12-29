@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
-/** Milestone 1: line-range retrieval metrics and human-graded answer metrics (synthetic spans only). */
+/** Line-range retrieval metrics and human-graded answer metrics (synthetic spans only). */
 class EvidenceMetricsTest {
 
     private static Span s(String path, int start, int end) {

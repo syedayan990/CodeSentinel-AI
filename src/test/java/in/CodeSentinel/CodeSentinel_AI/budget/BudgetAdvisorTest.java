@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Part 10 Stage 2: {@link BudgetAdvisor} inside a REAL Spring AI {@link ChatClient} with the Part 9 guard advisors
+ * {@link BudgetAdvisor} inside a REAL Spring AI {@link ChatClient} with the guard advisors
  * and the production {@link BudgetConfiguration} customizer, over an in-memory model. No network.
  */
 class BudgetAdvisorTest {
@@ -86,7 +86,7 @@ class BudgetAdvisorTest {
 
     private static ChatClient client(ChatModel model, DailyTokenLedger ledger) {
         ChatClient.Builder builder = ChatClient.builder(model);
-        builder.defaultAdvisors(new OutputGuardAdvisor(), new InputGuardAdvisor());          // Part 9, as wired
+        builder.defaultAdvisors(new OutputGuardAdvisor(), new InputGuardAdvisor());          // guard advisors, as wired
         new BudgetConfiguration().budgetAdvisor(ledger, 1000).customize(builder);           // the production wiring
         return builder.build();
     }
@@ -113,7 +113,7 @@ class BudgetAdvisorTest {
 
         assertThat(model.prompts).hasSize(1);
         Prompt sent = model.prompts.get(0);
-        // Stage D: exactly the conservative upper bound of the request as it reached the model (after the Part 9
+        // Exactly the conservative upper bound of the request as it reached the model (after the
         // input guard), with the 1000-token completion limit
         long expected = TokenEstimates.upperBound(sent.getInstructions(),
                 TokenEstimates.toolDefinitions(sent.getOptions()), 1000);
@@ -229,7 +229,7 @@ class BudgetAdvisorTest {
         }
     }
 
-    // ------------------------------------------------------------------ Part 10 Stage E.2: unaccounted request features
+    // ------------------------------------------------------------------ unaccounted request features
 
     /** Model defaults (as application.yml or env would set them) that the reservation does not count. */
     private static List<OpenAiChatOptions> billableDefaults() {

@@ -14,7 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Agent / MCP {@code searchCode} locations after the answer-policy fix made TYPE chunks header-only (issue 5): a TYPE
+ * Agent / MCP {@code searchCode} locations with header-only TYPE chunks: a TYPE
  * hit still reports the type's extent (header to the end of its last member chunk), so reading the reported range
  * shows the code the match came from. Mocked JDBC; the SQL itself is covered by the Postgres ITs.
  */

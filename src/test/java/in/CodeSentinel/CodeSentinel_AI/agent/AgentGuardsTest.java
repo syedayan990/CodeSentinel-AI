@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Step 3: run statuses, error codes, input guards and the step budget (pure, offline). */
+/** Run statuses, error codes, input guards and the step budget (pure, offline). */
 class AgentGuardsTest {
 
     // ------------------------------------------------------------------ statuses

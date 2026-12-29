@@ -9,7 +9,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 10 Phase 1: {@link QuestionKey} is deterministic, normalizes as documented, and never exposes the question. */
+/** {@link QuestionKey} is deterministic, normalizes as documented, and never exposes the question. */
 class QuestionKeyTest {
 
     private static final String HEX64 = "^[0-9a-f]{64}$";
@@ -101,7 +101,7 @@ class QuestionKeyTest {
                 || t.startsWith("r:") || t.startsWith("rel:") || t.startsWith("dir:"));
     }
 
-    // ------------------------------------------------------------------ Part 10: false-hit protection
+    // ------------------------------------------------------------------ false-hit protection
 
     @Test
     void callerAndCalleeDirectionAreDifferentGuards() {
@@ -144,7 +144,7 @@ class QuestionKeyTest {
         assertThat(QuestionKey.semanticEligible("  ")).isFalse();
     }
 
-    // ------------------------------------------------------------------ Part 10: one anchor, free qualifiers
+    // ------------------------------------------------------------------ one anchor, free qualifiers
 
     private static final String Q1 = "What is the maximum length of a pet name according to PetValidator?";
     private static final String Q2 = "According to PetValidator, how long can a pet name be at most?";

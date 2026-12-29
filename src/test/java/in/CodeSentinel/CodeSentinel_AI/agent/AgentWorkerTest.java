@@ -27,7 +27,7 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Step 8: bounded execution, claiming, lease renewal, recovery and shutdown with a mocked repository (no database). */
+/** Bounded execution, claiming, lease renewal, recovery and shutdown with a mocked repository (no database). */
 class AgentWorkerTest {
 
     private static final String W = "unit-worker";

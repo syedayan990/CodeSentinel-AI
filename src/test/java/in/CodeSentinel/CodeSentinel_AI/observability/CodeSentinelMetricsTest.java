@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Part 12: {@link CodeSentinelMetrics} and {@link UserTagLimiter} against a {@link SimpleMeterRegistry}.
+ * {@link CodeSentinelMetrics} and {@link UserTagLimiter} against a {@link SimpleMeterRegistry}.
  * Pure unit test: no Spring context, database, Redis or network.
  */
 class CodeSentinelMetricsTest {
@@ -59,7 +59,7 @@ class CodeSentinelMetricsTest {
         return c == null ? 0 : c.count();
     }
 
-    // ------------------------------------------------------------------ answer-policy fix issue 7
+    // ------------------------------------------------------------------ answer outcomes
 
     @Test
     void truncatedAnswersAreCountedByChannelAndOutcomeOnly() {

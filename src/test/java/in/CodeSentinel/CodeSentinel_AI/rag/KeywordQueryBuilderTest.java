@@ -51,7 +51,7 @@ class KeywordQueryBuilderTest {
 
     @Test
     void hinglishFunctionWordsAreStopWords() {
-        // answer-policy fix issue 9: only the content words reach the keyword query
+        // Only the content words reach the keyword query
         assertThat(builder.build("kaunsa database use hota hai?")).isEqualTo("database:* | use");
         assertThat(builder.build("ye login kaise kaam karta hai, isko bhi samjhao")).isEqualTo("login:* | kaam:*");
         assertThat(builder.build("owner ka data kahan save hota hai par")).isEqualTo("owner:* | data:* | save:*");

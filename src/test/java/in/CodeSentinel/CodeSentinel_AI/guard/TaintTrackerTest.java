@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Part 9 Step 5: cleaning repository text and recording taint (fail-closed persistence). Fake values only. */
+/** Cleaning repository text and recording taint (fail-closed persistence). Fake values only. */
 class TaintTrackerTest {
 
     private static final String FAKE_TOKEN = "ghp_" + "a1B2c3D4e5".repeat(4);

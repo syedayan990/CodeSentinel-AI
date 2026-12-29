@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** AI/RAG fix issue 2: README and docs are split by #, ## and ### headings. */
+/** AI/RAG fix README and docs are split by #, ## and ### headings. */
 class MarkdownChunkerTest {
 
     private final MarkdownChunker chunker = new MarkdownChunker();

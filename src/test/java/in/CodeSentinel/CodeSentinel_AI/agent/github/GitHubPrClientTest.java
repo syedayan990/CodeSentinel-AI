@@ -32,7 +32,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-/** Step 5: the read-only PR client against a mocked HTTP server (no network, no real GitHub). */
+/** The read-only PR client against a mocked HTTP server (no network, no real GitHub). */
 class GitHubPrClientTest {
 
     private static final String BASE = "https://api.github.test";

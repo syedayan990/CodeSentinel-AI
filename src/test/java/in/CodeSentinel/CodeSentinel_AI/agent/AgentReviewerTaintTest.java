@@ -43,7 +43,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: the review run's taint is stored on the owning worker's RUNNING run before any repository text
+ * The review run's taint is stored on the owning worker's RUNNING run before any repository text
  * reaches the model; storage failure (false or exception) stops the run; the validated report is masked.
  * Mocked ChatModel, GitHub and database; fake credentials.
  */

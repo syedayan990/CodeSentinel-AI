@@ -29,7 +29,7 @@ function Panel({ title, sub, children, aside }) {
 }
 
 /**
- * Phase L: live mode shows the signed-in user's own numbers (GET /api/me/observability); demo mode keeps the generated
+ * Live mode shows the signed-in user's own numbers (GET /api/me/observability); demo mode keeps the generated
  * dashboard below, unchanged.
  */
 export default function ObservabilityPage() {
@@ -219,7 +219,7 @@ const DAY_OPTIONS = [
   { value: 30, label: '30 days' },
 ];
 
-/** Global metrics that exist only in Prometheus / Grafana (Part 12), never per account. */
+/** Global metrics that exist only in Prometheus / Grafana, never per account. */
 const NOT_TRACKED = [
   ['Requests and errors', 'HTTP traffic is measured for the whole service, not per account.'],
   ['Response latency', 'Latency percentiles are service-wide.'],

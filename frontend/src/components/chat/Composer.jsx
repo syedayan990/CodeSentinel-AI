@@ -15,7 +15,7 @@ export function Composer({ onSend, disabled, disabledReason, busy }) {
   const tooShort = trimmed.length > 0 && trimmed.length < MIN;
   const canSend = !disabled && !busy && trimmed.length >= MIN && trimmed.length <= MAX;
 
-  // Phase M: Ctrl+K (Cmd+K on macOS) puts the cursor in the question box from anywhere on the chat page
+  // Ctrl+K (Cmd+K on macOS) puts the cursor in the question box from anywhere on the chat page
   useHotkey(modKKey, (event) => {
     if (!area.current || area.current.disabled) return;
     event.preventDefault();
@@ -66,7 +66,7 @@ export function Composer({ onSend, disabled, disabledReason, busy }) {
           }}
         />
         <div className="composer-foot">
-          {/* Phase M: no keyboard-hint line; Enter, Shift+Enter and Ctrl/Cmd+K still work (see aria-keyshortcuts) */}
+          {/* No keyboard-hint line; Enter, Shift+Enter and Ctrl/Cmd+K still work (see aria-keyshortcuts) */}
           {tooShort && <span className="composer-note">Questions need at least 3 characters.</span>}
           <span className="composer-count ml-auto tabular" aria-live="polite">
             {text.length > COUNTER_FROM ? `${text.length.toLocaleString('en-US')} of ${MAX.toLocaleString('en-US')}` : ''}

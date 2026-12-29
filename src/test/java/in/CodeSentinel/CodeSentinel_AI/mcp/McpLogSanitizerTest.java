@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Part 12: {@link McpLogSanitizer.Filter} decisions, with loggers from a private Logback context (the application's
+ * {@link McpLogSanitizer.Filter} decisions, with loggers from a private Logback context (the application's
  * logging configuration is not touched). Pure unit test.
  */
 class McpLogSanitizerTest {

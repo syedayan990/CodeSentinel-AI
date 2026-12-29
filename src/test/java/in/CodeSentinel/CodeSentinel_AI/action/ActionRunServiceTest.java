@@ -75,7 +75,7 @@ class ActionRunServiceTest {
     }
 
     /**
-     * Part 10 (Stage 2 audit, issue 1): the token budget is inherited atomically INSIDE the repository's action-run
+     * The token budget is inherited atomically INSIDE the repository's action-run
      * insert (copied from the source row in the same statement; proven against PostgreSQL in
      * RunTokenAccountingPostgresIT). The service must therefore create action runs only through that insert, for
      * the authenticated owner and the validated source, and never read or pass a budget itself.

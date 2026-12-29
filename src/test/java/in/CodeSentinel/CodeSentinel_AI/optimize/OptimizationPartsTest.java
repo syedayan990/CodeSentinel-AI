@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 10: the optimize-package wrappers ({@link CacheAdvisor}, {@link BudgetAdvisor},
+ * The optimize-package wrappers ({@link CacheAdvisor}, {@link BudgetAdvisor},
  * {@link DailyBudgetExceededException}) are views of the existing implementations, never second ones: the cache is
  * {@link AnswerCache} with all its safeguards, the budget is the budget package's advisor over the shared ledger.
  */

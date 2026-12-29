@@ -67,7 +67,7 @@ function IndexInfo({ repo, isLive }) {
     );
   }
   if (job.status === 'FAILED') {
-    // Phase J: a failed RE-index leaves the previous index in use, and the repository stays READY
+    // A failed RE-index leaves the previous index in use, and the repository stays READY
     return (
       <div className="text-xs leading-snug min-w-0" role="status">
         <p className="text-warn line-clamp-2">Last re-index failed: {job.errorMessage || 'unknown reason'}</p>
@@ -116,7 +116,7 @@ const count = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
 
 /**
  * IndexJobResponse.limitReached / skippedFiles / skippedSample: eligible files left out because app.indexing.max-files
- * was reached (Phase J: with up to 50 of their paths), and skippedBinary: files whose bytes were binary.
+ * was reached (with up to 50 of their paths), and skippedBinary: files whose bytes were binary.
  */
 function FileLimitNote({ job }) {
   const skipped = count(job?.skippedFiles);
@@ -225,7 +225,7 @@ export function RepoRow({ repo, onIndex, onDisconnect, requesting = false }) {
           <RefreshCw size={13} className={busy ? 'spinner' : ''} />
           {repo.status === 'READY' ? 'Re-index' : repo.status === 'INDEXING' ? 'Indexing' : repo.status === 'FAILED' ? 'Retry' : 'Index'}
         </Button>
-        {/* Phase M: the rarer actions live in a menu; visible on hover or focus, always visible on touch and narrow screens */}
+        {/* The rarer actions live in a menu; visible on hover or focus, always visible on touch and narrow screens */}
         <Popover
           label={`Actions for ${repo.fullName}`}
           renderTrigger={(props, open) => (

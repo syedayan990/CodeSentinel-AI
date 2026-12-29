@@ -69,7 +69,7 @@ describe('apiClient', () => {
   });
 
   it('leaves retryAfterSeconds unknown when neither the body nor a Retry-After header gives one', async () => {
-    // was 0 (Number(null)), which showed "Try again in 0 s." under errors such as 422 ANSWER_TOO_LONG
+    // not 0 (Number(null)), which would show "Try again in 0 s." under errors such as 422 ANSWER_TOO_LONG
     server.use(
       http.post('/api/chat', () => HttpResponse.json(problem(422, 'ANSWER_TOO_LONG', 'The answer was too long.'), { status: 422 })),
       http.get('/api/repos', () => new HttpResponse('busy', { status: 503, headers: { 'Retry-After': '' } })),

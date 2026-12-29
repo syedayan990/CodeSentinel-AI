@@ -16,7 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Part 8 Step 10: the two write-proposal tools (offline; a recording fake repository, no Mockito). */
+/** The two write-proposal tools (offline; a recording fake repository, no Mockito). */
 class ActionToolsTest {
 
     private static final UUID RUN = UUID.fromString("00000000-0000-0000-0000-000000000042");

@@ -17,7 +17,7 @@ import { useAuth } from './AuthContext';
  *  - error -> the turn shows the backend's code and message
  * Stop aborts the request, which closes the stream; the backend then cancels the model call.
  *
- * Transcripts are kept in this tab: in memory, and (Phase K) the last 20 finished turns per repository in this
+ * Transcripts are kept in this tab: in memory, and the last 20 finished turns per repository in this
  * tab's sessionStorage for the signed-in user (lib/chatTranscripts.js), so they survive a reload but not a sign-out
  * or another user. Restored turns are shown, never sent again as follow-up history. The backend stores no chat history.
  *
@@ -38,7 +38,7 @@ function toResult(done) {
     latencyMs: typeof done?.latencyMs === 'number' ? done.latencyMs : null,
     answeredBy: done?.answeredBy ?? null,
     truncated: done?.truncated === true,
-    // Phase H: up to 3 follow-up questions the backend built from the cited code (strings only)
+    // Up to 3 follow-up questions the backend built from the cited code (strings only)
     suggestions: Array.isArray(done?.suggestions) ? done.suggestions.filter((q) => typeof q === 'string').slice(0, 3) : [],
   };
 }
@@ -57,7 +57,7 @@ export function LiveChatProvider({ children }) {
     threadsRef.current = threads;
   }, [threads]);
 
-  // Phase K: restore this user's saved transcripts once the profile is known, then keep saving the finished turns.
+  // Restore this user's saved transcripts once the profile is known, then keep saving the finished turns.
   const { profile } = useAuth() ?? {};
   const userId = profile?.id ?? null;
   const restoredFor = useRef(null);
@@ -82,7 +82,7 @@ export function LiveChatProvider({ children }) {
     if (!busy) saveChatTranscripts(userId, threads);
   }, [userId, threads]);
 
-  // Phase I: tokens are collected and applied once per animation frame, not one state update per token.
+  // Tokens are collected and applied once per animation frame, not one state update per token.
   const pendingText = useRef(new Map()); // "repoId|turnId" -> {repoId, turnId, text}
   const frame = useRef(null);
 

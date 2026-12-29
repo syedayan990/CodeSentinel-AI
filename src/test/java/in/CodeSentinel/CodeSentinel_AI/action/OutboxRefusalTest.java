@@ -27,7 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4: only a human-APPROVED approval (decidedBy set) whose payload still matches its approved
+ * Only a human-APPROVED approval (decidedBy set) whose payload still matches its approved
  * SHA-256 may reach GitHub. Mocked repositories and GitHub client; nothing is posted.
  */
 class OutboxRefusalTest {

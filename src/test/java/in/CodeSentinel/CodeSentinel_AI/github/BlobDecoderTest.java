@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Phase J5: bytes to text with the JDK only (BOM, strict UTF-8, windows-1252, binary). */
+/** Bytes to text with the JDK only (BOM, strict UTF-8, windows-1252, binary). */
 class BlobDecoderTest {
 
     private static byte[] withPrefix(byte[] prefix, byte[] body) {

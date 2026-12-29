@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 
 /**
- * Part 12: {@link McpExposureGuard}. Plain Spring contexts and an in-memory stateless MCP server built with a mocked
+ * {@link McpExposureGuard}. Plain Spring contexts and an in-memory stateless MCP server built with a mocked
  * transport: no web server, no network, no database.
  */
 class McpExposureGuardTest {

@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import { loadGitHubAppInfo } from '../../lib/githubAppInfo';
 
 /**
- * Phase O2: in GitHub App mode, the link to install the CodeSentinel GitHub App (from the backend's configuration,
+ * In GitHub App mode, the link to install the CodeSentinel GitHub App (from the backend's configuration,
  * never a hard-coded host; https only). Renders nothing in OAuth mode or when no link is configured.
  */
 export function GitHubAppInstallLink({ className = '' }) {

@@ -102,7 +102,7 @@ class ChunkStoreTest {
         assertThat(ChunkStore.toVectorLiteral(new float[]{1f, 2.5f, -3f})).isEqualTo("[1.0,2.5,-3.0]");
     }
 
-    // ---- Phase J2: reuse lookup ----
+    // ---- reuse lookup ----
 
     @Test
     void theReuseLookupReadsOnlyThisRepositoryAndModelAndNeverTheContent() {

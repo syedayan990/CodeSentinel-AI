@@ -45,7 +45,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Part 9 Step 4, RAG chat: the question is guarded before any lookup or paid call, and the cleaned excerpts are
+ * RAG chat: the question is guarded before any lookup or paid call, and the cleaned excerpts are
  * the ones the model, the grounding check and the citations all use. Everything outside RagService is mocked
  * (no OpenAI, PostgreSQL or Redis); all credentials are fake.
  */
@@ -83,7 +83,7 @@ class RagGuardIntegrationTest {
         when(chatClient.prompt()).thenReturn(requestSpec);
         when(requestSpec.system(anyString())).thenReturn(requestSpec);
         when(requestSpec.user(anyString())).thenReturn(requestSpec);
-        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Phase H: per-request options
+        lenient().when(requestSpec.options(any())).thenReturn(requestSpec);   // Per-request options
         when(requestSpec.call()).thenReturn(callSpec);
     }
 
