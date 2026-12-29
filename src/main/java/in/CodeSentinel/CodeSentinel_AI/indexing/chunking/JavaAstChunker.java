@@ -103,7 +103,7 @@ public class JavaAstChunker {
                 }
             }
 
-            // Issue 5: the TYPE chunk's lines are the declaration header only (first javadoc / annotation line to the
+            // The TYPE chunk's lines are the declaration header only (first javadoc / annotation line to the
             // line with the opening brace), not the whole class; its content is the overview below.
             int headerStart = Math.min(typeBegin, type.getComment()
                     .flatMap(Node::getBegin)

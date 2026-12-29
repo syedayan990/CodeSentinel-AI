@@ -18,7 +18,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Part 12: HTTP Basic protection for the Prometheus scrape endpoint ({@code /actuator/prometheus} on the
+ * HTTP Basic protection for the Prometheus scrape endpoint ({@code /actuator/prometheus} on the
  * management port, {@code management.server.port}, 8081 by default; never tunnelled).
  *
  * <p>This chain matches ONLY the Prometheus endpoint and runs before the existing {@code /api/**} chain (order 1)

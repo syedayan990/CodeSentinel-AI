@@ -19,7 +19,7 @@ public interface GitHubTokenSource {
     <T> T withToken(long userId, TokenCallback<T> callback);
 
     /**
-     * Phase O2: as {@link #withToken}, for a call on one repository with a known purpose. In GitHub App mode the
+     * As {@link #withToken}, for a call on one repository with a known purpose. In GitHub App mode the
      * token is an installation token narrowed to that repository and purpose; by default (and in OAuth mode) it is
      * exactly {@link #withToken}.
      */

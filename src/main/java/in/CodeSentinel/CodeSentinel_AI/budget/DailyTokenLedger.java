@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * Shared per-user daily token budget (Part 10 Stage 2). Every billable model call is wrapped as
+ * Shared per-user daily token budget. Every billable model call is wrapped as
  * {@code reserve -> call -> settle}:
  *
  * <ol>
@@ -33,7 +33,7 @@ import java.util.Objects;
  *
  * <p><b>Scope.</b> Counted: RAG chat completions (blocking and streaming), RAG question embeddings, agent review
  * calls and action-drafting calls. Explicitly NOT counted here: repository-indexing embeddings ({@code ChunkEmbedder}),
- * which are bounded by {@code app.indexing.*} (files and bytes per index) and, since Phase J, by their OWN per-user
+ * which are bounded by {@code app.indexing.*} (files and bytes per index) and by their OWN per-user
  * daily budget ({@code IndexingBudget}, {@code app.budget.daily-index-tokens-per-user}, separate Redis keys) - never
  * by this chat budget; and the opt-in operator startup check {@code EmbeddingStartupCheck} (one fixed sentence, off by
  * default, no user). {@code BudgetWiringTest} pins this list: a new model call site fails it until it is metered.

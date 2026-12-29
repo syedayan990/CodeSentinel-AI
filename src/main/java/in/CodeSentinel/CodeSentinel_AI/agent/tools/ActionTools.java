@@ -246,7 +246,7 @@ public final class ActionTools {
 
                     checkBody(body);
 
-                    // Part 9: invisible Unicode is refused before the secret check (raw title, not the
+                    // Invisible Unicode is refused before the secret check (raw title, not the
                     // stripped one, so nothing hidden at either end can slip through).
                     if (ActionContentGuard.containsHiddenText(title)
                             || ActionContentGuard.containsHiddenText(body)) {
@@ -332,7 +332,7 @@ public final class ActionTools {
 
                     checkBody(body);
 
-                    // Part 9: invisible Unicode is refused before the secret check.
+                    // Invisible Unicode is refused before the secret check.
                     if (ActionContentGuard.containsHiddenText(body)) {
 
                         throw new ToolInputException(

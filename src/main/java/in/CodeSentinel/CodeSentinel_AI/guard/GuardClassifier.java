@@ -28,7 +28,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Phase O1: an OPTIONAL second opinion for user texts that passed the input-guard patterns but still look like an
+ * An OPTIONAL second opinion for user texts that passed the input-guard patterns but still look like an
  * instruction to the assistant ({@link InputGuard#suspicion} at or above {@link InputGuard#CLASSIFIER_THRESHOLD}).
  * Off by default ({@code codesentinel.guard.classifier.enabled=false}); when on, a small model
  * ({@code gpt-5.4-nano} by default) answers INJECTION or SAFE.

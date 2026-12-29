@@ -18,7 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Part 10 Phase 1: keys for the (later) answer cache. A pure, deterministic utility: nothing here stores, logs or
+ * Keys for the (later) answer cache. A pure, deterministic utility: nothing here stores, logs or
  * returns the question text; only lower-case hex SHA-256 hashes leave this class (the format V9's
  * {@code answer_cache.question_hash} / {@code guard_hash} constraints require).
  *
@@ -45,7 +45,7 @@ public final class QuestionKey {
     /**
      * Words that flip or narrow the meaning of an otherwise identical question, as inflection -> base form
      * ("allow", "allows", "allowed" are one guard token). Question words (where, which, how, kahan, ...) are
-     * deliberately NOT here: paraphrases change them all the time.
+     * NOT here: paraphrases change them all the time.
      */
     static final Map<String, String> POLARITY = polarityForms();
 
@@ -84,7 +84,7 @@ public final class QuestionKey {
     }
 
     /**
-     * Part 10: roles and parties ("admin" vs "user", "caller" vs "callee", "parent" vs "child"): a question about one
+     * Roles and parties ("admin" vs "user", "caller" vs "callee", "parent" vs "child"): a question about one
      * never answers a question about the other. Plural forms map to the singular.
      */
     static final Map<String, String> ROLES = roleForms();
@@ -109,7 +109,7 @@ public final class QuestionKey {
     }
 
     /**
-     * Part 10: relations whose direction matters ("who calls X" vs "what does X call", "A extends B" vs "B extends
+     * Relations whose direction matters ("who calls X" vs "what does X call", "A extends B" vs "B extends
      * A"), as inflection -> base. Together with {@link #DIRECTIONS} they make the guard order-sensitive.
      */
     static final Map<String, String> RELATIONS = relationForms();
@@ -143,19 +143,19 @@ public final class QuestionKey {
         return Map.copyOf(m);
     }
 
-    /** Part 10: direction words that flip who acts on whom ("called BY X", "convert A TO B", "FROM"). */
+    /** Direction words that flip who acts on whom ("called BY X", "convert A TO B", "FROM"). */
     static final Set<String> DIRECTIONS = Set.of("to", "from", "by", "into", "via", "onto");
 
     private static final Pattern GUARD_WORD = Pattern.compile("[a-z_$][\\w$]*(?:[.#][a-z_$][\\w$]*)*(?:'t)?|\\d+(?:\\.\\d+)?");
 
     /**
-     * Part 10: phrases that only look like guard words. "according to PetValidator" names a source, not a
+     * Phrases that only look like guard words. "according to PetValidator" names a source, not a
      * direction, so its "to" must not become {@code dir:to}.
      */
     private static final Pattern NOT_A_DIRECTION = Pattern.compile("\\baccording to\\b");
 
     /**
-     * Part 10: qualifiers whose position relative to a single, once-mentioned anchor carries no meaning
+     * Qualifiers whose position relative to a single, once-mentioned anchor carries no meaning
      * ("maximum length ... PetValidator" = "PetValidator ... at most"). Every other token (scope, ordinal, temporal,
      * containment, action verbs, relations, directions and any future token) is order-sensitive: fail closed.
      */
@@ -189,7 +189,7 @@ public final class QuestionKey {
     }
 
     /**
-     * SHA-256 (64 lower-case hex) of the question's guard: the sorted guard tokens plus (Part 10) the ORDER in which
+     * SHA-256 (64 lower-case hex) of the question's guard: the sorted guard tokens plus the ORDER in which
      * they occur, so a semantic hit needs the same identifiers, numbers, polarity, roles and relations in the same
      * direction.
      *
@@ -220,7 +220,7 @@ public final class QuestionKey {
     }
 
     /**
-     * Part 10: whether a question may be matched by meaning (semantic cache) at all: it must name at least one code
+     * Whether a question may be matched by meaning (semantic cache) at all: it must name at least one code
      * identifier. Questions without one ("how does login work" vs "how does logout work") embed close together but
      * have no identifier that the guard can compare, so they only ever use the exact cache.
      */

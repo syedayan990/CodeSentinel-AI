@@ -31,7 +31,7 @@ public record AgentRunResponse(
         Instant finishedAt,
         ReviewReport result,
         List<Step> steps,
-        /* Part 9 (V8 agent_runs.taint_labels): what untrusted content the run's model saw; sorted names. */
+        /* agent_runs.taint_labels: what untrusted content the run's model saw; sorted names. */
         List<String> taintLabels
 ) {
 

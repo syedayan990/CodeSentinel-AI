@@ -12,7 +12,7 @@ import java.time.Duration;
 import java.util.Base64;
 
 /**
- * Phase O2: the GitHub App's own JSON Web Token (RS256), used ONLY to look up an installation and to mint installation
+ * The GitHub App's own JSON Web Token (RS256), used ONLY to look up an installation and to mint installation
  * tokens. Claims, as GitHub requires: {@code iat} 60 seconds in the past (clock drift), {@code exp} at most 10 minutes
  * after {@code iat} (we use 9), {@code iss} the App ID.
  *

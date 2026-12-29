@@ -34,13 +34,13 @@ public class RepoIndexer {
     private final ChunkStore chunkStore;
     private final IndexingProperties props;
     private final String embeddingModelName;
-    /** Part 11: webhook jobs re-index only changed files (null = always full). */
+    /** Webhook jobs re-index only changed files (null = always full). */
     private final IncrementalIndexer incremental;
     /** Which files are indexed and in which order (shared with {@link IncrementalIndexer}). */
     private final IndexableFiles policy;
     /** Java AST, Markdown sections or line windows, by {@link #policy}. */
     private final FileChunker fileChunker;
-    /** Phase J3: retries rate-limited / transient GitHub responses (one session per job). */
+    /** Retries rate-limited / transient GitHub responses (one session per job). */
     private final GitHubRetrier retrier;
 
     /** The retrier configured by {@code app.indexing.github-retry.*}. */
@@ -78,7 +78,7 @@ public class RepoIndexer {
                 incremental, retrierFor(props));
     }
 
-    /** Phase J3: with an explicit retrier (tests pass one with a fake clock and sleeper). */
+    /** With an explicit retrier (tests pass one with a fake clock and sleeper). */
     public RepoIndexer(
             IndexingService indexingService,
             RepoRepository repoRepository,
@@ -129,7 +129,7 @@ public class RepoIndexer {
                             )
                     );
 
-            // Part 11: a webhook job first tries to re-index only the changed files.
+            // A webhook job first tries to re-index only the changed files.
             if (job.isIncremental() && incremental != null) {
                 if (incremental.run(job, repo)) {
                     return;
@@ -140,7 +140,7 @@ public class RepoIndexer {
 
             Long userId = job.getUserId();
             String fullName = repo.getFullName();
-            // Phase J3: one retry session (shared rate-limit gate + wait budget) for all GitHub calls of this job
+            // One retry session (shared rate-limit gate + wait budget) for all GitHub calls of this job
             GitHubRetrier.Session github = retrier.session();
 
             // Fetch latest commit from GitHub.
@@ -212,8 +212,8 @@ public class RepoIndexer {
             int[] processed = {0};
             int[] binary = {0};
 
-            // Phase J3: up to fetch-concurrency blob requests in flight, retried as GitHubRetrier allows; results are
-            // processed here in the capped order. Phase J5: a binary file is skipped and counted.
+            // Up to fetch-concurrency blob requests in flight, retried as GitHubRetrier allows; results are
+            // processed here in the capped order. A binary file is skipped and counted.
             BlobFetcher.fetchInOrder(files, props.fetchConcurrency(),
                     file -> github.call(() -> gitHub.getBlobText(userId, fullName, file.sha())),
                     (file, fetched) -> {
@@ -257,7 +257,7 @@ public class RepoIndexer {
                     IndexPhase.EMBEDDING
             );
 
-            // Phase J: reuse stored vectors of this repository (same model, same content hash); embed only the
+            // Reuse stored vectors of this repository (same model, same content hash); embed only the
             // misses, after reserving their estimated tokens on the user's daily indexing budget.
             ChunkEmbedder.Run run = new ChunkEmbedder.Run(repo.getId(), userId, embeddingModelName);
             List<EmbeddedChunk> embedded =
@@ -302,10 +302,10 @@ public class RepoIndexer {
             log.error("Job {} failed", jobId, e);
 
             if (job.isWebhookTriggered()) {
-                // Part 11: the previous index is intact; keep the repository READY.
+                // The previous index is intact; keep the repository READY.
                 indexingService.markJobFailedKeepRepo(jobId, safeMessage(e));
             } else if (hasCompletePreviousIndex(job.getRepoId())) {
-                // Phase J: a failed RE-index leaves the previous index untouched (it is replaced only in the final
+                // A failed RE-index leaves the previous index untouched (it is replaced only in the final
                 // transaction), so the repository goes back to READY; the job keeps the safe reason for the UI.
                 indexingService.markJobFailedRestoreReady(jobId, safeMessage(e));
             } else {

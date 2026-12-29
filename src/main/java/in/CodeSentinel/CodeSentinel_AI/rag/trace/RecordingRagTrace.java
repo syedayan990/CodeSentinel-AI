@@ -49,7 +49,7 @@ public final class RecordingRagTrace implements RagTrace {
     private final LongSupplier nanoClock;
     private final PreCallListener listener;
     private final long startNanos;
-    /** Milestone 1: correlation id, endpoint and the one-shot completion listener (all null in the eval harness). */
+    /** Correlation id, endpoint and the one-shot completion listener (all null in the eval harness). */
     private final String traceId;
     private final Endpoint endpoint;
     private final Consumer<TraceSnapshot> onComplete;
@@ -298,7 +298,7 @@ public final class RecordingRagTrace implements RagTrace {
             String failureCode,
             Outcome outcome,
             int accountingAnomalies,
-            // Milestone 1 (null / empty in the eval harness):
+            // Diagnostics (null / empty in the eval harness):
             String traceId,
             Endpoint endpoint,
             Long repoId,

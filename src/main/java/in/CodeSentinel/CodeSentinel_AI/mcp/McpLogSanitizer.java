@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * Part 12: keeps MCP request content out of the server log.
+ * Keeps MCP request content out of the server log.
  *
  * <p>Two library log statements can carry fragments of an MCP request (tool arguments such as queries or paths) in an
  * exception message:

@@ -86,7 +86,7 @@ public class GroundingVerifier {
 
     /**
      * As {@link #verify(String, List)}, with the answer-policy gap line ({@link GapLine}, "Not shown in the indexed
-     * code: ...") exempt from the citation rule. Its check is deliberately light: every code identifier it names must
+     * code: ...") exempt from the citation rule. Its check is light: every code identifier it names must
      * appear in the question (the user's own words) or somewhere in the supplied excerpts; an identifier from
      * nowhere is an invented one ({@link Outcome#UNSUPPORTED_IDENTIFIER}).
      *
@@ -149,7 +149,7 @@ public class GroundingVerifier {
     private record Claim(String text, Set<Integer> ids) {
     }
 
-    // ---- Phase H: Markdown structure ----------------------------------------------------
+    // ---- Markdown structure ----------------------------------------------------
 
     /** A Markdown heading line: its text after the hashes. */
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*)$");

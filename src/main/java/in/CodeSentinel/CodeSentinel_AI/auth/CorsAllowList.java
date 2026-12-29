@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Phase L2: optional CORS for split deployments ({@code APP_CORS_ALLOWED_ORIGINS}, comma separated). The default is
+ * Optional CORS for split deployments ({@code APP_CORS_ALLOWED_ORIGINS}, comma separated). The default is
  * EMPTY = disabled: the app is same-origin behind the reverse proxy and needs no CORS at all.
  *
  * <p>When set, only {@code /api/**} answers CORS, only for exactly the listed origins (scheme://host[:port], no path,

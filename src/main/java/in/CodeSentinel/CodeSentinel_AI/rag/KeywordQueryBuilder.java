@@ -36,7 +36,7 @@ public class KeywordQueryBuilder {
             "karta", "karti", "karte", "kar", "raha", "rahi", "rahe", "hota", "hoti", "hote",
             "batao", "samjhao", "mujhe", "hum", "tum", "apna", "wala", "wali", "wale",
 
-            // Hinglish, added by the AI/RAG answer-policy fix (issue 9): question words, verbs, postpositions
+            // Hinglish question words, verbs, postpositions
             "kaisa", "kyu", "kaha", "kaunsa", "kaunsi", "ho", "mai", "par", "pe", "isko", "usko",
             "bata", "samjha", "dikhao", "bhi", "sirf"
     );

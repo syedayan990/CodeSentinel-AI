@@ -28,9 +28,9 @@ public class ChunkEmbedder {
     public static final int DIMENSIONS = 1536;
 
     /**
-     * Phase J: version of what goes into an embedding besides the text itself (request options, text format). The
+     * Version of what goes into an embedding besides the text itself (request options, text format). The
      * reuse key is {@code (repo_id, embedding_model, content_hash)}; while this stays at
-     * {@link #INITIAL_EMBEDDING_FORMAT_VERSION} the hash is exactly SHA-256 of the embedded text (as before Phase J, so
+     * {@link #INITIAL_EMBEDDING_FORMAT_VERSION} the hash is exactly SHA-256 of the embedded text (so
      * existing rows stay reusable). Bump it when anything that changes a vector for the same text and model changes:
      * every hash then changes and nothing old is reused (one full re-embed).
      */
@@ -42,7 +42,7 @@ public class ChunkEmbedder {
 
     private final EmbeddingModel embeddingModel;
     private final IndexingProperties props;
-    /** Phase J: stored vectors (null: no reuse). */
+    /** Stored vectors (null: no reuse). */
     private final ChunkStore store;
     private final IndexingBudget budget;
 
@@ -64,7 +64,7 @@ public class ChunkEmbedder {
     }
 
     /**
-     * One job's embedding run (Phase J): whose repository and budget, which model, and what it cost. The counters are
+     * One job's embedding run: whose repository and budget, which model, and what it cost. The counters are
      * filled by {@link #embedAll(List, Run)}; numbers only, never content.
      */
     public static final class Run {
@@ -105,7 +105,7 @@ public class ChunkEmbedder {
     }
 
     /**
-     * Phase J: like {@link #embedAll(List)}, but a chunk whose content hash already has a vector of the same model in
+     * Like {@link #embedAll(List)}, but a chunk whose content hash already has a vector of the same model in
      * the SAME repository reuses it, and only the misses are embedded (equal texts within the job once). Before the
      * first provider call the misses' estimated tokens are reserved on the job user's daily indexing budget; if that
      * is refused (or Redis is down) nothing is embedded and the exception propagates, so the caller never replaces

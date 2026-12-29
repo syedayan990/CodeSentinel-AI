@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Part 11: POST /api/webhooks/github.
+ * POST /api/webhooks/github.
  * <p>
  * GitHub cannot send a JWT. The HMAC signature is the authentication
  * mechanism, so it is verified against the exact raw request bytes.

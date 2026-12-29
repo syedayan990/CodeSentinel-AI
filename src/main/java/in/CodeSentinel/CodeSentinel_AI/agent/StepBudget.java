@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Run-scoped step budget. One invocation of one agent tool consumes exactly one step, whether it succeeds,
  * fails or is rejected for invalid input. Step numbers are allocated atomically (1, 2, ... max) and are
  * never reused, so concurrent tool calls cannot share a number and no call can run past the limit.
- * There is deliberately no reset: a new run gets a new budget.
+ * There is no reset: a new run gets a new budget.
  */
 public final class StepBudget {
 

@@ -22,7 +22,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Part 10: Answers pure "where is X?" questions directly from the
+ * Answers pure "where is X?" questions directly from the
  * repository symbol index.
  * <p>
  * No embedding or model call is required for a successful lookup.
@@ -264,7 +264,7 @@ public class SymbolIndexTool {
             return Optional.empty();
         }
 
-        // Answer-policy fix issue 4: an overview question ("explain this repo", "project kya karta hai") is never a
+        // An overview question ("explain this repo", "project kya karta hai") is never a
         // symbol look-up; it needs the repository map and the model.
         if (QuestionIntent.isOverview(question)) {
             return Optional.empty();
@@ -447,7 +447,7 @@ public class SymbolIndexTool {
 
         String answerText = text(symbols);
 
-        // Fail closed: text the Part 9 output guard would change falls back to normal RAG.
+        // Fail closed: text the output guard would change falls back to normal RAG.
         if (OutputGuard.needsSanitizing(answerText)) {
             return Optional.empty();
         }

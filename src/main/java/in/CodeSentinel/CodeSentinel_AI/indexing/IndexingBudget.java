@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 
 /**
- * Phase J: per-user DAILY budget for repository-indexing embeddings, separate from the chat budget (different Redis
+ * Per-user DAILY budget for repository-indexing embeddings, separate from the chat budget (different Redis
  * keys {@code codesentinel:index-budget:...}, different limit {@code app.budget.daily-index-tokens-per-user}, same
  * {@code app.budget.enabled} switch). It reuses {@link RedisDailyTokenLedger} (atomic reserve -> settle, UTC day,
  * FAIL CLOSED when Redis is unavailable: {@code BudgetUnavailableException}, no embedding call).
@@ -28,7 +28,7 @@ public class IndexingBudget {
     static final String PURPOSE = "indexing";
 
     private final DailyTokenLedger ledger;
-    /** Phase K: the daily limit, for GET /api/me/usage (0 when unknown). */
+    /** The daily limit, for GET /api/me/usage (0 when unknown). */
     private final long limit;
 
     @Autowired
@@ -53,7 +53,7 @@ public class IndexingBudget {
         return limit;
     }
 
-    /** Phase K: tokens charged today, or null when the budget is off or Redis cannot be read. Read-only. */
+    /** Tokens charged today, or null when the budget is off or Redis cannot be read. Read-only. */
     public Long usedToday(long userId) {
         if (!(ledger instanceof RedisDailyTokenLedger redisLedger)) {
             return null;

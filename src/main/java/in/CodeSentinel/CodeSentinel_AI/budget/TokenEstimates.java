@@ -15,7 +15,7 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * Daily-budget reservation sizes (Part 10): a conservative UPPER BOUND on the tokens one request can be billed, so
+ * Daily-budget reservation sizes: a conservative UPPER BOUND on the tokens one request can be billed, so
  * that admission against the daily limit holds for actual usage, not only for an estimate.
  *
  * <p><b>Why bytes bound tokens.</b> OpenAI's chat and embedding models use byte-level BPE tokenizers: every content
@@ -33,7 +33,7 @@ import java.util.List;
  * reservation, the ledger still charges the real figure, counts the excess as overage and logs an ERROR (see
  * {@link RedisDailyTokenLedger}), so a wrong assumption is visible rather than hidden.
  *
- * <p>The agent's RUN budget ({@code agent.TokenBudget}) deliberately keeps its own, smaller 2-bytes-per-token
+ * <p>The agent's RUN budget ({@code agent.TokenBudget}) keeps its own, smaller 2-bytes-per-token
  * estimate; only the shared daily admission uses this bound.
  */
 public final class TokenEstimates {

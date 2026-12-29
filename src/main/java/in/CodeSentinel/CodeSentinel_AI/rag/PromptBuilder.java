@@ -19,7 +19,7 @@ public class PromptBuilder {
     public static final String PROMPT_VERSION = "answer-policy-v5";
 
     /*
-     * Phase H: the answer shape for the question type, in an <answer_shape> block between the excerpts (and the
+     * The answer shape for the question type, in an <answer_shape> block between the excerpts (and the
      * optional <conversation>) and the question. Fixed, server-generated text: the input guard accepts exactly
      * these bodies and nothing else. No '<' or '&' in them (they are not escaped).
      */
@@ -177,7 +177,7 @@ public class PromptBuilder {
     }
 
     /**
-     * As {@link #build(String, List)}, with the cleaned earlier turns of a follow-up question (issue 8) in a
+     * As {@link #build(String, List)}, with the cleaned earlier turns of a follow-up question in a
      * {@code <conversation>} block after the excerpts and before the question. The block is outside the
      * {@code max-context-chars} excerpt budget (it is bounded by the request validation: at most 3 turns of
      * 2,000 + 4,000 characters) and its text is XML-escaped like everything else.
@@ -187,7 +187,7 @@ public class PromptBuilder {
     }
 
     /**
-     * Phase H: as {@link #build(String, List, ConversationHistory)}, plus the fixed {@code <answer_shape>} block of
+     * As {@link #build(String, List, ConversationHistory)}, plus the fixed {@code <answer_shape>} block of
      * {@code shape} just before the question. {@code null} leaves the block out (the earlier envelope, still valid).
      */
     public BuiltPrompt build(String question, List<ScoredChunk> chunks, ConversationHistory history,
@@ -196,7 +196,7 @@ public class PromptBuilder {
     }
 
     /**
-     * Phase I: as {@link #build(String, List, ConversationHistory, QuestionIntent.Type)} with this call's excerpt
+     * As {@link #build(String, List, ConversationHistory, QuestionIntent.Type)} with this call's excerpt
      * budget ({@code app.rag.overview-max-context-chars} for an overview question).
      */
     public BuiltPrompt build(String question, List<ScoredChunk> chunks, ConversationHistory history,
@@ -225,7 +225,7 @@ public class PromptBuilder {
 
         for (ScoredChunk original : chunks) {
 
-            // Part 9: the model, the grounding check and the citations all use this CLEANED copy (it is what
+            // The model, the grounding check and the citations all use this CLEANED copy (it is what
             // goes into `included`): invisible Unicode removed, credentials masked as ****. Instruction-like
             // text stays visible as data. Scores, ids, paths, lines and commit are unchanged.
             ScoredChunk scoredChunk = cleaned(original);
@@ -374,7 +374,7 @@ public class PromptBuilder {
                     .append('"');
         }
 
-        // Phase I: a named file sent whole but cut by the budget says which of its lines are missing
+        // A named file sent whole but cut by the budget says which of its lines are missing
         String missing = NamedFileExcerpt.missingLines(chunk);
         if (missing != null) {
             prefix.append(" missing_lines=\"").append(escapeXmlAttribute(missing)).append('"');

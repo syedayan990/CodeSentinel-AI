@@ -89,7 +89,7 @@ public class ChunkStore {
     }
 
     /**
-     * Part 11: Incremental update in ONE transaction.
+     * Incremental update in ONE transaction.
      * <p>
      * Chunks and symbols of touchedPaths (changed, renamed or deleted files)
      * are removed. New chunks and symbols are inserted.
@@ -243,7 +243,7 @@ public class ChunkStore {
     static final int REUSE_LOOKUP_BATCH = 1000;
 
     /**
-     * Phase J: stored embeddings that may be reused, by content hash. Only rows of THIS repository and of THIS
+     * Stored embeddings that may be reused, by content hash. Only rows of THIS repository and of THIS
      * embedding model are read (never another user's or repository's vectors, never another model's). The hash is
      * of the exact text that was embedded (after index-time masking), so an equal hash means an equal input.
      * Uses idx_code_chunks_reuse (V12).

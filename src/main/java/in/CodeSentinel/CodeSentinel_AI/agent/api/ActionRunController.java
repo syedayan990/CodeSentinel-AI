@@ -134,7 +134,7 @@ public class ActionRunController {
     /**
      * Parses the source REVIEW run UUID.
      *
-     * <p>Malformed and non-canonical values deliberately return
+     * <p>Malformed and non-canonical values return
      * the same 404 response as an unknown source run.
      */
     private static UUID parseSourceRunId(String id) {

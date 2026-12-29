@@ -16,7 +16,7 @@ import java.util.List;
 public class RepoController {
 
     private final RepoService repoService;
-    /** Phase K: soft disconnect, latest job in the list, job history. */
+    /** Soft disconnect, latest job in the list, job history. */
     private final RepoDisconnectService disconnects;
     private final in.CodeSentinel.CodeSentinel_AI.indexing.IndexJobRepository jobs;
 
@@ -58,7 +58,7 @@ public class RepoController {
         Long userId = getUserId(jwt);
 
         List<Repo> repos = repoService.listConnected(userId);
-        // Phase K: the newest index job of each repository (one query), so the row details survive a reload
+        // The newest index job of each repository (one query), so the row details survive a reload
         java.util.Map<Long, in.CodeSentinel.CodeSentinel_AI.indexing.IndexJob> latest = repos.isEmpty()
                 ? java.util.Map.of()
                 : jobs.findLatestForRepos(repos.stream().map(Repo::getId).toList()).stream()
@@ -70,14 +70,14 @@ public class RepoController {
                 .toList();
     }
 
-    /** Phase K: soft disconnect. 204; 404 unknown / foreign / disconnected; 409 REPO_BUSY while indexing or reviewing. */
+    /** Soft disconnect. 204; 404 unknown / foreign / disconnected; 409 REPO_BUSY while indexing or reviewing. */
     @DeleteMapping("/{repoId}")
     public ResponseEntity<Void> disconnect(@AuthenticationPrincipal Jwt jwt, @PathVariable Long repoId) {
         disconnects.disconnect(getUserId(jwt), repoId);
         return ResponseEntity.noContent().build();
     }
 
-    /** Phase K: the repository's index jobs, newest first (page from 0, size 1..50, default 20). */
+    /** The repository's index jobs, newest first (page from 0, size 1..50, default 20). */
     @GetMapping("/{repoId}/index-jobs")
     public PageResponse<in.CodeSentinel.CodeSentinel_AI.indexing.IndexJobResponse> indexJobs(
             @AuthenticationPrincipal Jwt jwt,

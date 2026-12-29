@@ -11,7 +11,7 @@ public record RepoResponse(
         boolean isPrivate,
         RepoStatus status,
         Instant createdAt,
-        /* Phase K: the newest index job (null when none), so the job details survive a reload */
+        /* The newest index job (null when none), so the job details survive a reload */
         in.CodeSentinel.CodeSentinel_AI.indexing.IndexJobResponse latestJob
 ) {
 

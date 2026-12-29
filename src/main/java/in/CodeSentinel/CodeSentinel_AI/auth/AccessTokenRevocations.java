@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Phase K: revocation of still-valid access JWTs (they live at most {@code app.jwt.expiry}, 15 min).
+ * Revocation of still-valid access JWTs (they live at most {@code app.jwt.expiry}, 15 min).
  *
  * <ul>
  *   <li>Logout revokes one sign-in session: its {@code sid} is denied until every token of it has expired
@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *       ({@code codesentinel:auth:valid-after:<userId>} = epoch second; a token with {@code iat <=} it is rejected).</li>
  * </ul>
  *
- * <p><b>Redis down: fail OPEN</b> (decision 3): the check passes, a WARN is logged (at most once a minute, never a
+ * <p><b>Redis down: fail OPEN</b>: the check passes, a WARN is logged (at most once a minute, never a
  * token) and {@value #UNAVAILABLE_METRIC} is counted. Revocations made on THIS instance are also kept in memory and
  * always enforced. Refresh tokens stay authoritative in Postgres, so a revoked session cannot be renewed anyway.
  * Only ids and epoch seconds are stored.
@@ -124,7 +124,7 @@ public class AccessTokenRevocations implements OAuth2TokenValidator<Jwt> {
             return false;
         } catch (RuntimeException e) {
             unavailable("read", e);
-            return false;      // fail open (decision 3); local revocations were checked above
+            return false;      // fail open; local revocations were checked above
         }
     }
 

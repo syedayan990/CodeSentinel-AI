@@ -16,7 +16,7 @@ public record IndexJobResponse(
         String errorMessage,
         Instant startedAt,
         Instant finishedAt,
-        /* Part 11: FULL or INCREMENTAL, MANUAL or WEBHOOK, the diff base, and indexed files removed */
+        /* FULL or INCREMENTAL, MANUAL or WEBHOOK, the diff base, and indexed files removed */
         String mode,
         String triggerSource,
         String baseSha,
@@ -24,7 +24,7 @@ public record IndexJobResponse(
         /* V11: eligible files not indexed because max-files was reached, and whether that happened */
         int skippedFiles,
         boolean limitReached,
-        /* V12 (Phase J): up to 50 skipped paths (no contents), binary files skipped, and embedding reuse / cost */
+        /* V12: up to 50 skipped paths (no contents), binary files skipped, and embedding reuse / cost */
         java.util.List<String> skippedSample,
         int skippedBinary,
         int chunksReused,

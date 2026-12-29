@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * One previous turn of the current chat thread, sent by the client with a follow-up question (answer-policy fix,
- * issue 8). Nothing is stored server-side. Both texts are UNTRUSTED: the question is checked by the input guard, the
+ * One previous turn of the current chat thread, sent by the client with a follow-up question.
+ * Nothing is stored server-side. Both texts are UNTRUSTED: the question is checked by the input guard, the
  * answer has its citation markers stripped and credentials masked, and neither is ever evidence or citable.
  *
  * @param question the earlier question (1 to 2,000 characters, like {@link ChatRequest#question()})

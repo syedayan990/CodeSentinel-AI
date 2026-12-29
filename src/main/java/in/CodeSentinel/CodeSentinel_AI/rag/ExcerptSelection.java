@@ -14,7 +14,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 /**
- * Post-fusion excerpt selection (answer-policy fix, issue 3), applied by {@link HybridRetriever} to the fused
+ * Post-fusion excerpt selection, applied by {@link HybridRetriever} to the fused
  * candidate pool of both retrieval paths. Pure and deterministic: no I/O, no embedding or model call; the fused
  * (RRF) order stays the ranking.
  *

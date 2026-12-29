@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 import java.util.Objects;
 
 /**
- * Per-user daily token budget as seen from the optimize package (Part 10).
+ * Per-user daily token budget as seen from the optimize package.
  *
  * <p>This is NOT a second ledger: it has no counters and no Redis keys of its own. Every operation goes to the one
  * shared {@link DailyTokenLedger} bean ({@code budget.BudgetConfiguration}: {@code RedisDailyTokenLedger}, or

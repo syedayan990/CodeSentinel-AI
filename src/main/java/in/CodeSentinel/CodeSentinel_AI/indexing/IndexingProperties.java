@@ -8,8 +8,8 @@ import java.time.Duration;
 /**
  * @param includeTests     index test sources ({@code src/test/**}, {@code **}{@code /test/**}) too; default false
  *                         (see {@link IndexableFiles})
- * @param fetchConcurrency Phase J: GitHub blob fetches in flight per job (default 4, 1..16)
- * @param githubRetry      Phase J: retry of rate-limited / transient GitHub responses (see {@link GitHubRetry})
+ * @param fetchConcurrency GitHub blob fetches in flight per job (default 4, 1..16)
+ * @param githubRetry      retry of rate-limited / transient GitHub responses (see {@link GitHubRetry})
  */
 @ConfigurationProperties(prefix = "app.indexing")
 public record IndexingProperties(
@@ -61,13 +61,13 @@ public record IndexingProperties(
         githubRetry = githubRetry == null ? GitHubRetry.defaults() : githubRetry;
     }
 
-    /** Without the Phase J settings (tests and older callers): defaults. */
+    /** With default caps and indexing budget. */
     public IndexingProperties(String queueKey, int maxFiles, long maxFileBytes, int embedBatchSize, long debugDelayMs,
                               boolean includeTests) {
         this(queueKey, maxFiles, maxFileBytes, embedBatchSize, debugDelayMs, includeTests, null, null);
     }
 
-    /** Without {@code include-tests} (tests and older callers): test sources are excluded. */
+    /** Without {@code include-tests}: test sources are excluded. */
     public IndexingProperties(String queueKey, int maxFiles, long maxFileBytes, int embedBatchSize, long debugDelayMs) {
         this(queueKey, maxFiles, maxFileBytes, embedBatchSize, debugDelayMs, false);
     }

@@ -54,7 +54,7 @@ public sealed interface RagStreamEvent {
     /**
      * Final event. {@code answer} is always the complete, sanitized final answer
      * (the not-found message when {@code found} is false); clients should treat it
-     * as authoritative. {@code answeredBy} (Part 10) is the route that produced it,
+     * as authoritative. {@code answeredBy} is the route that produced it,
      * as in {@link ChatAnswer#answeredBy()}; null when the event was built without it.
      */
     record Done(
@@ -82,13 +82,13 @@ public sealed interface RagStreamEvent {
             this(found, grounded, citations, usage, model, latencyMs, answer, null);
         }
 
-        /** Without {@code truncated} (answer-policy fix issue 7). */
+        /** Without {@code truncated}. */
         public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
                     long latencyMs, String answer, String answeredBy) {
             this(found, grounded, citations, usage, model, latencyMs, answer, answeredBy, false);
         }
 
-        /** Without suggestions (Phase H). */
+        /** Without suggestions. */
         public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
                     long latencyMs, String answer, String answeredBy, Boolean truncated) {
             this(found, grounded, citations, usage, model, latencyMs, answer, answeredBy, truncated, List.of());
@@ -111,7 +111,7 @@ public sealed interface RagStreamEvent {
     }
 
     /**
-     * Phase I: one preparation step, sent as the {@code status} event while the answer is prepared and while the
+     * One preparation step, sent as the {@code status} event while the answer is prepared and while the
      * model thinks. {@code detail} holds counts only (never question, path or excerpt text); {@code elapsedMs} counts
      * from the start of the request. Older clients ignore the event.
      */

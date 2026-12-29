@@ -96,7 +96,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
     /** How long shutdown waits for terminal events to be flushed. */
     static final Duration SHUTDOWN_FLUSH = Duration.ofSeconds(2);
 
-    /** Phase I: a thinking heartbeat starts after this long without visible text ... */
+    /** A thinking heartbeat starts after this long without visible text ... */
     static final Duration THINKING_QUIET = Duration.ofSeconds(2);
     /** ... and repeats this often, so the client's clock keeps moving. */
     static final Duration THINKING_BEAT = Duration.ofSeconds(1);
@@ -135,13 +135,13 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
 
     private final RagService ragService;
     private final CitationExtractor citations;
-    /** Part 12: answer-route counter for completed streams (never fails a stream). */
+    /** Answer-route counter for completed streams (never fails a stream). */
     private final CodeSentinelMetrics metrics;
     private final RagStreamProperties props;
     private final Scheduler scheduler;
     private final Executor writer;
     private final ExecutorService ownedWriter;
-    /** Phase I: runs the preparation of admitted requests (virtual threads in production). */
+    /** Runs the preparation of admitted requests (virtual threads in production). */
     private final Executor preparer;
     private final ExecutorService ownedPreparer;
 
@@ -151,7 +151,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
     private volatile boolean running;
     private volatile boolean shuttingDown;
 
-    /** Without Part 12 metrics. */
+    /** Without metrics. */
     public RagStreamService(RagService ragService, CitationExtractor citations, RagStreamProperties props) {
         this(ragService, citations, props, CodeSentinelMetrics.NOOP);
     }
@@ -212,12 +212,12 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
         return pool;
     }
 
-    /** Phase I: the deadline counts from admission (the same instant {@link RagService.Prepared} keeps). */
+    /** The deadline counts from admission (the same instant {@link RagService.Prepared} keeps). */
     public Duration remaining(RagService.Admission admission) {
         return props.maxDuration().minusNanos(System.nanoTime() - admission.startNanos());
     }
 
-    /** Phase I: servlet async timeout for a stream that starts from an admission. */
+    /** Servlet async timeout for a stream that starts from an admission. */
     public long transportTimeoutMillis(RagService.Admission admission) {
         Duration left = remaining(admission);
         if (left.isNegative()) {
@@ -251,9 +251,9 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
     }
 
     /**
-     * Phase I: starts a stream for an admitted request and prepares the answer AFTER the response started, sending
+     * Starts a stream for an admitted request and prepares the answer AFTER the response started, sending
      * {@code status} events (understanding, rewriting, searching, reading, thinking, writing). A preparation failure
-     * becomes the {@code error} event with the same code and message as the HTTP error it used to be.
+     * becomes the {@code error} event with the same code and message as the HTTP error of {@code /api/chat}.
      */
     public Handle start(RagService.Admission admission, Sink sink) {
         Session session = new Session(admission, sink);
@@ -352,7 +352,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
         private RagService.Prepared prepared;
         private final Sink sink;
         private StreamingTextGate gate;
-        // Phase I: known from admission, before the answer is prepared
+        // Known from admission, before the answer is prepared
         private final Long userId;
         private final Long repoId;
         private final long startNanos;
@@ -414,7 +414,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             enqueue(new RagStreamEvent.Status(stage, detail, elapsedMs()));
         }
 
-        /** Phase I: understanding at once, then the preparation steps on the preparation executor, then run(). */
+        /** Understanding at once, then the preparation steps on the preparation executor, then run(). */
         void prepareThenRun(RagService.Admission admission) {
             active.add(this);
             if (shuttingDown) {
@@ -450,7 +450,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             try {
                 p = ragService.prepareAdmitted(admission, progress);
             } catch (ApiException e) {
-                // the same code and message the HTTP error had before Phase I (budget, embedding, provider ...)
+                // the same code and message as the HTTP error (budget, embedding, provider ...)
                 fail(e.getCode(), e.getMessage(), "prepare_failed");
                 return;
             } catch (DataIntegrityViolationException e) {
@@ -488,7 +488,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
 
             if (prepared.isShortCircuited()) {
                 // answered without generation: the final answer goes out as the done event, labelled with its route
-                // (Part 10 answeredBy: not_found_gate, cache, semantic_cache or symbol_index, as set by RagService)
+                // (answeredBy: not_found_gate, cache, semantic_cache or symbol_index, as set by RagService)
                 finish(RagStreamEvent.Done.of(prepared.notFoundAnswer()), prepared.notFoundAnswer().answeredBy());
                 return;
             }
@@ -499,7 +499,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
                 return;
             }
 
-            // Phase I: the model call starts; until the first visible text a heartbeat keeps the client's clock
+            // The model call starts; until the first visible text a heartbeat keeps the client's clock
             // moving (after 2 s, every second), with the elapsed time only.
             status(RagStreamEvent.Status.THINKING, null);
             thinkingBeat = Flux.interval(THINKING_QUIET, THINKING_BEAT, scheduler)
@@ -545,7 +545,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
                     case IDLE -> fail(CODE_IDLE, "The AI model stopped responding. Please try again.", "idle_timeout");
                     case DEADLINE -> fail(CODE_TIMEOUT, "The answer took too long. Please try again.", "deadline");
                     case ERROR -> {
-                        // Part 10: a budget refusal at subscription (no provider request was made) keeps its own
+                        // A budget refusal at subscription (no provider request was made) keeps its own
                         // code: daily budget used up, or accounting unavailable (fail closed).
                         if (s.error() instanceof DailyBudgetExceededException e) {
                             log.info("RAG stream refused by daily token budget requestId={} userId={}",
@@ -609,7 +609,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             }
         }
 
-        /** Phase I: the first visible text: the writing step, and the thinking heartbeat ends. */
+        /** The first visible text: the writing step, and the thinking heartbeat ends. */
         private void writingStarts() {
             if (!wroteText) {
                 wroteText = true;
@@ -637,7 +637,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
 
         private void onProviderComplete() {
 
-            // Issue 7, same rule as /api/chat: stopped at the output limit before any text = ANSWER_TOO_LONG.
+            // Same rule as /api/chat: stopped at the output limit before any text = ANSWER_TOO_LONG.
             if (lengthFinish && (!gate.sawText() || gate.rawText().isBlank())) {
                 metrics.chatTruncated(CodeSentinelMetrics.CHANNEL_STREAM, false);
                 fail(RagService.ANSWER_TOO_LONG, RagService.ANSWER_TOO_LONG_MESSAGE, "too_long_no_text");
@@ -706,7 +706,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
         /** Keeps the latest real model name and usage. Never invents token counts. */
         private void captureMetadata(ChatResponse response) {
 
-            // Issue 7: the finish reason arrives on the last content chunk; "length" = cut at max_completion_tokens.
+            // The finish reason arrives on the last content chunk; "length" = cut at max_completion_tokens.
             if (RagService.isLengthFinish(RagService.finishReason(response))) {
                 lengthFinish = true;
             }
@@ -839,7 +839,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             }
             outcome = why;
             if (event instanceof RagStreamEvent.Done done) {
-                // Part 12: exactly once per answered stream (the compareAndSet above), by answer route
+                // Exactly once per answered stream (the compareAndSet above), by answer route
                 metrics.chatAnswered(done.answeredBy(), CodeSentinelMetrics.CHANNEL_STREAM);
             }
             if (tracing && event instanceof RagStreamEvent.Failure f) {
@@ -955,7 +955,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             if (closed.compareAndSet(false, true)) {
                 active.remove(this);
                 if (tracing) {
-                    // Milestone 1: the stream is completely over (every terminal path ends here exactly once):
+                    // The stream is completely over (every terminal path ends here exactly once):
                     // finish the trace and emit its single diagnostic event, then correlate the summary line.
                     trace.complete();
                     log.info("RAG stream requestId={} traceId={} userId={} repoId={} outcome={} tokenEvents={} rawChars={}",

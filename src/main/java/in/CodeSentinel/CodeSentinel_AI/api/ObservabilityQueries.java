@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Phase L1: read-only aggregates of ONE user's own activity for {@code GET /api/me/observability}. Every query is
+ * Read-only aggregates of ONE user's own activity for {@code GET /api/me/observability}. Every query is
  * filtered by {@code user_id = ?} and a bounded {@code created_at >= ?} on the existing per-user indexes
  * ({@code idx_index_jobs_user_id}, {@code idx_agent_runs_user_created}, {@code idx_approvals_user_created}); none reads
  * {@code code_chunks}, a goal, a prompt, a body or any other text. Days are UTC calendar days.

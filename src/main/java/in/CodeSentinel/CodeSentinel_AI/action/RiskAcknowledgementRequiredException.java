@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Part 9: the proposal is based on repository text that tried to instruct the model, or the proposed text
+ * The proposal is based on repository text that tried to instruct the model, or the proposed text
  * itself carries risks (external links, images, @mentions, instruction-like text, invisible characters).
  *
  * <p>Rendered as HTTP 409 with {@code taintLabels} and {@code riskFlags}. The human must read the

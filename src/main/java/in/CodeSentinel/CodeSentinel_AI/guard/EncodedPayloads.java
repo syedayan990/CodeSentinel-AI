@@ -13,10 +13,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Phase O1, detection layer 3: finds base64, hex and URL-encoded chunks in a text and decodes each ONCE, so the
+ * Detection layer 3: finds base64, hex and URL-encoded chunks in a text and decodes each ONCE, so the
  * injection patterns can also run on what they hide. For matching only: the original text is never changed.
  *
- * <p>Bounded on purpose: decoding is never recursive (a payload inside a decoded payload is not decoded again), at
+ * <p>Bounded: decoding is never recursive (a payload inside a decoded payload is not decoded again), at
  * most {@link #MAX_PAYLOADS} chunks per text are decoded, a chunk longer than {@link #MAX_CHUNK_CHARS} is ignored,
  * and only a result that is valid UTF-8 and mostly readable text counts (so a SHA, a UUID or a long identifier,
  * which decode to binary noise, is skipped). Short chunks are ignored, so "aGVsbG8=" in a question about code is

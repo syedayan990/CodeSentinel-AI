@@ -18,7 +18,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Part 12: the one entry point for CodeSentinel business metrics (Micrometer; exported by the Prometheus registry).
+ * The one entry point for CodeSentinel business metrics (Micrometer; exported by the Prometheus registry).
  *
  * <ul>
  *   <li>{@value #CHAT_ANSWERS} (counter): tags {@code answered_by}, {@code channel};</li>
@@ -56,10 +56,10 @@ public class CodeSentinelMetrics {
     public static final String OP_REVIEW = "review";
     public static final String OP_ACTION_DRAFT = "action_draft";
     public static final String OP_EMBEDDING = "embedding";
-    /** Answer-policy fix issue 9: the search-query rewrite of a Hinglish or follow-up question. */
+    /** The search-query rewrite of a Hinglish or follow-up question. */
     public static final String OP_QUERY_REWRITE = "query_rewrite";
     public static final String QUERY_REWRITES = "codesentinel.rag.query.rewrites";
-    /** Phase O1: the optional model classifier of the input guard (its own budget operation). */
+    /** The optional model classifier of the input guard (its own budget operation). */
     public static final String OP_GUARD_CLASSIFIER = "guard_classifier";
     public static final String GUARD_BLOCKED = "codesentinel.guard.blocked";
     public static final String GUARD_CLASSIFIER = "codesentinel.guard.classifier";
@@ -114,7 +114,7 @@ public class CodeSentinelMetrics {
     }
 
     /**
-     * Answer-policy fix issue 7: a chat answer stopped at the output-token limit ({@code finish_reason = length}).
+     * A chat answer stopped at the output-token limit ({@code finish_reason = length}).
      * {@code outcome} is {@code partial} (text was returned, marked truncated) or {@code empty} (ANSWER_TOO_LONG).
      * Tags are low-cardinality; no question or answer text.
      */
@@ -132,12 +132,12 @@ public class CodeSentinelMetrics {
     }
 
     /**
-     * Answer-policy fix issue 9: one query-rewrite decision. {@code outcome}: {@code rewritten}, {@code skipped} (not
+     * One query-rewrite decision. {@code outcome}: {@code rewritten}, {@code skipped} (not
      * needed) or a fallback reason ({@code error}, {@code timeout}, {@code budget}, {@code invalid}, {@code unsafe},
      * {@code busy}). Fixed, low-cardinality values; no question or query text.
      */
     /**
-     * Phase O1: one user text blocked by the input guard. {@code layer}: regex, normalized, decoded, classifier or
+     * One user text blocked by the input guard. {@code layer}: regex, normalized, decoded, classifier or
      * hidden_text; {@code surface}: question, thread or goal. Fixed values only; never the text.
      */
     public void guardBlocked(String layer, String surface) {
@@ -154,7 +154,7 @@ public class CodeSentinelMetrics {
     }
 
     /**
-     * Phase O1: one decision of the optional guard classifier. {@code outcome}: injection, safe, or why it failed open
+     * One decision of the optional guard classifier. {@code outcome}: injection, safe, or why it failed open
      * (error, timeout, budget, busy). Fixed values only; never the text.
      */
     public void guardClassifier(String outcome) {

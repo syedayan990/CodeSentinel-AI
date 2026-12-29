@@ -15,7 +15,7 @@
 //import java.util.Set;
 //
 /// **
-// * GitHub authorization requests with PKCE (as before) plus an opt-in write-scope upgrade (Part 8).
+// * GitHub authorization requests with PKCE (as before) plus an opt-in write-scope upgrade.
 // *
 // * <p>{@code /oauth2/authorization/github?scope_upgrade=public_repo} (or {@code repo}) asks GitHub for that
 // * scope in addition to the registration's configured scopes. Only those two values are honoured, only for the

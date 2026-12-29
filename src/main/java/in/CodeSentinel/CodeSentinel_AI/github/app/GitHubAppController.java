@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Phase O2: what the browser needs to know about GitHub access: the mode and, in App mode, where to install the App
+ * What the browser needs to know about GitHub access: the mode and, in App mode, where to install the App
  * (from configuration, never a hard-coded host). No secrets. Authenticated like every other {@code /api} route.
  */
 @RestController

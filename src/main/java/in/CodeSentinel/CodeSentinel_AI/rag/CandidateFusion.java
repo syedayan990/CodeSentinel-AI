@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Pure, deterministic fusion of the three retrieval channels into the final top-K (Milestone 2). No I/O: the SQL,
+ * Pure, deterministic fusion of the three retrieval channels into the final top-K. No I/O: the SQL,
  * the repository / owner filters and the channel sizes stay in {@link HybridRetriever}; this class only orders and
  * selects what those queries returned, so it can be measured offline on recorded channel lists with the exact
  * production code.
@@ -245,7 +245,7 @@ final class CandidateFusion {
     }
 
     /**
-     * Milestone 1 diagnostics: the three channel lists exactly as fusion saw them, mapped to path/line references
+     * Diagnostics: the three channel lists exactly as fusion saw them, mapped to path/line references
      * only when a recording trace asks (nothing is copied on the untraced path). Scores keep their meaning: vector =
      * cosine distance, keyword = ts_rank_cd, identifier = best match rank per distinct chunk.
      */

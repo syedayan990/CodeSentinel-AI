@@ -51,7 +51,7 @@ import java.util.stream.Collectors;
  *
  * <p>Fencing: every worker-owned statement (renew, load for work, record a step,
  * complete a step, finish) also requires {@code lease_expires_at > now()}.
- * Part 9's {@link #recordTaint} is fenced the same way but compares the lease with
+ * {@link #recordTaint} is fenced the same way but compares the lease with
  * {@code clock_timestamp()}, the real time of the statement.
  */
 @Repository
@@ -82,7 +82,7 @@ public class AgentRunRepository {
 
     private static final String FIND_OWNED_REPO =
             "SELECT id, full_name, status, last_indexed_sha " +
-                    "FROM repos WHERE id = ? AND user_id = ? AND status <> 'DISCONNECTED'";   // Phase K
+                    "FROM repos WHERE id = ? AND user_id = ? AND status <> 'DISCONNECTED'";   // Run cancellation
 
     private static final String INSERT_RUN = """
             INSERT INTO agent_runs (
@@ -91,7 +91,7 @@ public class AgentRunRepository {
             VALUES (?, ?, ?, ?, ?, 'QUEUED', ?)
             """;
 
-    /** Part 10 (V9): a review run with its own token budget (8000..1000000, checked by the database too). */
+    /** A review run with its own token budget (8000..1000000, checked by the database too). */
     private static final String INSERT_RUN_WITH_BUDGET = """
             INSERT INTO agent_runs (
                 id, user_id, repo_id, goal, pr_number, status, max_steps, token_budget
@@ -103,7 +103,7 @@ public class AgentRunRepository {
             "SELECT token_budget FROM agent_runs WHERE id = ?";
 
     /**
-     * Part 10: the tokens a RUNNING run has spent so far, written after every settled model call by the owning
+     * The tokens a RUNNING run has spent so far, written after every settled model call by the owning
      * worker only (fenced by worker and unexpired lease). Recovery leaves total_tokens untouched, so a worker
      * crash never loses usage that was already recorded.
      */
@@ -117,12 +117,12 @@ public class AgentRunRepository {
             """;
 
     /**
-     * Part 8: inserts a new ACTION run based on a completed REVIEW run.
+     * Inserts a new ACTION run based on a completed REVIEW run.
      * <p>
      * run_kind must explicitly be ACTION because V7 defaults it to REVIEW.
      * V7 foreign keys validate source ownership, repository, kind and status.
      * <p>
-     * Part 10: the action run inherits the source review's token_budget (a fresh cap of the same size, or NULL
+     * The action run inherits the source review's token_budget (a fresh cap of the same size, or NULL
      * when the review used the configured default). The value is copied from the source row IN THE SAME
      * STATEMENT, so it cannot drift from a separate read; the owner filter makes a foreign or missing source
      * insert nothing.
@@ -145,7 +145,7 @@ public class AgentRunRepository {
             "SELECT source_run_id FROM agent_runs WHERE id = ?";
 
     /**
-     * Part 9 (V8): adds taint labels to the RUNNING run this worker owns, as a sorted set union.
+     * Adds taint labels to the RUNNING run this worker owns, as a sorted set union.
      * <p>
      * The lease is checked against clock_timestamp() (the real time of this statement), not now().
      * ARRAY(subquery) always yields a canonical one-dimensional array starting at index 1
@@ -165,7 +165,7 @@ public class AgentRunRepository {
             """;
 
     /**
-     * Part 9: the run's taint labels, only for the run's owner.
+     * The run's taint labels, only for the run's owner.
      */
     static final String FIND_TAINT = """
             SELECT taint_labels
@@ -445,7 +445,7 @@ public class AgentRunRepository {
      * The repository only when it belongs to userId.
      */
     // ------------------------------------------------------------------
-    // Phase K: list and cancel
+    // List and cancel
     // ------------------------------------------------------------------
 
     /** Summary of a run for lists: numbers, states and times only (no goal, prompt, code or model output). */
@@ -624,7 +624,7 @@ public class AgentRunRepository {
     }
 
     /**
-     * Part 10: {@link #insertQueued(long, long, String, int, int)} with the run's own token budget
+     * {@link #insertQueued(long, long, String, int, int)} with the run's own token budget
      * ({@code null} = the configured {@code app.agent.max-total-tokens}).
      */
     public UUID insertQueued(
@@ -659,7 +659,7 @@ public class AgentRunRepository {
         return id;
     }
 
-    /** Part 10: the run's own token budget; empty when it uses the configured one (or the run is unknown). */
+    /** The run's own token budget; empty when it uses the configured one (or the run is unknown). */
     public Optional<Integer> findTokenBudget(UUID runId) {
         if (runId == null) {
             return Optional.empty();
@@ -670,7 +670,7 @@ public class AgentRunRepository {
     }
 
     /**
-     * Part 10: records the tokens a RUNNING run has spent so far. Only the owning worker with an unexpired lease
+     * Records the tokens a RUNNING run has spent so far. Only the owning worker with an unexpired lease
      * can write; false means the run is no longer ours (nothing written).
      */
     public boolean recordTokensUsed(UUID runId, String workerId, int totalTokens) {
@@ -693,7 +693,7 @@ public class AgentRunRepository {
      * <p>
      * run_kind is explicitly ACTION; V7 otherwise defaults it to REVIEW.
      * <p>
-     * Part 10: token_budget is copied from the source review atomically (see INSERT_ACTION_RUN). A source that
+     * token_budget is copied from the source review atomically (see INSERT_ACTION_RUN). A source that
      * does not exist or belongs to another user inserts no row ({@link IllegalStateException}).
      */
     public UUID insertQueuedAction(
@@ -764,7 +764,7 @@ public class AgentRunRepository {
     }
 
     // ------------------------------------------------------------------
-    // Taint (Part 9, V8)
+    // Taint
     // ------------------------------------------------------------------
 
     /**

@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Phase O2: GitHub App mode ({@code codesentinel.github.auth-mode=app}). Repository access then uses short-lived
+ * GitHub App mode ({@code codesentinel.github.auth-mode=app}). Repository access then uses short-lived
  * INSTALLATION tokens instead of the user's OAuth token; sign-in itself stays GitHub OAuth (identity only).
  *
  * <ul>

@@ -39,7 +39,7 @@ public class ChatController {
         // Throttle before any repository lookup or paid embedding/LLM call.
         rateLimiter.acquire(userId);
 
-        // Issue 8: the client's earlier turns of this thread (empty for a first question); never stored.
+        // The client's earlier turns of this thread (empty for a first question); never stored.
         return ragService.ask(
                 userId,
                 request.repoId(),

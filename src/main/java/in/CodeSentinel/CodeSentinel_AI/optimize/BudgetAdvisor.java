@@ -11,7 +11,7 @@ import reactor.core.publisher.Flux;
 import java.util.Objects;
 
 /**
- * Per-user daily token budget at the model boundary of the RAG chat (Part 10), as seen from the optimize package.
+ * Per-user daily token budget at the model boundary of the RAG chat, as seen from the optimize package.
  *
  * <p>All enforcement is the budget package's {@link in.CodeSentinel.CodeSentinel_AI.budget.BudgetAdvisor}: this
  * class only delegates to it, over the same shared ledger ({@link UsageLedger#ledger()}). So the budget's rules hold

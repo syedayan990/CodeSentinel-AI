@@ -13,7 +13,7 @@ import java.util.Set;
  * Decides what a (re)started run must do, from the checkpoint history and the planned units.
  *
  * Rules:
- * - A unit is done once one of its attempts has COMPLETED or FAILED (FAILED is an honest
+ * - A unit is done once one of its attempts has COMPLETED or FAILED (FAILED is a real
  *   result, not retried automatically).
  * - An attempt with STARTED but no terminal event was interrupted: it must be recorded as
  *   INTERRUPTED (kept in history), and the unit is retried with attempt + 1.

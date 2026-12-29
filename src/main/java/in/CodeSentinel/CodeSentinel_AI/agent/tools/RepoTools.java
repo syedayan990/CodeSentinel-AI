@@ -145,9 +145,9 @@ public final class RepoTools {
     private final KeywordQueryBuilder keywords;
     private final JsonMapper json;
     private final OutputBudget output;
-    /** Part 9: cleans every repository text before the model sees it and records what it contained. */
+    /** Cleans every repository text before the model sees it and records what it contained. */
     private final TaintTracker taint;
-    /** Part 9: the first taint persistence failure; once set, no tool runs again for this run. */
+    /** The first taint persistence failure; once set, no tool runs again for this run. */
     private final AtomicReference<RuntimeException> taintFailure = new AtomicReference<>();
 
     /** Taint is tracked in memory only (tests and callers without a persisted run). */
@@ -314,17 +314,17 @@ public final class RepoTools {
         return output.remaining();
     }
 
-    /** Part 9: true once storing this run's taint failed; the orchestrator must end the run. */
+    /** True once storing this run's taint failed; the orchestrator must end the run. */
     public boolean taintPersistenceFailed() {
         return taintFailure.get() != null;
     }
 
-    /** Part 9: the first taint persistence failure, or null. */
+    /** The first taint persistence failure, or null. */
     public RuntimeException taintFailure() {
         return taintFailure.get();
     }
 
-    /** Part 9: every label this run's tool outputs have produced so far. */
+    /** Every label this run's tool outputs have produced so far. */
     public Set<TaintLabel> taintLabels() {
         return taint.labels();
     }
@@ -397,11 +397,11 @@ public final class RepoTools {
      * Serializes the envelope with {@code content}, drawing the characters from the run's output budget.
      * When the budget cannot hold it all, the content is cut until the whole response fits.
      *
-     * <p>Part 9: the repository text is cleaned first (invisible Unicode removed, credentials masked) and its
+     * <p>the repository text is cleaned first (invisible Unicode removed, credentials masked) and its
      * taint recorded. If recording fails, nothing is returned: the failure is kept and the call fails.
      */
     private String render(Map<String, Object> fields, String rawContent) {
-        // Phase O1: the file (when the tool has one) names where a quarantined suppression line came from
+        // The file (when the tool has one) names where a quarantined suppression line came from
         Object path = fields.get("path");
         String content = cleanForModel(rawContent, path instanceof String p ? p : null);
         fields.put("content", content);

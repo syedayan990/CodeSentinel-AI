@@ -147,7 +147,7 @@ public record ActionDraft(
     /**
      * SHA-256 (hex) over the existing canonical NUL-separated payload.
      *
-     * The format is intentionally unchanged for V7 compatibility.
+     * The format must match what V7 stores.
      */
     public static String sha256(
             ActionType type,

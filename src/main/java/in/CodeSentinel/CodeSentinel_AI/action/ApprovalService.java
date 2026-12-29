@@ -75,7 +75,7 @@ public class ApprovalService {
 
     /**
      * The exact proposal shown to the human for review.
-     * The body is intentionally included because it is the payload
+     * The body is included because it is the payload
      * that will be posted after approval.
      */
     public record ApprovalView(
@@ -93,13 +93,13 @@ public class ApprovalService {
             Instant expiresAt,
             Instant decidedAt,
             ExecutionView execution,
-            /* Part 9: the proposal is based on untrusted content (always true for agent proposals). */
+            /* The proposal is based on untrusted content (always true for agent proposals). */
             boolean tainted,
-            /* Part 9: sorted label names (V8 approvals.taint_labels). */
+            /* Sorted label names (V8 approvals.taint_labels). */
             List<String> taintLabels,
-            /* Part 9: sorted risk flag names found in the proposed text (V8 approvals.risk_flags). */
+            /* Sorted risk flag names found in the proposed text (V8 approvals.risk_flags). */
             List<String> riskFlags,
-            /* Part 9: APPROVE needs "acknowledgeRisks": true in addition to the normal human approval. */
+            /* APPROVE needs "acknowledgeRisks": true in addition to the normal human approval. */
             boolean requiresRiskAcknowledgement
     ) {
     }
@@ -116,7 +116,7 @@ public class ApprovalService {
         CONFLICT,
         EXPIRED,
         RUN_NOT_WAITING,
-        /** Part 9: re-checked on the locked row; nothing was changed. */
+        /** Re-checked on the locked row; nothing was changed. */
         RISK_ACKNOWLEDGEMENT_REQUIRED
     }
 
@@ -129,7 +129,7 @@ public class ApprovalService {
     private final AuditLog audit;
     private final GitHubActionClient github;
 
-    /** Phase O2: GitHub App mode switch; null in unit tests (OAuth). */
+    /** GitHub App mode switch; null in unit tests (OAuth). */
     private in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens repoTokens;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -178,8 +178,8 @@ public class ApprovalService {
      * <p>
      * All three operations commit or roll back together.
      * <p>
-     * Part 9: the approval stores the taint of everything the draft was based on and the risk flags found in
-     * the exact proposed text ({@link OutputGuard#riskFlags}). Both are immutable once stored (V8).
+     * The approval stores the taint of everything the draft was based on and the risk flags found in
+     * the exact proposed text ({@link OutputGuard#riskFlags}). Both are immutable once stored.
      *
      * @param taint must contain {@link TaintLabel#UNTRUSTED_REPO_CONTENT}: an agent proposal is always based
      *              on repository content
@@ -285,7 +285,7 @@ public class ApprovalService {
      * Repeating the same decision is idempotent.
      * Attempting the opposite decision returns HTTP 409.
      * <p>
-     * Without {@code acknowledgeRisks}: a risky proposal cannot be approved (Part 9).
+     * Without {@code acknowledgeRisks}: a risky proposal cannot be approved.
      */
     public DecisionResult decide(
             long userId,
@@ -298,7 +298,7 @@ public class ApprovalService {
     /**
      * Processes an APPROVE or REJECT decision.
      * <p>
-     * Part 9: APPROVE of a proposal whose {@link ApprovalRow#requiresRiskAcknowledgement()} is true also
+     * APPROVE of a proposal whose {@link ApprovalRow#requiresRiskAcknowledgement()} is true also
      * needs {@code acknowledgeRisks = true}. Without it: 409 {@link RiskAcknowledgementRequiredException},
      * a separate RISK_ACKNOWLEDGEMENT_REQUIRED audit entry, and nothing else: no approval, no outbox row,
      * no GitHub call. The check runs only after the user-scoped lookup (another user's approval is 404) and
@@ -356,7 +356,7 @@ public class ApprovalService {
         }
 
         /*
-         * Part 9: the second key for risky proposals. Ownership was verified by the
+         * The second key for risky proposals. Ownership was verified by the
          * user-scoped lookup above, so no other user's metadata can be revealed here.
          * Nothing changes: no approval, no outbox row, no GitHub call.
          */
@@ -368,7 +368,7 @@ public class ApprovalService {
         }
 
         /*
-         * A GitHub API call is deliberately performed before starting
+         * A GitHub API call is performed before starting
          * the database transaction.
          *
          * No database lock should be held during this network request.
@@ -440,7 +440,7 @@ public class ApprovalService {
     }
 
     /**
-     * Part 9: records RISK_ACKNOWLEDGEMENT_REQUIRED in its own short transaction (no approval state is
+     * Records RISK_ACKNOWLEDGEMENT_REQUIRED in its own short transaction (no approval state is
      * changed) and throws the 409.
      */
     private void refuseWithoutAcknowledgement(long userId, ApprovalRow approval) {
@@ -547,7 +547,7 @@ public class ApprovalService {
 
         boolean approve = decision == ApprovalDecision.APPROVE;
 
-        // Part 9: re-checked on the LOCKED row, before anything is written.
+        // Re-checked on the LOCKED row, before anything is written.
         boolean acknowledgementRequired = approval.requiresRiskAcknowledgement();
 
         if (approve && acknowledgementRequired && !acknowledgeRisks) {
@@ -673,7 +673,7 @@ public class ApprovalService {
             ApprovalRow approval
     ) {
 
-        // Phase O2: in GitHub App mode there is no OAuth write scope to check. The write permission is the App
+        // In GitHub App mode there is no OAuth write scope to check. The write permission is the App
         // installation's "issues: write" for that repository: posting mints a single-use token narrowed to it, and
         // GitHub refuses that token when the permission was not granted (GITHUB_ACCESS_DENIED, nothing is posted).
         if (repoTokens != null && repoTokens.appMode()) {

@@ -3,9 +3,9 @@ package in.CodeSentinel.CodeSentinel_AI.github.app;
 import java.util.Map;
 
 /**
- * Phase O2: what a GitHub call is for, and therefore the ONLY permissions its installation token asks for. In GitHub
+ * What a GitHub call is for, and therefore the ONLY permissions its installation token asks for. In GitHub
  * App mode every token is narrowed to one repository and to the permissions below; nothing else is ever requested.
- * (In OAuth mode the purpose is ignored: the user's OAuth token is used, as before Phase O.)
+ * (In OAuth mode the purpose is ignored: the user's OAuth token is used.)
  *
  * <p>The App's own permission list ({@code docs/github-app.md}) is the union of these: contents read, pull requests
  * read, issues write, metadata read. CodeSentinel never pushes code or opens pull requests, so it never needs

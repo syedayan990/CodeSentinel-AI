@@ -14,7 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Phase I (I3): when a LIST, LOOKUP or GENERAL question names a file ({@code compose.yaml}, {@code pom.xml},
+ * When a LIST, LOOKUP or GENERAL question names a file ({@code compose.yaml}, {@code pom.xml},
  * {@code application.yml} ...), that file is sent whole: its chunks in line order, merged into one excerpt, ahead of
  * the other excerpts. It may use the prompt budget except what at least {@link #MIN_OTHERS} other excerpts need, and
  * it takes priority over the per-file cap for that file only. When it still does not fit, the excerpt says which line

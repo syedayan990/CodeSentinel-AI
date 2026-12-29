@@ -61,7 +61,7 @@ public class RepoService {
             );
         }
 
-        // Check whether repository is already connected. Phase K: a DISCONNECTED row of the same GitHub repository is
+        // Check whether repository is already connected. A DISCONNECTED row of the same GitHub repository is
         // reactivated (the unique (user_id, github_repo_id) constraint allows only one row).
         java.util.Optional<Repo> existing = repoRepository.findByUserIdAndGithubRepoId(userId, gh.id());
         if (existing.isPresent()) {
@@ -101,7 +101,7 @@ public class RepoService {
         }
     }
 
-    /** Phase K: the user's connected (not disconnected) repository; 404 for unknown, foreign or disconnected. */
+    /** The user's connected (not disconnected) repository; 404 for unknown, foreign or disconnected. */
     public Repo requireOwned(Long userId, Long repoId) {
         validateUserId(userId);
         return repoRepository.findById(repoId)
@@ -115,7 +115,7 @@ public class RepoService {
 
         validateUserId(userId);
 
-        // Phase K: disconnected repositories are hidden
+        // Disconnected repositories are hidden
         return repoRepository.findAllByUserIdOrderByCreatedAtDesc(
                 userId
         ).stream().filter(r -> !r.isDisconnected()).toList();

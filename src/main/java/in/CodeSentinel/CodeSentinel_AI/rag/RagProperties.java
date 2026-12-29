@@ -26,22 +26,22 @@ public record RagProperties(
         Integer overviewMaxContextChars,
         String deepModel
 ) {
-    /** Phase I: excerpts sent for an overview question ({@code app.rag.overview-final-top-k}). */
+    /** Excerpts sent for an overview question ({@code app.rag.overview-final-top-k}). */
     public static final int DEFAULT_OVERVIEW_FINAL_TOP_K = 16;
 
-    /** Phase I: excerpt budget of an overview prompt ({@code app.rag.overview-max-context-chars}). */
+    /** Excerpt budget of an overview prompt ({@code app.rag.overview-max-context-chars}). */
     public static final int DEFAULT_OVERVIEW_MAX_CONTEXT_CHARS = 48_000;
 
-    /** Default output cap of one RAG answer (answer-policy fix issue 7). */
+    /** Default output cap of one RAG answer. */
     public static final int DEFAULT_MAX_COMPLETION_TOKENS = 2500;
 
     /** Default reasoning effort of the chat model. */
     public static final String DEFAULT_REASONING_EFFORT = "low";
 
-    /** Phase H: output cap of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-max-completion-tokens}). */
+    /** Output cap of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-max-completion-tokens}). */
     public static final int DEFAULT_DEEP_MAX_COMPLETION_TOKENS = 3500;
 
-    /** Phase H: reasoning effort of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-reasoning-effort}). */
+    /** Reasoning effort of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-reasoning-effort}). */
     public static final String DEFAULT_DEEP_REASONING_EFFORT = "medium";
 
     /** Values OpenAI accepts for {@code reasoning_effort}; blank means "do not send it". */
@@ -109,7 +109,7 @@ public record RagProperties(
         }
     }
 
-    /** All settings up to Phase H's deep settings; Phase I's overview budget and deep model at their defaults. */
+    /** Without the overview budget and the deep model (both at their defaults). */
     public RagProperties(int vectorTopK, int keywordTopK, int finalTopK, int rrfK, double maxDistance,
                          int maxContextChars, Fusion fusion, Excerpts excerpts, Integer maxCompletionTokens,
                          String reasoningEffort, QueryRewrite queryRewrite, Integer deepMaxCompletionTokens,
@@ -119,22 +119,22 @@ public record RagProperties(
                 null, null, null);
     }
 
-    /** Phase I: excerpts sent (after merging and the per-file cap): more for an overview question. */
+    /** Excerpts sent (after merging and the per-file cap): more for an overview question. */
     public int finalTopKFor(boolean overview) {
         return overview ? overviewFinalTopK : finalTopK;
     }
 
-    /** Phase I: the prompt's excerpt budget: larger for an overview question. */
+    /** The prompt's excerpt budget: larger for an overview question. */
     public int maxContextCharsFor(boolean overview) {
         return overview ? overviewMaxContextChars : maxContextChars;
     }
 
-    /** Phase I: the model of OVERVIEW / FLOW / WHY answers, or null for the configured model (the default). */
+    /** The model of OVERVIEW / FLOW / WHY answers, or null for the configured model (the default). */
     public String deepModelOrNull() {
         return deepModel.isEmpty() ? null : deepModel;
     }
 
-    /** All settings up to the query rewrite; Phase H's deep settings at their defaults. */
+    /** Without the deep-question settings (at their defaults). */
     public RagProperties(int vectorTopK, int keywordTopK, int finalTopK, int rrfK, double maxDistance,
                          int maxContextChars, Fusion fusion, Excerpts excerpts, Integer maxCompletionTokens,
                          String reasoningEffort, QueryRewrite queryRewrite) {
@@ -142,24 +142,24 @@ public record RagProperties(
                 maxCompletionTokens, reasoningEffort, queryRewrite, null, null);
     }
 
-    /** Phase H: the question types that get the deep output cap and reasoning effort. */
+    /** The question types that get the deep output cap and reasoning effort. */
     public static boolean isDeep(QuestionIntent.Type type) {
         return type == QuestionIntent.Type.OVERVIEW || type == QuestionIntent.Type.FLOW
                 || type == QuestionIntent.Type.WHY;
     }
 
-    /** Phase H: {@code max_completion_tokens} of an answer of this type. */
+    /** {@code max_completion_tokens} of an answer of this type. */
     public int maxCompletionTokensFor(QuestionIntent.Type type) {
         return isDeep(type) ? deepMaxCompletionTokens : maxCompletionTokens;
     }
 
-    /** Phase H: {@code reasoning_effort} of an answer of this type, or null when configured empty (not sent). */
+    /** {@code reasoning_effort} of an answer of this type, or null when configured empty (not sent). */
     public String reasoningEffortFor(QuestionIntent.Type type) {
         String effort = isDeep(type) ? deepReasoningEffort : reasoningEffort;
         return effort.isEmpty() ? null : effort;
     }
 
-    /** Phase H: the largest output cap any RAG answer may request (the budget's configured maximum). */
+    /** The largest output cap any RAG answer may request (the budget's configured maximum). */
     public int maxCompletionTokensCeiling() {
         return Math.max(maxCompletionTokens, deepMaxCompletionTokens);
     }
@@ -174,7 +174,7 @@ public record RagProperties(
 
     /**
      * The search-query rewrite of Hinglish, term-less or follow-up questions ({@code app.rag.query-rewrite.*},
-     * answer-policy fix issue 9; see {@link QueryRewriter}). Its own small request: model, output cap and reasoning
+     * see {@link QueryRewriter}). Its own small request: model, output cap and reasoning
      * effort are set as request fields, never inherited from the answer's settings.
      *
      * @param enabled             default true
@@ -214,7 +214,7 @@ public record RagProperties(
         }
     }
 
-    /** Settings without an explicit fusion block (tests and older callers): {@link Fusion#DEFAULT}. */
+    /** Settings without an explicit fusion block: {@link Fusion#DEFAULT}. */
     public RagProperties(int vectorTopK, int keywordTopK, int finalTopK, int rrfK, double maxDistance,
                          int maxContextChars) {
         this(vectorTopK, keywordTopK, finalTopK, rrfK, maxDistance, maxContextChars, Fusion.DEFAULT,
@@ -239,7 +239,7 @@ public record RagProperties(
     }
 
     /**
-     * Post-fusion excerpt selection ({@code app.rag.excerpts.*}, answer-policy fix issue 3; see
+     * Post-fusion excerpt selection ({@code app.rag.excerpts.*}; see
      * {@link ExcerptSelection}). Deterministic: no extra embedding or model call; RRF stays the ranking.
      *
      * @param mergeOverlaps   merge chunks of one file whose line ranges overlap or touch (same symbol, or no symbol)
@@ -250,7 +250,7 @@ public record RagProperties(
 
         public static final Excerpts DEFAULT = new Excerpts(true, 2, 4);
 
-        /** No merging and no cap (the behaviour before the answer-policy fix). */
+        /** No merging and no cap. */
         public static final Excerpts NONE = new Excerpts(false, 0, 0);
 
         public Excerpts {
@@ -276,7 +276,7 @@ public record RagProperties(
     public record Fusion(double keywordWeight, boolean keywordRequiresVector, int maxChunksPerFile,
                          boolean dropRedundantTypeOverview) {
 
-        /** Equal-weight reciprocal rank fusion without any selection rules (the behaviour before Milestone 2). */
+        /** Equal-weight reciprocal rank fusion without any selection rules. */
         public static final Fusion LEGACY = new Fusion(1.0, false, 0, false);
 
         /** The default when {@code app.rag.fusion} is not configured. */

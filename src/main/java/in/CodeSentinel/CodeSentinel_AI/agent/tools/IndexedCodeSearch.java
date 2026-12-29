@@ -18,7 +18,7 @@ import java.util.List;
 public class IndexedCodeSearch {
 
     /**
-     * A TYPE chunk's own lines are only the declaration header (answer-policy fix issue 5), but its text is the
+     * A TYPE chunk's own lines are only the declaration header, but its text is the
      * overview of the whole type (fields and member signatures). A TYPE hit therefore reports the type's extent: from
      * its header to the end of its last member chunk in the same file and commit, so a caller that reads the
      * reported range sees the code the match came from.

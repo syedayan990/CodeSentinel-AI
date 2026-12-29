@@ -24,10 +24,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Daily token budget at the model boundary of the RAG chat client (Part 10 Stage 2), for {@code /api/chat}
+ * Daily token budget at the model boundary of the RAG chat client, for {@code /api/chat}
  * (call) and {@code /api/chat/stream} (stream).
  *
- * <p>Order {@code HIGHEST_PRECEDENCE + 300}: inside the Part 9 output guard (+100) and input guard (+200), so a
+ * <p>Order {@code HIGHEST_PRECEDENCE + 300}: inside the output guard (+100) and input guard (+200), so a
  * question the input guard refuses costs nothing, and the reservation is sized on the request exactly as it
  * will be sent (after any input-guard rewrite).
  *
@@ -38,10 +38,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * provider-reported total when available, else at the full reservation (failures, cancellations and streams
  * without usage are charged pessimistically).
  *
- * <p>Part 10 Stage E.2: before reserving, the request is checked by {@link RequestFeatureGuard} against the options
+ * <p>Before reserving, the request is checked by {@link RequestFeatureGuard} against the options
  * the provider will receive (ChatClient has already merged the model defaults with the request's options by the time
  * an advisor runs), and refused (503 {@code TOKEN_BUDGET_UNAVAILABLE}, no reservation, no provider call) when it
- * carries anything billable the reservation does not count. This path is text-only by design: tool callbacks are
+ * carries anything billable the reservation does not count. This path is text-only: tool callbacks are
  * refused, because ChatClient's tool-calling loop could make several provider calls under this one reservation, and
  * so are structured-output requests ({@code entity()}), whose format instructions or schema are added to the request
  * by Spring AI only AFTER this advisor has sized the reservation.
@@ -56,7 +56,7 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
     private final DailyTokenLedger ledger;
     private final int maxOutputTokens;
     /**
-     * Part 12: provider-reported tokens and cost of every settled chat call (success, error and cancel). Recorded
+     * Provider-reported tokens and cost of every settled chat call (success, error and cancel). Recorded
      * only while the budget is enabled, because the disabled path skips this advisor's accounting entirely.
      */
     private final CodeSentinelMetrics metrics;
@@ -158,7 +158,7 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
     }
 
     /**
-     * Part 10 Stage E.2: refuses (before any reservation or provider call) a request with billable content the
+     * Refuses (before any reservation or provider call) a request with billable content the
      * reservation would not count: see {@link RequestFeatureGuard}. No tool callbacks are counted on this path, so
      * any tool in the request is refused; a structured-output request is refused because Spring AI adds its format
      * instructions or schema after this advisor.
@@ -224,7 +224,7 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
     private static String operation(ChatClientRequest request) {
         Object v = request.context().get(OPERATION);
         if (CodeSentinelMetrics.OP_QUERY_REWRITE.equals(v) || CodeSentinelMetrics.OP_GUARD_CLASSIFIER.equals(v)) {
-            return (String) v;                       // Phase O1: the guard classifier is its own operation
+            return (String) v;                       // The guard classifier is its own operation
         }
         return CodeSentinelMetrics.OP_CHAT;
     }
@@ -243,7 +243,7 @@ public final class BudgetAdvisor implements CallAdvisor, StreamAdvisor {
         return response == null || response.getMetadata() == null ? null : response.getMetadata().getUsage();
     }
 
-    /** Part 12: the provider-reported model id, or null. */
+    /** The provider-reported model id, or null. */
     private static String model(ChatResponse response) {
         String m = response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
         return m == null || m.isBlank() ? null : m;

@@ -37,7 +37,7 @@ public final class NotFoundGate {
 
     public enum Reason {
         NO_CHUNKS, IDENTIFIER, VECTOR, LITERAL, COVERAGE, NO_STRONG_EVIDENCE,
-        /** Answer-policy fix issue 4: an overview question ({@link QuestionIntent}) on a repository with chunks. */
+        /** An overview question ({@link QuestionIntent}) on a repository with chunks. */
         OVERVIEW
     }
 

@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Phase K: persistence of refresh tokens (V13 {@code refresh_tokens}). Only SHA-256 hashes are stored or looked up.
+ * Persistence of refresh tokens (V13 {@code refresh_tokens}). Only SHA-256 hashes are stored or looked up.
  * {@link JdbcRefreshTokenStore} is the production store; tests use an in-memory one.
  */
 public interface RefreshTokenStore {

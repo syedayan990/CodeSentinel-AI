@@ -47,7 +47,7 @@ public record ActionProperties(
             Set.of("public_repo", "repo");
 
     /**
-     * Phase K3: the URL has no built-in default any more (no host is hard-coded in Java). application.yml builds it
+     * The URL has no built-in default (no host is hard-coded in Java). application.yml builds it
      * from {@code APP_PUBLIC_BASE_URL}; {@link #defaults()} (tests) uses this reserved, never-resolvable host.
      */
     static final String TEST_SCOPE_UPGRADE_URL = "https://codesentinel.invalid/oauth2/authorization/github";

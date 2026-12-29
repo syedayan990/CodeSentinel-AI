@@ -14,9 +14,9 @@ import java.net.URI;
 public class IndexingController {
 
     private final IndexingService indexingService;
-    /** Phase J4: per-user limit of POST /repos/{id}/index (null: none, unit tests of the plain flow). */
+    /** Per-user limit of POST /repos/{id}/index (null: none, unit tests of the plain flow). */
     private final IndexRateLimiter rateLimiter;
-    /** Phase J4: refuse early when today's indexing budget is used up (null: none). */
+    /** Refuse early when today's indexing budget is used up (null: none). */
     private final IndexingBudget budget;
 
     public IndexingController(IndexingService indexingService) {
@@ -31,7 +31,7 @@ public class IndexingController {
     }
 
     /**
-     * Phase J4 order: the repository is the user's and has no active job (404 / 409, the quota is not used), then
+     * Order: the repository is the user's and has no active job (404 / 409, the quota is not used), then
      * the hourly limit (429 RATE_LIMITED + Retry-After), then the daily indexing budget (429 INDEX_BUDGET_EXCEEDED +
      * Retry-After; 503 when it cannot be checked), then the job is queued.
      */

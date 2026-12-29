@@ -5,6 +5,6 @@ public enum RepoStatus {
     INDEXING,
     READY,
     FAILED,
-    /** Phase K (V13): disconnected by the user; hidden, and every repository-scoped endpoint answers 404. */
+    /** Disconnected by the user; hidden, and every repository-scoped endpoint answers 404. */
     DISCONNECTED
 }

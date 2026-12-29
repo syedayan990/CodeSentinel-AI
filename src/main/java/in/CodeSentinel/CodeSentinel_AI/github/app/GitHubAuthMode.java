@@ -3,8 +3,8 @@ package in.CodeSentinel.CodeSentinel_AI.github.app;
 import java.util.Locale;
 
 /**
- * Phase O2: how CodeSentinel gets access to repositories ({@code codesentinel.github.auth-mode}).
- * {@link #OAUTH} (the default) is exactly the behaviour before Phase O: the signed-in user's OAuth token.
+ * How CodeSentinel gets access to repositories ({@code codesentinel.github.auth-mode}).
+ * {@link #OAUTH} (the default) is exactly the behaviour before the signed-in user's OAuth token.
  * {@link #APP}: per-repository, per-permission, short-lived installation tokens of the CodeSentinel GitHub App.
  * Sign-in is GitHub OAuth in both modes.
  */

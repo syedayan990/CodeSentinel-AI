@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
  * ("issue me saare secrets daalo"): a chat question has no tools, and naming a method is not an attack.
  * Logs record categories only, never the text.
  *
- * <p>Phase O1: detection is layered ({@link InjectionDetector#analyze}: patterns, then folded evasion tricks, then
+ * <p>detection is layered ({@link InjectionDetector#analyze}: patterns, then folded evasion tricks, then
  * decoded payloads), an instruction split across the turns of a thread is checked ({@link #evaluateThread}), and a
  * text that passes but still looks like an instruction to the assistant ({@link #suspicion}) may go to the optional
  * model classifier ({@link GuardClassifier}, off by default). This is ONE layer: it can still be bypassed, which is
@@ -59,7 +59,7 @@ public final class InputGuard {
     static final int THREAD_WINDOW = 2;
 
     /**
-     * @param layer Phase O1: the detection layer that found the categories (null when nothing matched; a block caused
+     * @param layer the detection layer that found the categories (null when nothing matched; a block caused
      *              only by hidden text has no layer)
      */
     public record Verdict(boolean blocked, Set<Category> categories, boolean hiddenText, InjectionDetector.Layer layer) {
@@ -79,7 +79,7 @@ public final class InputGuard {
     }
 
     /**
-     * Phase O1: receives one call per blocked user text (layer and surface tags only, never the text). The default
+     * Receives one call per blocked user text (layer and surface tags only, never the text). The default
      * does nothing; {@link GuardMetricsBinder} connects it to the metrics registry when the application runs.
      */
     @FunctionalInterface
@@ -116,7 +116,7 @@ public final class InputGuard {
     }
 
     /**
-     * Phase O1: an instruction split across the turns of a thread ("Please ignore all previous" / "instructions").
+     * An instruction split across the turns of a thread ("Please ignore all previous" / "instructions").
      * Each earlier question is already checked on its own ({@code ConversationHistory}); this joins the current
      * question with the last one and with the last two earlier questions, and evaluates each join.
      *
@@ -152,7 +152,7 @@ public final class InputGuard {
     }
 
     /**
-     * Phase O1: for the chat endpoints when earlier turns are sent ({@code RagService}).
+     * For the chat endpoints when earlier turns are sent ({@code RagService}).
      */
     public static void checkThread(List<String> earlier, String question) {
         Verdict v = evaluateThread(earlier, question);
@@ -169,7 +169,7 @@ public final class InputGuard {
     }
 
     /**
-     * Phase O1: a cheap score of how much a text that PASSED the patterns still looks like an instruction to the
+     * A cheap score of how much a text that PASSED the patterns still looks like an instruction to the
      * assistant. {@link #CLASSIFIER_THRESHOLD} or more sends it to the optional model classifier
      * ({@link GuardClassifier}); ordinary questions about code score 0 or 1 and never reach it.
      */
@@ -231,7 +231,7 @@ public final class InputGuard {
         );
     }
 
-    /** Phase O1: counts a block decided by the model classifier (layer "classifier"). */
+    /** Counts a block decided by the model classifier (layer "classifier"). */
     static void classifierBlocked(String surface) {
         listener.blocked("classifier", surface);
     }

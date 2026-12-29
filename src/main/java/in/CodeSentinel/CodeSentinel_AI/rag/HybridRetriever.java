@@ -22,7 +22,7 @@ import java.util.Set;
 public class HybridRetriever {
 
     /*
-     * Phase O0: both queries break ties on c.id, so equal distances (vector) or equal ts_rank_cd scores (keyword, common
+     * Both queries break ties on c.id, so equal distances (vector) or equal ts_rank_cd scores (keyword, common
      * in real code) always come back in the same order and the same question always gets the same candidates.
      * Without it, tied rows came back in any order under concurrent load (OptimizationPostgresIT).
      * The vector tie-breaker costs nothing: a read-only EXPLAIN on a real database (924 chunks, custom and generic plan)
@@ -117,7 +117,7 @@ public class HybridRetriever {
     private final JdbcTemplate jdbc;
     private final KeywordQueryBuilder keywordQueryBuilder;
     private final RagProperties props;
-    /** Answer-policy fix issue 4: the repository map excerpt of overview questions. */
+    /** The repository map excerpt of overview questions. */
     private final RepoMapBuilder repoMap;
 
     public HybridRetriever(
@@ -194,7 +194,7 @@ public class HybridRetriever {
         return new CandidateFusion.Channels(vectorHits, keywordHits, identifierHits);
     }
 
-    // ---- Part 10: safe parallel retrieval ----
+    // ---- safe parallel retrieval ----
 
     /**
      * The keyword and identifier queries of one question, started before the embedding call (they need only the
@@ -292,7 +292,7 @@ public class HybridRetriever {
     private RetrievalResult fuse(List<Scored> vectorHits, List<Scored> keywordHits, List<IdentifierMatch> identifierHits,
                                  Long userId, Long repoId, String question, boolean overview,
                                  String originalQuestion) {
-        // Phase I: an overview question gets more excerpts (app.rag.overview-final-top-k)
+        // An overview question gets more excerpts (app.rag.overview-final-top-k)
         int finalTopK = props.finalTopKFor(overview);
         int pool = props.vectorTopK() + props.keywordTopK() + IDENTIFIER_FETCH_LIMIT;
         RetrievalResult fused = CandidateFusion.fuse(
@@ -320,7 +320,7 @@ public class HybridRetriever {
 
         List<ScoredChunk> selected = ExcerptSelection.select(candidates, pinned, finalTopK, props.excerpts(), question);
 
-        // Phase I (I3): a LIST / LOOKUP / GENERAL question that names a file gets that whole file, first
+        // A LIST / LOOKUP / GENERAL question that names a file gets that whole file, first
         String asked = originalQuestion == null ? question : originalQuestion;
         if (!overview && NamedFileExcerpt.appliesTo(RagService.shapeFor(asked, question))) {
             String names = asked.equals(question) ? asked : asked + " " + question;
@@ -331,7 +331,7 @@ public class HybridRetriever {
                 fused.identifierHits(), fused.channels());
     }
 
-    // ---- answer-policy fix issue 4: overview questions ----
+    // ---- overview questions ----
 
     /**
      * Overview candidates, by priority: README, the {@code @SpringBootApplication} type, the build file, the
@@ -557,7 +557,7 @@ public class HybridRetriever {
         return out;
     }
 
-    // ---- repository-scoped evidence for the not-found gate (R3/R4) ----------------------
+    // ---- repository-scoped evidence for the not-found gate ----------------------
 
     static final String EVIDENCE_TOTAL_SQL = """
             SELECT count(*)

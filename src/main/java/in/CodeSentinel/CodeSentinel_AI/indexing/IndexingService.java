@@ -213,7 +213,7 @@ public class IndexingService {
     }
 
     /**
-     * Phase J: the checks that come BEFORE the per-user index rate limit, so a click on a repository that is still
+     * The checks that come BEFORE the per-user index rate limit, so a click on a repository that is still
      * indexing is answered 409 without using up the hourly quota: the repository is the user's (404 otherwise) and
      * has no QUEUED or RUNNING job (409 INDEX_JOB_ALREADY_ACTIVE). {@link #startIndexing} still relies on the V3
      * unique index for the race between two requests.
@@ -223,7 +223,7 @@ public class IndexingService {
 
         repoRepository.findById(repoId)
                 .filter(r -> r.getUserId().equals(userId))
-                .filter(r -> !r.isDisconnected())          // Phase K: a disconnected repository is not found
+                .filter(r -> !r.isDisconnected())          // A disconnected repository is not found
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "REPO_NOT_FOUND",
@@ -244,7 +244,7 @@ public class IndexingService {
 
         Repo repo = repoRepository.findById(repoId)
                 .filter(r -> r.getUserId().equals(userId))
-                .filter(r -> !r.isDisconnected())          // Phase K: a disconnected repository is not found
+                .filter(r -> !r.isDisconnected())          // A disconnected repository is not found
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND,
                         "REPO_NOT_FOUND",
@@ -294,7 +294,7 @@ public class IndexingService {
     }
 
     /**
-     * Part 11: queues an incremental re-index for a push. Unlike {@link #startIndexing}, the repository stays
+     * Queues an incremental re-index for a push. Unlike {@link #startIndexing}, the repository stays
      * READY: chat keeps using the current index until the new files replace the old ones in one transaction.
      *
      * @return the queued job, or empty when an index job is already queued or running for this repository
@@ -361,7 +361,7 @@ public class IndexingService {
         return false;
     }
 
-    /** Part 11: an incremental job could not use the diff and re-indexes the whole repository instead. */
+    /** An incremental job could not use the diff and re-indexes the whole repository instead. */
     @Transactional
     public void switchToFull(Long jobId) {
 
@@ -406,7 +406,7 @@ public class IndexingService {
     }
 
     /**
-     * Phase J: a manual re-index failed, but the repository still has its complete previous index (the caller has
+     * A manual re-index failed, but the repository still has its complete previous index (the caller has
      * checked that). The job keeps the failure reason; the repository goes back to READY at its indexed commit, so
      * it stays usable and the UI can show "Last re-index failed: ...".
      */
@@ -426,7 +426,7 @@ public class IndexingService {
     }
 
     /**
-     * Part 11: fails only the job. A webhook job started from a READY repository whose previous index is intact,
+     * Fails only the job. A webhook job started from a READY repository whose previous index is intact,
      * so the repository must not become FAILED (chat would stop working for a transient GitHub error).
      */
     @Transactional
@@ -527,7 +527,7 @@ public class IndexingService {
         return running.size();
     }
 
-    // P1: Find queued jobs in PostgreSQL for Redis reconciliation.
+    // Find queued jobs in PostgreSQL for Redis reconciliation.
     @Transactional(readOnly = true)
     public List<Long> findQueuedJobIds() {
 

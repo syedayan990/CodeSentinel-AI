@@ -6,11 +6,11 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Part 10 cost / latency switches ({@code app.optimization.*}). Registered through ConfigurationPropertiesScan.
+ * Cost / latency switches ({@code app.optimization.*}). Registered through ConfigurationPropertiesScan.
  *
  * <p><b>Everything is OFF by default.</b> A feature runs only when the master switch {@code enabled} AND its own
  * switch are true, so an unset or partial configuration never changes behaviour. Invalid values fail startup.
- * There is deliberately no budget setting here: the daily token budget is {@code app.budget} (RedisDailyTokenLedger).
+ * There is no budget setting here: the daily token budget is {@code app.budget} (RedisDailyTokenLedger).
  *
  * <pre>
  * app.optimization:

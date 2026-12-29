@@ -5,7 +5,7 @@ package in.CodeSentinel.CodeSentinel_AI.rag.trace;
  *
  * <p>OpenAI's tokenizers are byte-level BPE: every token encodes at least one byte of
  * UTF-8 input, so the token count of a text never exceeds its UTF-8 byte length. Chat
- * requests add message-framing tokens; {@link #CHAT_FRAMING_TOKENS} is a deliberately
+ * requests add message-framing tokens; {@link #CHAT_FRAMING_TOKENS} is a
  * generous allowance for two messages plus reply priming and any provider-side wrapper.
  * The bound is checked after every call against the reported usage; a violation stops
  * the evaluation (see BudgetGuard), so a wrong assumption cannot go unnoticed.

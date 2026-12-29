@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.time.Duration;
 
 /**
- * Part 11 GitHub webhook settings ({@code app.webhook.*}).
+ * GitHub webhook settings ({@code app.webhook.*}).
  *
  * @param secret                the secret configured on the GitHub webhook (env {@code GITHUB_WEBHOOK_SECRET});
  *                              blank = the endpoint refuses every delivery with 503

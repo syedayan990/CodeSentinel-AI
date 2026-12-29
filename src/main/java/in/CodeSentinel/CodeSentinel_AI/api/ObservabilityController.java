@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Phase L1: {@code GET /api/me/observability?days=7} (1..30, default 7; otherwise 400 {@code INVALID_DAYS}).
+ * {@code GET /api/me/observability?days=7} (1..30, default 7; otherwise 400 {@code INVALID_DAYS}).
  *
  * <p>The signed-in user's OWN activity over the last {@code days} UTC calendar days (today included), from data that
  * already exists: index jobs (with the V12 reuse / embedding counters), agent runs, approvals and their executions,

@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Part 12 observability settings ({@code app.observability.*}).
+ * Observability settings ({@code app.observability.*}).
  *
  * <p>Model names in {@code pricing} and {@code model-aliases} contain dots, so in YAML they must be written in
  * bracket notation, e.g. {@code "[gpt-5.4-mini]"}; otherwise Spring Boot would split them into nested keys.

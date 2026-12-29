@@ -29,7 +29,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Phase K: sign-in sessions that survive a reload.
+ * Sign-in sessions that survive a reload.
  *
  * <ul>
  *   <li>{@link #start}: at the login hand-off, a new session (refresh-token family) and its first refresh token

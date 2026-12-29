@@ -57,7 +57,7 @@ public class IndexJob {
     @Version
     private Long version;
 
-    // ---- Part 11 (V10): incremental re-index from webhooks ----
+    // ---- incremental re-index from webhooks (V10) ----
 
     /** FULL = whole repository; INCREMENTAL = only files changed since {@link #baseSha}. */
     @Column(nullable = false, length = 20)
@@ -82,7 +82,7 @@ public class IndexJob {
     @Column(name = "limit_reached", nullable = false)
     private boolean limitReached;
 
-    // ---- V12 (Phase J): what was skipped, and what the embeddings cost ----
+    // ---- V12: what was skipped, and what the embeddings cost ----
 
     /** At most {@link #MAX_SKIPPED_SAMPLE} repository paths (never contents) left out by the max-files cap. */
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)
@@ -118,7 +118,7 @@ public class IndexJob {
         this.userId = userId;
     }
 
-    /** Part 11: a webhook job that re-indexes only what changed since {@code baseSha}. */
+    /** A webhook job that re-indexes only what changed since {@code baseSha}. */
     public static IndexJob incremental(Long repoId, Long userId, String baseSha) {
         IndexJob j = new IndexJob(repoId, userId);
         j.mode = MODE_INCREMENTAL;

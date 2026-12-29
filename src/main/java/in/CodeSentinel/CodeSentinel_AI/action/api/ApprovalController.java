@@ -239,7 +239,7 @@ public class ApprovalController {
     }
 
     // ------------------------------------------------------------------
-    // Risk-acknowledgement response (Part 9)
+    // Risk-acknowledgement response
     // ------------------------------------------------------------------
 
     /**
@@ -331,7 +331,7 @@ public class ApprovalController {
     /**
      * Parses a canonical UUID for an approval path parameter.
      *
-     * <p>Malformed IDs intentionally return the same 404 response
+     * <p>Malformed IDs return the same 404 response
      * as unknown or inaccessible approval IDs.
      */
     private static UUID parseApprovalId(String id) {

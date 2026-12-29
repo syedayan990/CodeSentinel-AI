@@ -14,7 +14,7 @@ import org.springframework.core.Ordered;
 import reactor.core.publisher.Flux;
 
 /**
- * Part 10: Applies the model selected by ModelRouter.
+ * Applies the model selected by ModelRouter.
  * <p>
  * Runs after the request guards and BudgetAdvisor.
  * Changes only the model name while preserving all other

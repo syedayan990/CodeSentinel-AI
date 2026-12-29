@@ -63,7 +63,7 @@ public final class QuestionIntent {
             Pattern.compile("\\b(?:ye|yeh|is|iss|" + SUBJECT + ")\\s+(?:\\w+\\s+){0,2}kaise\\s+kaam\\s+(?:karta|karti|karte|krta)\\b"),
             // whole / entire / poora repository
             Pattern.compile("\\b(?:whole|entire|pura|poora|puri|poori)\\s+" + SUBJECT + "\\b"),
-            // Phase H: what is in / inside this repo, what does this project contain. The whole question must be
+            // What is in / inside this repo, what does this project contain. The whole question must be
             // this ("what is in the app config" or "what does the app have for caching" stay specific).
             Pattern.compile("^(?:so |ok |okay |and )?what(?: all)?(?: is|'s| exactly is| all is) (?:in|inside|there in)"
                     + " (?:this|the|your|my) " + SUBJECT + "(?: exactly)?\\W*$"),
@@ -78,10 +78,10 @@ public final class QuestionIntent {
 
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
-    // ------------------------------------------------------------------ Phase H: answer shape by question type
+    // ------------------------------------------------------------------ answer shape by question type
 
     /**
-     * The shape the answer should take (Phase H). Decides presentation only: {@link #isOverview} alone still decides
+     * The shape the answer should take. Decides presentation only: {@link #isOverview} alone still decides
      * overview retrieval and the not-found gate's overview reason.
      */
     public enum Type { OVERVIEW, FLOW, WHY, LIST, LOOKUP, GENERAL }
@@ -121,7 +121,7 @@ public final class QuestionIntent {
                     + "|modules|containers|topics|classes|libraries|plugins|ports)\\b")
     );
 
-    /** List vocabulary: an overview question containing it is shaped as a LIST (approved Phase H decision 1). */
+    /** List vocabulary: an overview question containing it is shaped as a LIST. */
     private static final Pattern LIST_VOCABULARY = Pattern.compile(
             "\\b(?:endpoints|routes|apis|dependencies|dependency list|services|kaun\\s*kaun|kon\\s*kon|list|kitne|kitni)\\b");
 

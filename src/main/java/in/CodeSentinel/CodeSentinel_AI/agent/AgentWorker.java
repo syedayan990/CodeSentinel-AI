@@ -276,7 +276,7 @@ public class AgentWorker implements SmartLifecycle {
                     && drafted.draft() != null
                     && outcome == drafted.outcome()
                     && outcome.status() == AgentRunStatus.WAITING_APPROVAL) {
-                // Create the PENDING approval (with the draft's taint, Part 9) and move the run to
+                // Create the PENDING approval (with the draft's taint) and move the run to
                 // WAITING_APPROVAL in one owner-checked transaction. The outbox must not post before approval.
                 if (!drafter.open(claimedRun, workerId, outcome.totalTokens(), drafted)) {
                     log.warn(
@@ -410,7 +410,7 @@ public class AgentWorker implements SmartLifecycle {
     }
 
     /**
-     * Phase K: a user cancelled this run. If it executes on THIS instance it stops before its next step at once;
+     * A user cancelled this run. If it executes on THIS instance it stops before its next step at once;
      * on another instance its next lease renewal fails (the run is no longer RUNNING), which stops it the same way.
      * Its result can never be written: the final update only matches a RUNNING run.
      */

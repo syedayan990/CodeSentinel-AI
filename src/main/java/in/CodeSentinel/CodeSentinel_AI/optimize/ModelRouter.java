@@ -11,7 +11,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Decides how a chat question is answered in Part 10.
+ * Decides how a chat question is answered.
  * <p>
  * Routes pure symbol-location questions to the symbol index
  * and selects a cheap or smart model for questions requiring an LLM.

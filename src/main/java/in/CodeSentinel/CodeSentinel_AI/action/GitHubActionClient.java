@@ -565,7 +565,7 @@ public class GitHubActionClient {
      * the result is persisted to the outbox.
      * <p>
      * GitHub comment HTML URLs may contain a fragment such as
-     * #issuecomment-123, so fragments are intentionally allowed.
+     * #issuecomment-123, so fragments are allowed.
      */
     private static Created created(
             String id,
@@ -714,7 +714,7 @@ public class GitHubActionClient {
                 );
             }
 
-            // Phase O2: GitHub App mode failures (from the token source) keep their meaning
+            // GitHub App mode failures (from the token source) keep their meaning
             switch (e.code()) {
                 case GITHUB_APP_NOT_INSTALLED -> throw new GitHubActionException(ActionErrorCode.GITHUB_APP_NOT_INSTALLED, false);
                 case GITHUB_ACCESS_DENIED -> throw new GitHubActionException(ActionErrorCode.GITHUB_ACCESS_DENIED, false);

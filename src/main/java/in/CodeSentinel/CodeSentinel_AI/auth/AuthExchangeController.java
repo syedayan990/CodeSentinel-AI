@@ -41,7 +41,7 @@ public class AuthExchangeController {
     private final UserRepository users;
     private final JwtService jwtService;
     private final LoginRedirects redirects;
-    /** Phase K: the sign-in session (refresh cookie) started together with the access JWT. */
+    /** The sign-in session (refresh cookie) started together with the access JWT. */
     private final AuthSessionService sessions;
     private final RefreshCookies refreshCookies;
 
@@ -83,7 +83,7 @@ public class AuthExchangeController {
                 HttpStatus.UNAUTHORIZED, "LOGIN_HANDOFF_INVALID",
                 "This sign-in link has expired or was already used. Continue with GitHub again."));
 
-        // Phase K: the same hand-off now also starts a session: the refresh token goes ONLY into the HttpOnly cookie
+        // The same hand-off now also starts a session: the refresh token goes ONLY into the HttpOnly cookie
         AuthSessionService.Session session = sessions.start(user);
         // added to the servlet response like the cleared hand-off cookie above, so both Set-Cookie headers are sent
         response.addHeader(HttpHeaders.SET_COOKIE,

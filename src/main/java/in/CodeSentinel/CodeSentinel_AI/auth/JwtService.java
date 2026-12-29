@@ -29,7 +29,7 @@ public class JwtService {
     }
 
     /**
-     * Phase K: an access token of the sign-in session {@code sessionId} (the refresh-token family). It carries
+     * An access token of the sign-in session {@code sessionId} (the refresh-token family). It carries
      * {@code aud} and {@code iss}, which the API requires, and {@code sid}, by which a logout revokes it.
      */
     public IssuedToken issue(User user, UUID sessionId) {

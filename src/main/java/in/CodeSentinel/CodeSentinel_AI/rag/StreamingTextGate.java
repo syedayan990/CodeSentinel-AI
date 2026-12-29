@@ -8,11 +8,11 @@ import java.util.regex.Pattern;
  *
  * <p>Guarantees, for any way the model output is split into chunks:
  * <ol>
- *   <li>Everything emitted is a prefix of the final 5A answer, i.e.
+ *   <li>Everything emitted is a prefix of the final answer, i.e.
  *       {@code CitationExtractor.sanitize(raw.trim(), maxId)}; emitted text is never
  *       retracted.</li>
  *   <li>Nothing is emitted while the text could still be the not-found token
- *       {@code NOT_FOUND_IN_REPO} (Phase I: only that, no longer "until the first valid citation"). An answer
+ *       {@code NOT_FOUND_IN_REPO}, and nothing longer is held back. An answer
  *       that still ends as not found after text was shown (no valid citation and the token inside it, or only the
  *       gap line) is a {@link #retracted() retraction}: the done event carries the not-found answer and the client
  *       replaces the shown text.</li>
@@ -24,8 +24,7 @@ import java.util.regex.Pattern;
  * code/prose classification and citation markers cannot change, whatever text
  * follows. It emits the new part of the unchanged {@link CitationExtractor#sanitize}
  * applied to that prefix. Nothing is emitted until the letters of the stable prefix can no longer spell the
- * not-found token (so an exact-token answer never shows). Phase I removed the earlier "until the first valid
- * citation" hold, which delayed every answer by its first sentence.
+ * not-found token (so an exact-token answer never shows).
  *
  * <p>Stable-cut rules (consistent with {@link MarkdownCode}'s CODE pattern):
  * <ul>
@@ -142,8 +141,8 @@ final class StreamingTextGate {
     /**
      * Ends the stream and returns the text still to be shown.
      *
-     * @param found       the final 5A result (from {@code finalizeAnswer})
-     * @param finalAnswer the final sanitized 5A answer (ignored when not found)
+     * @param found       the final result (from {@code finalizeAnswer})
+     * @param finalAnswer the final sanitized answer (ignored when not found)
      */
     String finish(boolean found, String finalAnswer) {
 
@@ -153,7 +152,7 @@ final class StreamingTextGate {
         finished = true;
 
         if (!found) {
-            // Phase I: text was shown, then the answer ended as not found: an expected retraction, not a bug.
+            // Text was shown, then the answer ended as not found: an expected retraction, not a bug.
             retracted = !emitted.isEmpty();
             return "";
         }

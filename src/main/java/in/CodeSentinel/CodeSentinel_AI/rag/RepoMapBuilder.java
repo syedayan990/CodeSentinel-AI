@@ -14,7 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Builds the REPOSITORY MAP (answer-policy fix, issue 4): a synthetic excerpt listing the packages of the authorized
+ * Builds the REPOSITORY MAP: a synthetic excerpt listing the packages of the authorized
  * repository with their top-level types (kind, name and Spring stereotype annotations) and the indexed non-Java
  * files. Used as excerpt [1] of an overview question so the model can describe structure and purpose from evidence.
  *

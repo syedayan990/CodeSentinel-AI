@@ -41,7 +41,7 @@ public class JwtConfig {
     }
 
     /**
-     * HS256 with {@code JWT_SECRET}; timestamps (5 s skew), {@code iss} and (Phase K) {@code aud} are required, so a
+     * HS256 with {@code JWT_SECRET}; timestamps (5 s skew), {@code iss} and {@code aud} are required, so a
      * token without them is rejected. When the {@link AccessTokenRevocations} bean exists (the application; web-slice
      * tests may not have it), logged-out sessions and logout-all are enforced as well.
      */

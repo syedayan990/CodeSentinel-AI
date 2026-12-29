@@ -52,7 +52,7 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
             "\n\nSECURITY NOTE: excerpt(s) ";
 
     /*
-     * These delimiters intentionally match PromptBuilder.build().
+     * These delimiters match PromptBuilder.build().
      * Repository text and question content are XML-escaped by PromptBuilder.
      */
     private static final String CONTEXT_OPEN = "<context>\n";
@@ -141,18 +141,18 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
 
         String fullText = user.getText();
 
-        // Answer-policy fix issue 9: the query rewriter's own small envelope, recognised only when the request says so.
+        // The query rewriter's own small envelope, recognised only when the request says so.
         if (QUERY_REWRITE_ENVELOPE.equals(request.context().get(ENVELOPE))) {
             return decideQueryRewrite(request, fullText);
         }
-        // Phase O1: the guard classifier's envelope. Its text is SUSPICIOUS by design (that is why it is classified),
+        // The guard classifier's envelope. Its text is SUSPICIOUS (that is why it is classified),
         // so it is not re-checked as a question; only the shape is validated. The answer is compared with two words
         // and never shown to anyone, and the request has no tools.
         if (CLASSIFIER_ENVELOPE.equals(request.context().get(ENVELOPE))) {
             return decideClassifier(request, fullText);
         }
 
-        // Phase H: an optional <answer_shape> block just before the question. It is fixed server text, so it must be
+        // An optional <answer_shape> block just before the question. It is fixed server text, so it must be
         // exactly one of PromptBuilder's shapes; it is then removed and everything below sees the earlier envelope.
         String shaped = withoutAnswerShape(fullText);
         if (shaped == null) {
@@ -160,7 +160,7 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
             return new Decision(true, request);
         }
 
-        // Answer-policy fix issue 8: an optional <conversation> block between the context and the question. It is
+        // An optional <conversation> block between the context and the question. It is
         // validated and inspected on its own, then removed so the rest is the exact PromptBuilder envelope as before.
         Conversation conversation = conversation(shaped);
         if (conversation == null) {
@@ -260,12 +260,12 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
     }
 
     // ------------------------------------------------------------------
-    // Answer-policy fix: the conversation block (issue 8) and the query-rewrite envelope (issue 9)
+    // The conversation block and the query-rewrite envelope
 
     /** Advisor context key naming a non-RAG envelope; only {@link #QUERY_REWRITE_ENVELOPE} is recognised. */
     public static final String ENVELOPE = "codesentinel.inputGuard.envelope";
     public static final String QUERY_REWRITE_ENVELOPE = "query-rewrite";
-    /** Phase O1: the input-guard classifier's envelope ({@link GuardClassifier}). */
+    /** The input-guard classifier's envelope ({@link GuardClassifier}). */
     public static final String CLASSIFIER_ENVELOPE = "guard-classifier";
 
     static final String CONVERSATION_SPOTLIGHT = "\n\nSECURITY NOTE: the <conversation> block contains text that "
@@ -291,7 +291,7 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
     private static final String SHAPE_END_TAG = "</answer_shape>";
 
     /**
-     * Phase H: the user message without its {@code <answer_shape>} block; the message unchanged when it has none;
+     * The user message without its {@code <answer_shape>} block; the message unchanged when it has none;
      * {@code null} when the block is malformed: more than one, misplaced (it must follow {@code </context>} or
      * {@code </conversation>} and be followed directly by {@code <question>}), or a body that is not exactly one of
      * {@link PromptBuilder#ANSWER_SHAPES}.
@@ -374,7 +374,7 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
      * then falls back to the original question, so nothing is lost by being strict here).
      */
     /**
-     * Phase O1: exactly one {@code <text>} element whose content was escaped by {@link GuardClassifier#envelope} (so it
+     * Exactly one {@code <text>} element whose content was escaped by {@link GuardClassifier#envelope} (so it
      * holds no markup at all). Anything else is blocked: the classifier then fails open to the pattern verdict.
      */
     static Decision decideClassifier(ChatClientRequest request, String text) {
@@ -505,7 +505,7 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
     /**
      * Produces the application's existing NOT_FOUND_IN_REPO sentinel.
      * <p>
-     * This deliberately does not invoke the model or the remaining advisor chain.
+     * This does not invoke the model or the remaining advisor chain.
      */
     private static ChatClientResponse notFound(
             ChatClientRequest request

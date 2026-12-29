@@ -8,11 +8,11 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 /**
- * Body of {@code POST /api/agent/runs}. There is deliberately no user id: identity comes from the JWT.
+ * Body of {@code POST /api/agent/runs}. There is no user id: identity comes from the JWT.
  * {@code maxSteps} is bounded by the absolute limit here and by the configured {@code hardMaxSteps} in the
  * service; {@code prNumber} may be omitted when the goal names exactly one PR.
  *
- * <p>Part 10: {@code maxTokens} is an optional token budget for this run only: at least 8,000
+ * <p>{@code maxTokens} is an optional token budget for this run only: at least 8,000
  * ({@code TokenBudget.MIN_RUN_BUDGET}, the measured minimum for one accepted first call) and at most the
  * configured {@code app.agent.max-total-tokens} (checked by the service). Omitted = the configured budget.
  */

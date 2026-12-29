@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Writes to the append-only audit_log table (V7).
+ * Writes to the append-only audit_log table.
  *
  * <p>Joins the caller's transaction, so an audit row commits or rolls
  * back together with the change it describes.

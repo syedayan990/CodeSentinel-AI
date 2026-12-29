@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * The one uncited line the answer policy allows (answer-policy fix, issue 1): a final line starting with
+ * The one uncited line the answer policy allows: a final line starting with
  * {@link PromptBuilder#GAP_MARKER} ("Not shown in the indexed code:") that says what part of the question the
  * excerpts do not show. Shared by {@link GroundingVerifier} (exempt from the citation rule, light identifier check)
  * and {@link RagService#isNotFound} (an answer that is only this line is a refusal), so they cannot disagree.

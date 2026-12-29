@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Phase H: up to three follow-up questions under a found answer, built deterministically from what the answer cites.
+ * Up to three follow-up questions under a found answer, built deterministically from what the answer cites.
  * No model call, no cost, nothing logged.
  *
  * <p>Only a symbol name or a file name is ever taken from the cited excerpts, and only when it passes a strict
@@ -39,7 +39,7 @@ public final class FollowUpSuggestions {
     }
 
     /**
-     * Phase I: as {@link #forChunks(String, QuestionIntent.Type, List)}; {@code included} (every excerpt of the
+     * As {@link #forChunks(String, QuestionIntent.Type, List)}; {@code included} (every excerpt of the
      * prompt, the repository map among them) tells which other files share a cited file's name, so the suggestion
      * names it the way the Sources row does ("Analytics-Service/pom.xml").
      */

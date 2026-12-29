@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 
 /**
- * Entry point for agent runs (Step 7).
+ * Entry point for agent runs.
  *
  * <p>{@link #start} validates everything that can be checked without paid or network work: the goal, the PR
  * number (explicit, or a single unambiguous reference in the goal), the step limit against the configured
@@ -45,10 +45,10 @@ public class AgentRunService {
     private final AgentProperties props;
     private final AgentWorker worker;
 
-    /** Part 10: early refusal when the owner's daily budget is already used up (each model call still reserves). */
+    /** Early refusal when the owner's daily budget is already used up (each model call still reserves). */
     private final DailyTokenLedger ledger;
 
-    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    /** The optional input-guard classifier (off by default); null in unit tests. */
     private GuardClassifier guardClassifier;
 
     @Autowired(required = false)
@@ -76,7 +76,7 @@ public class AgentRunService {
     }
 
     /**
-     * Part 10: {@code maxTokens} = this run's own token budget, {@link TokenBudget#MIN_RUN_BUDGET} up to the
+     * {@code maxTokens} = this run's own token budget, {@link TokenBudget#MIN_RUN_BUDGET} up to the
      * configured {@code app.agent.max-total-tokens}; null = the configured budget.
      */
     public AgentRunRepository.RunRow start(long userId, long repoId, String goal, Integer prNumber, Integer maxSteps,
@@ -92,10 +92,10 @@ public class AgentRunService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_GOAL",
                     "The goal must be between 1 and " + MAX_GOAL + " characters.");
         }
-        // Part 9: a review run is read-only, so only the always-blocked injection categories apply.
+        // A review run is read-only, so only the always-blocked injection categories apply.
         InputGuard.checkGoal(cleanGoal, false);
         if (guardClassifier != null) {
-            guardClassifier.check(cleanGoal, userId, "goal");          // Phase O1: off by default
+            guardClassifier.check(cleanGoal, userId, "goal");          // Off by default
         }
         if (maxTokens != null && (maxTokens < TokenBudget.MIN_RUN_BUDGET || maxTokens > props.maxTotalTokens())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TOKEN_BUDGET", "maxTokens must be between "
@@ -103,7 +103,7 @@ public class AgentRunService {
         }
         int pr = resolvePrNumber(cleanGoal, prNumber);
         int steps = resolveMaxSteps(maxSteps);
-        // Part 10: refuse early (429) when nothing is left today; every model call of the run still reserves
+        // Refuse early (429) when nothing is left today; every model call of the run still reserves
         ledger.requireAvailable(userId);
 
         AgentRunRepository.RepoRef repo = runs.findOwnedRepo(userId, repoId)
@@ -139,7 +139,7 @@ public class AgentRunService {
     }
 
     /**
-     * Part 9: what untrusted content the run's model saw. Empty for a missing id, an unknown run or another
+     * What untrusted content the run's model saw. Empty for a missing id, an unknown run or another
      * user's run (the query is scoped to {@code userId}).
      */
     public Set<TaintLabel> taintLabels(long userId, UUID runId) {

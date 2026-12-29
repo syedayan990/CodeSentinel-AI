@@ -57,7 +57,7 @@ public class ChatRateLimiter {
     static final Duration DEFAULT_REDIS_COOLDOWN = Duration.ofSeconds(5);
 
     private final StringRedisTemplate redis;
-    /** {@link #KEY_PREFIX} for chat; another prefix only through the Phase J constructor. */
+    /** {@link #KEY_PREFIX} for chat; another prefix only through the prefix constructor. */
     private final String keyPrefix;
     private final ChatRateLimitProperties props;
     private final Clock clock;
@@ -83,7 +83,7 @@ public class ChatRateLimiter {
     }
 
     /**
-     * Phase J: the same fixed-window limiter under another key prefix (the index endpoint uses
+     * The same fixed-window limiter under another key prefix (the index endpoint uses
      * {@code codesentinel:ratelimit:index:}). The chat limiter is always built with {@link #KEY_PREFIX} by the
      * constructors above, so its keys, limits and behaviour are unchanged.
      */
@@ -146,7 +146,7 @@ public class ChatRateLimiter {
                 throw new IllegalStateException("Rate limit script returned no count.");
             }
 
-            // Local counters are deliberately kept: requests admitted during the
+            // Local counters are kept: requests admitted during the
             // outage still count against this window.
             if (degraded.compareAndSet(true, false)) {
                 log.info("Chat rate limiter: Redis available again; using shared limits.");
@@ -202,12 +202,12 @@ public class ChatRateLimiter {
         }
     }
 
-    /** Phase K: what is left of the current window (GET /api/me/usage). */
+    /** What is left of the current window (GET /api/me/usage). */
     public record Quota(long limit, long remaining, long resetsInSeconds) {
     }
 
     /**
-     * Phase K: READ-ONLY view of the user's current window (one Redis GET, never an increment; the local count when
+     * READ-ONLY view of the user's current window (one Redis GET, never an increment; the local count when
      * Redis cannot be read). Does not change what {@link #acquire} admits.
      */
     public Quota quota(long userId) {

@@ -24,7 +24,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * SQL repository for approvals and related agent-run status changes (V7).
+ * SQL repository for approvals and related agent-run status changes.
  *
  * <p>Methods do not create transactions. ApprovalService and OutboxWorker
  * own the business transactions and call this repository inside them.
@@ -68,7 +68,7 @@ public class ApprovalRepository {
     ) {
 
         /**
-         * Part 9: both sets are required (use empty sets) and are stored as immutable copies in enum order.
+         * Both sets are required (use empty sets) and are stored as immutable copies in enum order.
          */
         public ApprovalRow {
             taintLabels = immutable(taintLabels, TaintLabel.class, "taintLabels");
@@ -76,7 +76,7 @@ public class ApprovalRepository {
         }
 
         /**
-         * Part 9: whether APPROVE needs the explicit {@code "acknowledgeRisks": true}
+         * Whether APPROVE needs the explicit {@code "acknowledgeRisks": true}
          * ({@link RiskPolicy}). UNTRUSTED_REPO_CONTENT alone does not; INJECTION_SUSPECTED, HIDDEN_TEXT or
          * any risk flag does. Normal human approval is required for every write regardless.
          */
@@ -132,7 +132,7 @@ public class ApprovalRepository {
             """;
 
     /**
-     * User-scoped approval lookup (also the decision lock). Phase K: an approval of a DISCONNECTED repository is not
+     * User-scoped approval lookup (also the decision lock). An approval of a DISCONNECTED repository is not
      * found, so it can no longer be approved (404 APPROVAL_NOT_FOUND); the expiry sweep cancels it later.
      */
     private static final String FIND = "SELECT " + COLUMNS + """
@@ -227,7 +227,7 @@ public class ApprovalRepository {
      * <p>
      * expires_at uses the database clock rather than the application clock.
      * <p>
-     * Part 9 (V8): taint_labels and risk_flags are passed as sorted, comma-separated enum names.
+     * taint_labels and risk_flags are passed as sorted, comma-separated enum names.
      * string_to_array('', ',') is the empty array '{}', never NULL; non-empty values become a
      * one-dimensional array starting at index 1, as the V8 guard requires.
      */
@@ -525,7 +525,7 @@ public class ApprovalRepository {
     }
 
     /**
-     * Inserts the PENDING approval for an ACTION run, with its taint labels and risk flags (Part 9).
+     * Inserts the PENDING approval for an ACTION run, with its taint labels and risk flags.
      * <p>
      * Must be called in the same transaction as openRun().
      */
@@ -695,7 +695,7 @@ public class ApprovalRepository {
     }
 
     /**
-     * Part 9: deterministic serialization: enum names, sorted, comma-separated; "" for an empty set.
+     * Deterministic serialization: enum names, sorted, comma-separated; "" for an empty set.
      */
     static String csv(Set<? extends Enum<?>> values) {
 
@@ -708,7 +708,7 @@ public class ApprovalRepository {
     }
 
     /**
-     * Part 9: parses a text[] column. NULL is treated as empty (the V8 columns are NOT NULL); a NULL
+     * Parses a text[] column. NULL is treated as empty (the V8 columns are NOT NULL); a NULL
      * element or an unknown value fails closed with IllegalStateException.
      */
     static <E extends Enum<E>> Set<E> parseEnumArray(

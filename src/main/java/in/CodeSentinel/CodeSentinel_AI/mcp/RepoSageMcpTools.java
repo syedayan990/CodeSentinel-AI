@@ -41,7 +41,7 @@ import java.util.function.LongFunction;
 import java.util.regex.Pattern;
 
 /**
- * Part 12 Phase C: "RepoSage", the read-only MCP tools of CodeSentinel AI (endpoint {@code /mcp}, stateless
+ * "RepoSage", the read-only MCP tools of CodeSentinel AI (endpoint {@code /mcp}, stateless
  * Streamable HTTP, behind the existing JWT chain).
  *
  * <p>Thin adapters over existing services only:
@@ -61,7 +61,7 @@ import java.util.regex.Pattern;
  * and logged with tool, numeric user id, numeric repository id, outcome and duration only.
  *
  * <p>Repository-derived text (paths, symbols, branch and repository names, file content) is untrusted: it passes
- * through the Part 9 cleaner ({@link TaintTracker#clean}: invisible Unicode removed, credentials masked,
+ * through the untrusted-text cleaner ({@link TaintTracker#clean}: invisible Unicode removed, credentials masked,
  * instruction-like text detected) and every response carries {@link #NOTICE} and the taint labels.
  *
  * <p>Errors are returned as MCP tool errors ({@code isError=true}) with a fixed code and a fixed message: exception
@@ -363,7 +363,7 @@ public class RepoSageMcpTools {
         return f;
     }
 
-    /** Lines {@code start..end}, cleaned once as a block (Part 9), then split back into exactly those lines. */
+    /** Lines {@code start..end}, cleaned once as a block, then split back into exactly those lines. */
     private static String[] cleanLines(Taint taint, String[] lines, int start, int end) {
         int n = end - start + 1;
         String block = String.join("\n", Arrays.asList(lines).subList(start - 1, end));
@@ -606,7 +606,7 @@ public class RepoSageMcpTools {
         return CallToolResult.builder().addTextContent(json.writeValueAsString(f)).isError(true).build();
     }
 
-    /** Part 9 cleaning of untrusted repository text, accumulating the taint labels of one response. */
+    /** Cleaning of untrusted repository text, accumulating the taint labels of one response. */
     static final class Taint {
 
         private final Set<TaintLabel> labels = EnumSet.of(TaintLabel.UNTRUSTED_REPO_CONTENT);

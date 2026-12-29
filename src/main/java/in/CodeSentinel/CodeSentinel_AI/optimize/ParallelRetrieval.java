@@ -16,7 +16,7 @@ import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 
 /**
- * Part 10: bounded background execution for the lexical retrieval queries (keyword + identifier SQL), so they
+ * Bounded background execution for the lexical retrieval queries (keyword + identifier SQL), so they
  * overlap with the question-embedding call.
  *
  * <p>Pool-starvation safety, by construction:

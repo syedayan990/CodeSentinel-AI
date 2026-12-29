@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Part 12: bounds the cardinality of the {@code user} tag on CodeSentinel meters.
+ * Bounds the cardinality of the {@code user} tag on CodeSentinel meters.
  *
  * <p>The first {@code maxValues} distinct user ids keep their own series; every later user id is reported as
  * {@value CodeSentinelMetrics#OTHER}. Micrometer's {@code MeterFilter.maximumAllowableTags} is not used because it

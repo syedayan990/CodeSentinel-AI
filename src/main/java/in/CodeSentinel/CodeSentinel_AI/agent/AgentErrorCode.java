@@ -20,7 +20,7 @@ public enum AgentErrorCode {
     BINARY_FILE,
     GITHUB_ACCESS_DENIED,
     GITHUB_REAUTH_REQUIRED,
-    /** Phase O2 (GitHub App mode): the App is not installed for this repository on the user's own account. */
+    /** GitHub App mode: the App is not installed for this repository on the user's own account. */
     GITHUB_APP_NOT_INSTALLED,
     GITHUB_RATE_LIMITED,
     GITHUB_UNAVAILABLE,
@@ -52,19 +52,19 @@ public enum AgentErrorCode {
 
     INTERNAL_ERROR,
 
-    /** Part 10: the owner's shared daily token budget could not cover the next model call (run BUDGET_EXCEEDED). */
+    /** The owner's shared daily token budget could not cover the next model call (run BUDGET_EXCEEDED). */
     DAILY_TOKEN_BUDGET_EXHAUSTED,
 
-    /** Part 10: the shared budget store was unavailable, so no further model call was made (fail closed). */
+    /** The shared budget store was unavailable, so no further model call was made (fail closed). */
     TOKEN_BUDGET_UNAVAILABLE,
 
     /**
-     * Part 10: an ACTION run's token_budget is not exactly its source review's (inheritance broken), so the run
+     * An ACTION run's token_budget is not exactly its source review's (inheritance broken), so the run
      * failed closed before any model call instead of falling back to the configured default.
      */
     TOKEN_BUDGET_NOT_INHERITED,
 
-    // ---- Action runs (Part 8) ----
+    // ---- Action runs ----
 
     /** Proposed issue title is blank, multi-line or too long. */
     INVALID_TITLE,
@@ -84,7 +84,7 @@ public enum AgentErrorCode {
     /** A human rejected the proposed action. */
     REJECTED_BY_USER,
 
-    /** Phase K: the user cancelled the run (POST /api/agent-runs/{id}/cancel). */
+    /** The user cancelled the run (POST /api/agent-runs/{id}/cancel). */
     CANCELLED_BY_USER,
 
     /** Nobody decided before the approval expired. */
@@ -93,7 +93,7 @@ public enum AgentErrorCode {
     /** The approved action could not be posted to GitHub. */
     ACTION_FAILED,
 
-    // ---- Guardrails (Part 9) ----
+    // ---- Guardrails ----
 
     /** Proposed title or body contains invisible Unicode (tag characters, bidi controls, zero-width). */
     HIDDEN_TEXT_IN_CONTENT

@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Part 11: retries pushes that arrived while their repository had an active
+ * Retries pushes that arrived while their repository had an active
  * index job (DEFERRED), and deletes delivery rows older than the configured
  * webhook retention period.
  * <p>

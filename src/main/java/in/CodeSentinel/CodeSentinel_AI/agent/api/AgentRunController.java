@@ -51,7 +51,7 @@ public class AgentRunController {
                                                    @Valid @RequestBody CreateAgentRunRequest request) {
         long userId = userIdFrom(jwt);
         rateLimiter.acquire(userId);
-        // Part 10: a run budget is passed only when given, so the pre-Part-10 call shape is unchanged
+        // A run budget is passed only when given, so the pre-Part-10 call shape is unchanged
         AgentRunRepository.RunRow run = request.maxTokens() == null
                 ? service.start(userId, request.repoId(), request.goal(), request.prNumber(), request.maxSteps())
                 : service.start(userId, request.repoId(), request.goal(), request.prNumber(), request.maxSteps(),
@@ -64,7 +64,7 @@ public class AgentRunController {
         long userId = userIdFrom(jwt);
         UUID runId = parse(id);
         AgentRunService.RunDetails details = service.get(userId, runId).orElseThrow(AgentRunController::notFound);
-        // Part 9: read only after ownership was confirmed above; the query itself is also scoped to userId.
+        // Read only after ownership was confirmed above; the query itself is also scoped to userId.
         return AgentRunResponse.of(details.run(), details.steps(), json, service.taintLabels(userId, runId));
     }
 

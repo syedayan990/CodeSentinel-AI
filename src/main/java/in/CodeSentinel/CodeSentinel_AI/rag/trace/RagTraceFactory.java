@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Creates the per-request trace for real chat requests (Milestone 1: development diagnostics).
+ * Creates the per-request trace for real chat requests (development diagnostics).
  *
  * <ul>
  *   <li><b>Off unless explicitly enabled</b>: {@code app.rag.trace.enabled} (env {@code APP_RAG_TRACE_ENABLED}),

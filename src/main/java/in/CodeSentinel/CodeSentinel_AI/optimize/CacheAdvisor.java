@@ -8,7 +8,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Answer cache for {@code /api/chat} and {@code /api/chat/stream} (Part 10), as seen from the optimize package.
+ * Answer cache for {@code /api/chat} and {@code /api/chat/stream}, as seen from the optimize package.
  *
  * <p>This is NOT a second cache: it has no Redis keys, SQL or payload of its own. Every operation goes to
  * {@link AnswerCache}, so all of its safeguards apply unchanged:
@@ -19,7 +19,7 @@ import java.util.Optional;
  *       {@link QuestionKey#guardHash}, distance at most {@code semantic-max-distance}, and only for questions naming a
  *       code identifier ({@link QuestionKey#semanticEligible}).</li>
  *   <li><b>Store</b>: only found, grounded, cited answers whose citations all point into this repository at its
- *       indexed commit and that the Part 9 output guard would not change. The question text is never stored.</li>
+ *       indexed commit and that the output guard would not change. The question text is never stored.</li>
  * </ul>
  * Like AnswerCache, call it only AFTER the input guard and the repository ownership check. Failures are a miss.
  */

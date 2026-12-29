@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 /**
- * Part 12: in-memory, Redis-free per-user limit for MCP tool calls (all four tools combined): at most
+ * In-memory, Redis-free per-user limit for MCP tool calls (all four tools combined): at most
  * {@value #CALLS_PER_WINDOW} ACCEPTED calls in any rolling {@value #WINDOW_SECONDS}-second window.
  *
  * <p>Strict sliding window (no burst allowance): each user keeps the timestamps of its last

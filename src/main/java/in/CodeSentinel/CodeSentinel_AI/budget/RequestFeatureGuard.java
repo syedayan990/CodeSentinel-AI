@@ -23,7 +23,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Part 10 Stage E.2: refuses, BEFORE any reservation or provider call, a model request that carries something billable
+ * Refuses, BEFORE any reservation or provider call, a model request that carries something billable
  * which {@link TokenEstimates} does not count, so the daily reservation can never be silently underestimated.
  *
  * <p>What the estimator counts (and so what is allowed): system / user / assistant / tool messages as text, assistant

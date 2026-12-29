@@ -15,7 +15,7 @@ public record Citation(
         String url
 ) {
 
-    /** Path of the synthetic repository-map excerpt (answer-policy fix issue 4); see {@code rag.RepoMapBuilder}. */
+    /** Path of the synthetic repository-map excerpt; see {@code rag.RepoMapBuilder}. */
     public static final String REPOSITORY_MAP = "repository-map";
 
     /** Citation of the repository map: no file, no lines, no URL (it is generated, not a file in the repository). */

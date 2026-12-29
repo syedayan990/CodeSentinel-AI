@@ -29,7 +29,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 /**
- * Part 12: fail-closed verification of what the MCP server publishes. Runs once in
+ * Fail-closed verification of what the MCP server publishes. Runs once in
  * {@link #afterSingletonsInstantiated()}: every singleton (including the MCP server, which received its tools during
  * its own creation) exists, and the embedded web server has not started yet, so a failure here means {@code /mcp} is
  * never served.

@@ -7,7 +7,7 @@ import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Phase J5: bytes of a repository file to text, with the JDK only.
+ * Bytes of a repository file to text, with the JDK only.
  *
  * <ol>
  *   <li>A BOM decides: UTF-8 ({@code EF BB BF}), UTF-16 LE ({@code FF FE}) or UTF-16 BE ({@code FE FF}); the BOM is

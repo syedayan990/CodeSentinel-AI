@@ -1,7 +1,7 @@
 package in.CodeSentinel.CodeSentinel_AI.rag;
 
 /**
- * Phase I: the steps of preparing an answer, as they happen (the stream turns them into {@code status} events).
+ * The steps of preparing an answer, as they happen (the stream turns them into {@code status} events).
  * Counts only: no question, path, excerpt or answer text ever passes through here.
  */
 public interface RagProgress {

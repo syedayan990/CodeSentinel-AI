@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 
 import java.util.List;
 
-/** Phase K: one page of a list endpoint. {@code page} starts at 0; {@code total} counts every item. */
+/** One page of a list endpoint. {@code page} starts at 0; {@code total} counts every item. */
 public record PageResponse<T>(List<T> items, int page, int size, long total) {
 
     /** 400 {@code INVALID_PAGE} unless page >= 0 and 1 <= size <= max. */

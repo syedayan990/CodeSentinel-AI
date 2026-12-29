@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Opt-in operator startup check for the OpenAI embedding API: embeds one fixed sentence and checks the dimensions.
  * Not a test (it runs in the application) and off by default; enable with --codesentinel.openai.smoke-test=true.
- * Phase N2: renamed from OpenAiEmbeddingSmokeTest; the property name is unchanged so existing setups keep working.
+ * The property is still called {@code smoke-test} so existing setups keep working.
  */
 @Component
 @ConditionalOnProperty(name = "codesentinel.openai.smoke-test", havingValue = "true")

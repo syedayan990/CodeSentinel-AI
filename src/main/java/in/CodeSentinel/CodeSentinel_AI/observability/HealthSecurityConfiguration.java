@@ -17,7 +17,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Phase K4: {@code /actuator/health} (and its liveness / readiness groups) on the management port.
+ * {@code /actuator/health} (and its liveness / readiness groups) on the management port.
  *
  * <p>Health stays public, but with {@code management.endpoint.health.show-details: when-authorized} an anonymous caller
  * only sees {@code {"status":"UP"}} (or DOWN). The Prometheus scrape user (the same {@code PROMETHEUS_SCRAPE} role and

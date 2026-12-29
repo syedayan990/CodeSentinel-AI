@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 public class TokenVaultGitHubTokenSource implements GitHubTokenSource {
 
     private final TokenVault vault;
-    /** Phase O2: null = OAuth only (tests). */
+    /** Null = OAuth only (tests). */
     private final in.CodeSentinel.CodeSentinel_AI.github.RepoAccessTokens repoTokens;
 
     public TokenVaultGitHubTokenSource(TokenVault vault) {
@@ -32,7 +32,7 @@ public class TokenVaultGitHubTokenSource implements GitHubTokenSource {
     }
 
     /**
-     * Phase O2: in GitHub App mode a narrowed installation token (released, i.e. revoked, right after a write);
+     * In GitHub App mode a narrowed installation token (released, i.e. revoked, right after a write);
      * otherwise exactly {@link #withToken}. GitHub App failures become code-only exceptions.
      */
     @Override

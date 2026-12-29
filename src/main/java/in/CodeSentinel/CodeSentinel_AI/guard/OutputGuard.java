@@ -147,7 +147,7 @@ public final class OutputGuard {
     }
 
     /**
-     * Incremental version for streams (Phase I: minimal hold).
+     * Incremental version for streams (minimal hold).
      * <p>
      * Text is released as soon as no protection could still change it, instead of at the next sentence boundary.
      * What is held back, and only for as long as it matters:
@@ -158,8 +158,7 @@ public final class OutputGuard {
      *       Markdown image {@code ![} or an {@code <img}, to the end of its segment;</li>
      *   <li>a finished token that the sanitizer would mask ({@code sk-...}, {@code ghp_...}, {@code AKIA...},
      *       {@code scheme://user:pass@}), to the end of its segment;</li>
-     *   <li>everything while inside a private-key block, and a whole segment that contains hidden characters (as
-     *       before Phase I).</li>
+     *   <li>everything while inside a private-key block, and a whole segment that contains hidden characters.</li>
      * </ul>
      * A segment is always sanitized as a whole at its end (with the part already shown as context), so
      * concatenating every result still equals {@link #sanitizeAnswer} of the full text, and nothing released early is
@@ -234,7 +233,7 @@ public final class OutputGuard {
             String u = pending.toString();
             String segmentSoFar = released + u;
             if (HiddenText.containsAny(segmentSoFar)) {
-                return 0;                                   // as before Phase I: the whole segment at its end
+                return 0;                                   // as before the whole segment at its end
             }
 
             // the trailing, unfinished token
@@ -439,8 +438,8 @@ public final class OutputGuard {
                 s.toLowerCase(Locale.ROOT)
         ).replaceAll(" ");
 
-        // Phase I: the leaked prompt text is removed from where it starts to the end of its segment (before Phase I,
-        // the whole segment). Text before it in the same sentence is kept: the stream may already have shown it, and
+        // The leaked prompt text is removed from where it starts to the end of its segment.
+        // Text before it in the same sentence is kept: the stream may already have shown it, and
         // /api/chat must give the same answer. The removed part always covers the fingerprint.
         for (String fingerprint : PROMPT_FINGERPRINTS) {
             if (flat.contains(fingerprint)) {

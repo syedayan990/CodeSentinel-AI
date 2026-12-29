@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The client-sent previous turns of a follow-up question (answer-policy fix, issue 8), checked and cleaned. Nothing
+ * The client-sent previous turns of a follow-up question, checked and cleaned. Nothing
  * is stored server-side. Everything here is UNTRUSTED:
  * <ul>
  *   <li>every earlier question passes {@link InputGuard#checkQuestion} (a blocked one fails the request with 400

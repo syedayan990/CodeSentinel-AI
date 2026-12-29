@@ -11,7 +11,7 @@ import java.time.Duration;
 import java.util.Locale;
 
 /**
- * Phase K: the refresh-token cookie and the CSRF rules of the cookie-authenticated endpoints
+ * The refresh-token cookie and the CSRF rules of the cookie-authenticated endpoints
  * ({@code /api/auth/refresh}, {@code /api/auth/logout}).
  *
  * <p>Cookie {@value #COOKIE}: HttpOnly (script never sees it), Secure ({@code app.auth.cookie-secure}, default true),

@@ -8,7 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Phase J: GitHub's 429, or a 403 that is a rate limit ({@code X-RateLimit-Remaining: 0} or {@code Retry-After}).
+ * GitHub's 429, or a 403 that is a rate limit ({@code X-RateLimit-Remaining: 0} or {@code Retry-After}).
  * Same code and message as before ({@code GITHUB_RATE_LIMITED}); it additionally keeps GitHub's wait hint so
  * {@link GitHubRetrier} can wait exactly as told. Never carries a token or a response body.
  */

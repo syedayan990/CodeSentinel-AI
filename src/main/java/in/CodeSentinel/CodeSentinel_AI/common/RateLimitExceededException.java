@@ -16,7 +16,7 @@ public class RateLimitExceededException extends ApiException {
         this(CODE, "Too many requests. Please wait before trying again.", retryAfterSeconds);
     }
 
-    /** Other 429 limits (Part 10: the daily token budget) with their own code; same Retry-After handling. */
+    /** Other 429 limits (the daily token budget) with their own code; same Retry-After handling. */
     protected RateLimitExceededException(String code, String message, long retryAfterSeconds) {
         super(HttpStatus.TOO_MANY_REQUESTS, code, message);
         this.retryAfterSeconds = Math.max(1, retryAfterSeconds);

@@ -27,7 +27,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Phase K2: the user's agent runs.
+ * The user's agent runs.
  *
  * <ul>
  *   <li>{@code GET /api/agent-runs?repoId=&status=&page=&size=}: newest first, summary fields only (no goal, prompt,

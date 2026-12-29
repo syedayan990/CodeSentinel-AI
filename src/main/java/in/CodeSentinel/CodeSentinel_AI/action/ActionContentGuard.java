@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
  * Refuses the proposal instead of redacting it, so a human never approves
  * text that differs from what the model wrote.
  * <p>
- * Broader secret detection and masking belong to the Part 9 guardrails.
+ * Broader secret detection and masking belong to the shared guardrails (guard package).
  */
 public final class ActionContentGuard {
 
@@ -34,7 +34,7 @@ public final class ActionContentGuard {
     /**
      * Returns true when the supplied text contains a recognized secret pattern.
      * <p>
-     * Part 9: the union of the Part 8 patterns above (kept unchanged, so no earlier detection is lost) and
+     * The union of the patterns above and
      * the shared {@link SecretScanner} (GitHub, OpenAI, AWS AKIA/ASIA, Google, Slack, Stripe, JWT, URL
      * credentials, PEM and PGP private keys, secret-named assignments). A match REFUSES the proposal; the
      * text is never silently rewritten.
@@ -46,7 +46,7 @@ public final class ActionContentGuard {
     }
 
     /**
-     * Part 9: true when the text contains invisible Unicode (tag characters, bidi controls, zero-width
+     * True when the text contains invisible Unicode (tag characters, bidi controls, zero-width
      * characters) that a human reviewer could not see. Such a proposal is refused, never cleaned.
      */
     public static boolean containsHiddenText(String text) {

@@ -33,7 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Answer-policy fix issue 9: turns a Hinglish, term-less or follow-up question into ONE short English search query
+ * Turns a Hinglish, term-less or follow-up question into ONE short English search query
  * for retrieval (the embedding and the keyword query only; the answer prompt keeps the user's own question).
  *
  * <p><b>When it runs:</b> only when the question has Hinglish markers, has no keyword terms, or comes with earlier
@@ -111,7 +111,7 @@ public class QueryRewriter implements DisposableBean {
         this.config = props.queryRewrite();
         this.ledger = ledger == null ? DailyTokenLedger.DISABLED : ledger;
         this.metrics = metrics == null ? CodeSentinelMetrics.NOOP : metrics;
-        // Builder FIELDS only (Phase C finding: a built OpenAiChatOptions carries the library default model). The
+        // Builder FIELDS only (a built OpenAiChatOptions carries the library default model). The
         // injected builder is Spring AI's prototype builder: the RAG answer client's options are not affected.
         chatClientBuilder.defaultOptions(options(config));
         this.client = chatClientBuilder.build();

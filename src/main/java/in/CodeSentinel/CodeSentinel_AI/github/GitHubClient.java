@@ -23,10 +23,10 @@ public class GitHubClient {
 
     private final RestClient http;
     private final TokenVault tokenVault;
-    /** Phase O2: which token a repository call uses (OAuth or GitHub App); null = OAuth (tests). */
+    /** Which token a repository call uses (OAuth or GitHub App); null = OAuth (tests). */
     private final RepoAccessTokens repoTokens;
 
-    /** OAuth only, as before Phase O (unit tests). */
+    /** OAuth only (unit tests). */
     public GitHubClient(TokenVault tokenVault, String baseUrl) {
         this(tokenVault, baseUrl, null);
     }
@@ -92,7 +92,7 @@ public class GitHubClient {
             );
         }
 
-        // Phase O2: in GitHub App mode the choice is the App installation on the user's own account
+        // In GitHub App mode the choice is the App installation on the user's own account
         if (repoTokens != null && repoTokens.appMode()) {
             return repoTokens.installedRepositories(userId, page);
         }
@@ -133,14 +133,14 @@ public class GitHubClient {
 
     /** True when the stored GitHub token carries the "repo" scope, which GitHub requires for private repositories. */
     public boolean canReadPrivateRepos(Long userId) {
-        // Phase O2: in App mode private access is what the installation grants, repository by repository
+        // In App mode private access is what the installation grants, repository by repository
         if (repoTokens != null && repoTokens.appMode()) {
             return true;
         }
         return tokenVault.getScopes(userId, TokenVault.GITHUB).contains("repo");
     }
 
-    /** Phase O2: the token for one repository call: the user's OAuth token, or a narrowed installation token. */
+    /** The token for one repository call: the user's OAuth token, or a narrowed installation token. */
     private String repoToken(Long userId, String fullName) {
         if (repoTokens == null) {
             return tokenVault.getAccessToken(userId, TokenVault.GITHUB);
@@ -169,7 +169,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = repoToken(userId, owner + "/" + name);   // Phase O2
+        String accessToken = repoToken(userId, owner + "/" + name);
 
         return http.get()
 
@@ -208,7 +208,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = repoToken(userId, fullName);   // Phase O2
+        String accessToken = repoToken(userId, fullName);
 
         GitHubCommit commit = http.get()
 
@@ -258,7 +258,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = repoToken(userId, fullName);   // Phase O2
+        String accessToken = repoToken(userId, fullName);
 
         GitHubTree tree = http.get()
 
@@ -317,7 +317,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = repoToken(userId, fullName);   // Phase O2
+        String accessToken = repoToken(userId, fullName);
 
         GitHubBlob blob = http.get()
 
@@ -360,12 +360,12 @@ public class GitHubClient {
             );
         }
 
-        // Phase J5: BOM / strict UTF-8 / windows-1252; binary bytes throw BinaryBlobException (the file is skipped)
+        // BOM / strict UTF-8 / windows-1252; binary bytes throw BinaryBlobException (the file is skipped)
         return BlobDecoder.decode(bytes);
     }
 
     // ==========================================
-    // Part 11: Compare two commits (changed files)
+    // Compare two commits (changed files)
     // ==========================================
 
     private static final java.util.regex.Pattern COMMIT_SHA =
@@ -394,7 +394,7 @@ public class GitHubClient {
             );
         }
 
-        String accessToken = repoToken(userId, fullName);   // Phase O2
+        String accessToken = repoToken(userId, fullName);
 
         GitHubCompare compare = http.get()
 
@@ -530,7 +530,7 @@ public class GitHubClient {
                 || (code == 403
                 && (primaryRateLimit || retryAfterPresent))) {
 
-            // Phase J: same code and message, plus GitHub's wait hint for GitHubRetrier
+            // Same code and message, plus GitHub's wait hint for GitHubRetrier
             return new GitHubRateLimitException(
                     retryAfter(headers.getFirst("Retry-After")),
                     resetAt(headers.getFirst("X-RateLimit-Reset"))

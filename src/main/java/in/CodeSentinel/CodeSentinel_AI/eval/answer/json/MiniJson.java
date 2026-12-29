@@ -8,7 +8,7 @@ import java.util.Map;
 
 /**
  * Small, dependency-free JSON writer and parser for eval files (checkpoints, manifests,
- * datasets, pricing). Kept independent of the app's Jackson version on purpose.
+ * datasets, pricing). Independent of the app's Jackson version.
  * Writes: Map (insertion order), List, String, Number, Boolean, Enum (name), null.
  * Parses numbers as BigDecimal, objects as LinkedHashMap, arrays as ArrayList.
  */

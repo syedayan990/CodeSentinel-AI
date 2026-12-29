@@ -17,7 +17,7 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 /**
- * Phase J3: retries the GitHub calls of ONE indexing job (a {@link Session} per job).
+ * Retries the GitHub calls of ONE indexing job (a {@link Session} per job).
  *
  * <ul>
  *   <li><b>Retried:</b> {@link GitHubRateLimitException} (429, or a rate-limit 403), {@link GitHubTransientException}

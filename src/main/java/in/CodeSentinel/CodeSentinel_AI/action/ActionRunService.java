@@ -72,10 +72,10 @@ public class ActionRunService {
     private final ActionProperties props;
     private final JsonMapper json;
 
-    /** Part 10: early refusal when the owner's daily budget is already used up (each model call still reserves). */
+    /** Early refusal when the owner's daily budget is already used up (each model call still reserves). */
     private final DailyTokenLedger ledger;
 
-    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    /** The optional input-guard classifier (off by default); null in unit tests. */
     private GuardClassifier guardClassifier;
 
     @Autowired(required = false)
@@ -178,13 +178,13 @@ public class ActionRunService {
             );
         }
 
-        // Part 9: a write run's goal may not override instructions, coerce tools or harvest secrets.
+        // A write run's goal may not override instructions, coerce tools or harvest secrets.
         InputGuard.checkGoal(cleanGoal, true);
         if (guardClassifier != null) {
-            guardClassifier.check(cleanGoal, userId, "goal");          // Phase O1: off by default
+            guardClassifier.check(cleanGoal, userId, "goal");          // Off by default
         }
 
-        // Part 10: refuse early (429) when nothing is left today; every drafting call still reserves
+        // Refuse early (429) when nothing is left today; every drafting call still reserves
         ledger.requireAvailable(userId);
 
         // --------------------------------------------------------------

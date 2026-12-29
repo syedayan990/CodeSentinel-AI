@@ -3,7 +3,7 @@ package in.CodeSentinel.CodeSentinel_AI.budget;
 import java.util.List;
 
 /**
- * Part 10 Stage E.2: a model request carries something billable that the daily reservation does not count (for
+ * A model request carries something billable that the daily reservation does not count (for
  * example {@code n > 1}, media, a response format, an extra request body, or replayed reasoning). The request is
  * refused BEFORE any reservation or provider call.
  *

@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Part 11: Re-indexes only indexable files ({@link IndexableFiles}) changed between the indexed commit
+ * Re-indexes only indexable files ({@link IndexableFiles}) changed between the indexed commit
  * and the current branch head.
  * <p>
  * The diff is calculated from the actual indexed commit rather than
@@ -49,7 +49,7 @@ public class IncrementalIndexer {
     /** Which files are indexed (shared with {@link RepoIndexer}). */
     private final IndexableFiles policy;
     private final FileChunker fileChunker;
-    /** Phase J3: retries rate-limited / transient GitHub responses (one session per job). */
+    /** Retries rate-limited / transient GitHub responses (one session per job). */
     private final GitHubRetrier retrier;
 
     public IncrementalIndexer(
@@ -105,7 +105,7 @@ public class IncrementalIndexer {
             return false;
         }
 
-        // Phase J3: one retry session (shared rate-limit gate + wait budget) for this job's GitHub calls
+        // One retry session (shared rate-limit gate + wait budget) for this job's GitHub calls
         GitHubRetrier.Session github = retrier.session();
 
         // Get the latest branch head.
@@ -262,8 +262,8 @@ public class IncrementalIndexer {
         int[] processed = {0};
         int[] binary = {0};
 
-        // Fetch and process changed indexable files (Phase J3: bounded concurrency + retry, results in plan order;
-        // Phase J5: a binary file is not retained and is counted).
+        // Fetch and process changed indexable files (bounded concurrency + retry, results in plan order;
+        // A binary file is not retained and is counted).
         BlobFetcher.fetchInOrder(plan.toIndex(), props.fetchConcurrency(),
                 file -> github.call(() -> gitHub.getBlobText(userId, fullName, file.sha())),
                 (file, fetched) -> {
@@ -303,7 +303,7 @@ public class IncrementalIndexer {
 
         // Do not call the embedding provider for an empty chunk list.
         List<EmbeddedChunk> embedded = List.of();
-        // Phase J: the touched files' old chunks are still stored here, so unchanged chunks reuse their vectors
+        // The touched files' old chunks are still stored here, so unchanged chunks reuse their vectors
         ChunkEmbedder.Run run = new ChunkEmbedder.Run(repo.getId(), userId, embeddingModelName);
 
         if (!chunks.isEmpty()) {

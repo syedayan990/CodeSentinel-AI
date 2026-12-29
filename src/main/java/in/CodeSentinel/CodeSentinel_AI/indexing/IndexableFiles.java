@@ -38,7 +38,7 @@ public final class IndexableFiles {
     public enum Chunking { JAVA, MARKDOWN, LINES }
 
     /**
-     * Ordering tier before the {@code max-files} cap; lower first (Phase J): source code, then build and
+     * Ordering tier before the {@code max-files} cap; lower first: source code, then build and
      * configuration files, then README and docs, then SQL and everything else.
      */
     public enum Group { MAIN_SOURCES, BUILD_AND_CONFIG, DOCS, OTHER }
@@ -109,7 +109,7 @@ public final class IndexableFiles {
             return Optional.empty();
         }
 
-        // Phase J tiers: every (non-test) source file is tier 1, every build/config file tier 2, wherever it lives.
+        // Tiers: every (non-test) source file is tier 1, every build/config file tier 2, wherever it lives.
         Group configGroup = Group.BUILD_AND_CONFIG;
 
         if (lower.endsWith(".java")) {
@@ -171,7 +171,7 @@ public final class IndexableFiles {
     }
 
     /**
-     * Deterministic ordering before the {@code max-files} cap (Phase J). Tiers first ({@link Group}: source code,
+     * Deterministic ordering before the {@code max-files} cap. Tiers first ({@link Group}: source code,
      * build and configuration, README and docs, then SQL and the rest). Within a tier files are NOT taken in path
      * order: they are spread round-robin across top-level directories (modules), and within a module round-robin
      * across directories (packages), so a cap never drops a whole module or package because of alphabetical order.

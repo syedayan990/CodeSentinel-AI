@@ -183,7 +183,7 @@ public class OutboxWorker implements SmartLifecycle {
     /**
      * Why an outbox row must NOT be executed, or null when it may.
      * <p>
-     * Part 9: only an approval APPROVED by a human (decidedBy set) whose payload still matches its approved
+     * Only an approval APPROVED by a human (decidedBy set) whose payload still matches its approved
      * SHA-256 may reach GitHub. Nothing is ever executed automatically.
      *
      * @return APPROVAL_NOT_APPROVED for a missing approval, any status other than APPROVED, or no deciding

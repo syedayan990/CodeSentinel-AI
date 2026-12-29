@@ -213,7 +213,7 @@ public class GitHubWebhookService {
     /**
      * Records a processing failure without exposing exception details.
      * <p>
-     * This method is intentionally not used for failures while persisting
+     * This method is not used for failures while persisting
      * the successful final outcome.
      */
     private void markFailed(
@@ -352,7 +352,7 @@ public class GitHubWebhookService {
             return Outcome.ignored("no valid repository id");
         }
 
-        // Phase K: a DISCONNECTED repository ignores pushes
+        // A DISCONNECTED repository ignores pushes
         List<Repo> connected =
                 repos.findAllByGithubRepoId(githubRepoId).stream().filter(r -> !r.isDisconnected()).toList();
 

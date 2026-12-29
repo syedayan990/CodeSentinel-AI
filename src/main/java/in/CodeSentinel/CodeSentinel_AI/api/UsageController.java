@@ -20,7 +20,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 /**
- * Phase K2: {@code GET /api/me/usage}: today's chat and indexing token budgets and the remaining request quotas of
+ * {@code GET /api/me/usage}: today's chat and indexing token budgets and the remaining request quotas of
  * the signed-in user. Numbers only, read-only (no counter is incremented). A value that cannot be read right now
  * (Redis unavailable, budget switched off) is {@code null}.
  */

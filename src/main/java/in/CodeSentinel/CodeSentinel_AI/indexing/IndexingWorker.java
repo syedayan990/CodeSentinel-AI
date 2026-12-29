@@ -141,8 +141,8 @@ import java.time.Duration;
  *
  * <p>Started once the application is ready. Registered as a {@link SmartLifecycle}
  * with a high phase so the context stops it (and waits for it) <em>before</em> the
- * Redis connection factory (phase 0) is stopped; previously the loop kept polling a
- * stopped factory during shutdown and while Spring test contexts were paused.
+ * Redis connection factory (phase 0) is stopped, so the loop never polls a stopped
+ * factory during shutdown or while Spring test contexts are paused.
  */
 @Component
 public class IndexingWorker implements SmartLifecycle {

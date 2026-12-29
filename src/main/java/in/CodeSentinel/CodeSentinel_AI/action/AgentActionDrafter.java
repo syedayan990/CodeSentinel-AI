@@ -113,7 +113,7 @@ public class AgentActionDrafter {
             """;
 
     /**
-     * The outcome for AgentWorker plus the accepted draft and (Part 9) the taint of everything the draft was
+     * The outcome for AgentWorker plus the accepted draft and the taint of everything the draft was
      * based on.
      * <p>
      * A draft is present if and only if the run is WAITING_APPROVAL, and a draft always carries at least
@@ -170,7 +170,7 @@ public class AgentActionDrafter {
     private final JsonMapper json;
     private final AgentProperties agentProps;
     private final ActionProperties props;
-    /** Part 12: provider-reported tokens and cost of each drafting call (never fails a call). */
+    /** Provider-reported tokens and cost of each drafting call (never fails a call). */
     private final CodeSentinelMetrics metrics;
 
     // ------------------------------------------------------------------
@@ -189,7 +189,7 @@ public class AgentActionDrafter {
         this(chatModel, runs, approvals, json, agentProps, props, DailyTokenLedger.DISABLED);
     }
 
-    /** Part 10: every drafting model call reserves on the owner's shared daily budget; without Part 12 metrics. */
+    /** Every drafting model call reserves on the owner's shared daily budget; no metrics. */
     public AgentActionDrafter(
             ChatModel chatModel,
             AgentRunRepository runs,
@@ -202,7 +202,7 @@ public class AgentActionDrafter {
         this(chatModel, runs, approvals, json, agentProps, props, ledger, CodeSentinelMetrics.NOOP);
     }
 
-    /** Part 10 daily budget and Part 12 metrics. */
+    /** With the daily budget and metrics. */
     @Autowired
     public AgentActionDrafter(
             ChatModel chatModel,
@@ -242,7 +242,7 @@ public class AgentActionDrafter {
 
         TokenBudget tokens;
         try {
-            // Part 10: an action run inherits its source review's token_budget (copied when it was inserted).
+            // An action run inherits its source review's token_budget (copied when it was inserted).
             // It must be EXACTLY the source's value: anything else means inheritance broke, and silently using the
             // configured default could let the action spend far more than the user's review allowed.
             Optional<Integer> actionBudget = runs.findTokenBudget(run.id());
@@ -319,7 +319,7 @@ public class AgentActionDrafter {
     // ------------------------------------------------------------------
 
     /**
-     * Stores the accepted draft, with its taint (Part 9), as a PENDING approval and atomically
+     * Stores the accepted draft, with its taint, as a PENDING approval and atomically
      * moves the owning ACTION run to WAITING_APPROVAL.
      *
      * @return false if the repository is no longer available to the
@@ -509,7 +509,7 @@ public class AgentActionDrafter {
         }
 
         // --------------------------------------------------------------
-        // Part 9: taint of everything this action is based on
+        // Taint of everything this action is based on
         // --------------------------------------------------------------
 
         // An action is always based on repository content; it also inherits the source review's taint.
@@ -548,7 +548,7 @@ public class AgentActionDrafter {
         // Findings are cleaned while the task is built; what they contained is added to `taint`.
         String task = task(run, fullName, report, taint);
 
-        // Part 9: store the action run's taint BEFORE the model sees anything. False means this worker no
+        // Store the action run's taint BEFORE the model sees anything. False means this worker no
         // longer owns the RUNNING run: stop. A database failure throws and fails the run (draft()).
         if (control.ownershipLost()) {
             return lost(tokens);
@@ -745,7 +745,7 @@ public class AgentActionDrafter {
     // ------------------------------------------------------------------
 
     /**
-     * Part 10: after the run reservation, the same amount is reserved on the owner's shared daily budget
+     * After the run reservation, the same amount is reserved on the owner's shared daily budget
      * ({@link DailyBudgetExceededException} / {@link BudgetUnavailableException} propagate to {@link #draft} and no
      * request is made). Whatever happens to the call, the daily reservation is settled exactly once at what the run
      * budget charged, and the run's total so far is persisted for crash recovery.
@@ -777,7 +777,7 @@ public class AgentActionDrafter {
                 tokens.maxOutputPerCall()
         );
 
-        // Part 10 Stage E.2: Spring AI 2.1 replays an assistant message's reasoning as "reasoning_content" unless
+        // Spring AI 2.1 replays an assistant message's reasoning as "reasoning_content" unless
         // this is explicitly FALSE (null means replay). The daily reservation does not count it, so never send it.
         options.replayReasoningContent(false);
 
@@ -788,7 +788,7 @@ public class AgentActionDrafter {
         final OpenAiChatOptions requestOptions = options.build();
 
         if (ledger.enabled()) {
-            // Part 10 Stage E.2: anything billable the daily reservation would not count is refused before any
+            // Anything billable the daily reservation would not count is refused before any
             // reservation or model call (fails closed as TOKEN_BUDGET_UNAVAILABLE)
             RequestFeatureGuard.requireAccountable("action-draft", messages, requestOptions,
                     tokens.maxOutputPerCall(), tools);
@@ -811,7 +811,7 @@ public class AgentActionDrafter {
             return Optional.empty();
         }
 
-        // Part 10: the DAILY reservation is a conservative upper bound on exactly what is sent (messages with roles
+        // The DAILY reservation is a conservative upper bound on exactly what is sent (messages with roles
         // and tool traffic, the offered tool definitions, the output cap), never less than the run reservation.
         // The run budget keeps its own estimate above.
         long dailyAmount = Math.max(
@@ -863,7 +863,7 @@ public class AgentActionDrafter {
                     usage
             );
 
-            // Part 12: provider-reported tokens and cost (records nothing if usage is not reported)
+            // Provider-reported tokens and cost (records nothing if usage is not reported)
             metrics.llmUsage(run.userId(), response.getMetadata() == null ? null : response.getMetadata().getModel(),
                     usage, CodeSentinelMetrics.OP_ACTION_DRAFT);
 
@@ -1042,7 +1042,7 @@ public class AgentActionDrafter {
     // ------------------------------------------------------------------
 
     /**
-     * Builds the task message. Part 9: every finding text is cleaned ({@link TaintTracker#clean}) before it
+     * Builds the task message. Every finding text is cleaned ({@link TaintTracker#clean}) before it
      * enters the prompt, and what it contained is added to {@code taint}.
      */
     String task(
@@ -1118,7 +1118,7 @@ public class AgentActionDrafter {
     }
 
     /**
-     * Part 9: findings are model output derived from repository text. Invisible Unicode is removed and
+     * Findings are model output derived from repository text. Invisible Unicode is removed and
      * credentials masked; instruction-like text stays visible as data. The labels are collected.
      */
     static String clean(String value, Set<TaintLabel> taint) {

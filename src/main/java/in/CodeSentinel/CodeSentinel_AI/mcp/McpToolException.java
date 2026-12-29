@@ -1,7 +1,7 @@
 package in.CodeSentinel.CodeSentinel_AI.mcp;
 
 /**
- * Part 12: an expected MCP tool failure with a FIXED code and message that are safe to return to the client (never
+ * An expected MCP tool failure with a FIXED code and message that are safe to return to the client (never
  * built from user input, repository content or another exception's message). No stack trace is captured.
  */
 final class McpToolException extends RuntimeException {

@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Phase O2: the one place that decides which GitHub token a repository call uses.
+ * The one place that decides which GitHub token a repository call uses.
  * <ul>
- *   <li>OAuth mode (default): the user's stored OAuth token, exactly as before Phase O
+ *   <li>OAuth mode (default): the user's stored OAuth token
  *       ({@link TokenVault#getAccessToken}); {@code fullName} and {@code purpose} are not used.</li>
  *   <li>App mode: an installation token narrowed to that repository and to the purpose's permissions
  *       ({@link GitHubAppInstallations}), only when the App is installed on the user's own account.</li>

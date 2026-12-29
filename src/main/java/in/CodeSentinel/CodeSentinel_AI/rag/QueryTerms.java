@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 final class QueryTerms {
 
     /** Bumped whenever the classification or normalisation rules change (part of the benchmark fingerprint). */
-    static final String RULES_VERSION = "query-terms-v2";   // v2: Hinglish stop words (answer-policy fix, issue 9)
+    static final String RULES_VERSION = "query-terms-v2";   // v2: Hinglish stop words
 
     /** Function words not in the ranking stop list; they carry no repository meaning. */
     static final Set<String> EXTRA_STOP_WORDS = Set.of(

@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Phase K (decision 2): {@code DELETE /api/repos/{id}} is a SOFT disconnect, the same for every repository.
+ * {@code DELETE /api/repos/{id}} is a SOFT disconnect, the same for every repository.
  *
  * <p>In ONE transaction: refuse (409 {@value #BUSY}) while an index job or an agent run of the repository is active,
  * else delete its {@code code_chunks}, {@code symbols}, {@code answer_cache} rows and {@code index_jobs}, clear

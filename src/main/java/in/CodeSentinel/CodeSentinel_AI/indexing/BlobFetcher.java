@@ -13,7 +13,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * Phase J3: fetches file contents with at most {@code concurrency} requests in flight (virtual threads + a
+ * Fetches file contents with at most {@code concurrency} requests in flight (virtual threads + a
  * semaphore) and hands the results to the caller IN THE INPUT ORDER, on the caller's thread. So the cap, the chunk
  * order and progress updates stay exactly as with one-at-a-time fetching. Fetches run on worker threads: the fetch
  * function must not depend on the SecurityContext (GitHubClient resolves the token by explicit user id).

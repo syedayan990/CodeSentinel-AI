@@ -17,7 +17,7 @@ import jakarta.validation.constraints.NotNull;
  * "decision": "REJECT"
  * }
  * <p>
- * Part 9: approving a proposal flagged as risky also needs
+ * Approving a proposal flagged as risky also needs
  * {
  * "decision": "APPROVE",
  * "acknowledgeRisks": true

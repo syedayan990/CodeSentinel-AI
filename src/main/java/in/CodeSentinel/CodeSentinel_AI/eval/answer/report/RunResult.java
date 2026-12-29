@@ -11,7 +11,7 @@ import java.util.Set;
 
 /**
  * Result of one evaluation attempt, as stored in the checkpoint. It has no field for
- * question, prompt, excerpt or answer text and no database ids, by design: the harness
+ * question, prompt, excerpt or answer text and no database ids: the harness
  * computes {@code mentionsAll} from the answer and then drops the text.
  *
  * <p>Everything the budget needs to recompute this attempt's conservative charge on resume

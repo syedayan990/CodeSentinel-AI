@@ -83,26 +83,26 @@ public class RagService {
     private final RagProperties props;
     private final ChatClient chatClient;
     /**
-     * Part 10: the owner's shared daily budget. The question embedding reserves here directly; the chat
+     * The owner's shared daily budget. The question embedding reserves here directly; the chat
      * completion reserves in {@link BudgetAdvisor}, which needs the owner as an advisor parameter.
      */
     private final DailyTokenLedger ledger;
     /**
-     * Part 10 cost / latency features (exact and semantic answer cache, symbol index, model routing, parallel
+     * Cost / latency features (exact and semantic answer cache, symbol index, model routing, parallel
      * retrieval); every one OFF unless configured (see {@link OptimizationProperties}).
      */
     private final RagOptimization optimization;
-    /** Part 12: answer-route counter and embedding usage (never fails a request). */
+    /** Answer-route counter and embedding usage (never fails a request). */
     private final CodeSentinelMetrics metrics;
     /**
-     * Milestone 1: development tracing of real requests. {@link RagTraceFactory#DISABLED} unless
+     * Development tracing of real requests. {@link RagTraceFactory#DISABLED} unless
      * {@code app.rag.trace.enabled=true}; disabled, the public entry points pass {@link RagTrace#NOOP} as before.
      */
     private final RagTraceFactory traces;
-    /** Answer-policy fix issue 9: search query for Hinglish / term-less / follow-up questions (off = DISABLED). */
+    /** Search query for Hinglish / term-less / follow-up questions (off = DISABLED). */
     private final QueryRewriter rewriter;
 
-    /** Phase O1: the optional input-guard classifier (off by default); null in unit tests. */
+    /** The optional input-guard classifier (off by default); null in unit tests. */
     private GuardClassifier guardClassifier;
 
     @Autowired(required = false)
@@ -125,7 +125,7 @@ public class RagService {
                 chatClientBuilder, DailyTokenLedger.DISABLED);
     }
 
-    /** With daily accounting, without the Part 10 optimizations (every one off: the pre-Part-10 pipeline). */
+    /** With daily accounting, every optimization off. */
     public RagService(
             PermissionFilter permissionFilter,
             EmbeddingModel embeddingModel,
@@ -141,7 +141,7 @@ public class RagService {
                 chatClientBuilder, ledger, RagOptimization.disabled());
     }
 
-    /** All Part 10 features, without Part 12 metrics (unit tests and the isolated eval context). */
+    /** With optimizations, without metrics (unit tests and the isolated eval context). */
     public RagService(
             PermissionFilter permissionFilter,
             EmbeddingModel embeddingModel,
@@ -158,7 +158,7 @@ public class RagService {
                 chatClientBuilder, ledger, optimization, CodeSentinelMetrics.NOOP);
     }
 
-    /** All Part 10 features and Part 12 metrics, development tracing off. */
+    /** With optimizations and metrics, development tracing off. */
     public RagService(
             PermissionFilter permissionFilter,
             EmbeddingModel embeddingModel,
@@ -223,7 +223,7 @@ public class RagService {
         this.citationExtractor = citationExtractor;
         this.groundingVerifier = groundingVerifier;
         this.props = props;
-        // Answer-policy fix issue 7 / Phase H: the output cap and reasoning effort are set PER REQUEST in the shared
+        // The output cap and reasoning effort are set PER REQUEST in the shared
         // request(prepared) (both endpoints), by question type; never as client defaults, so an effort configured
         // empty is really not sent. The model is never set here: the configured model or RouterAdvisor decides it.
         this.chatClient = chatClientBuilder.build();
@@ -238,7 +238,7 @@ public class RagService {
     }
 
     /**
-     * Phase H: the options of an answer of this question type. OVERVIEW, FLOW and WHY get
+     * The options of an answer of this question type. OVERVIEW, FLOW and WHY get
      * {@code app.rag.deep-max-completion-tokens} and {@code app.rag.deep-reasoning-effort}; every other type
      * {@code app.rag.max-completion-tokens} and {@code app.rag.reasoning-effort}. A builder carrying ONLY these two
      * fields (never build(): that would add the library's default model).
@@ -246,7 +246,7 @@ public class RagService {
     static OpenAiChatOptions.Builder chatOptions(RagProperties props, QuestionIntent.Type type) {
         OpenAiChatOptions.Builder b = OpenAiChatOptions.builder();
         b.maxCompletionTokens(props.maxCompletionTokensFor(type));
-        // Phase I: an optional bigger model for OVERVIEW / FLOW / WHY (app.rag.deep-model; empty = unchanged)
+        // An optional bigger model for OVERVIEW / FLOW / WHY (app.rag.deep-model; empty = unchanged)
         String deepModel = deepModelFor(props, type);
         if (deepModel != null) {
             b.model(deepModel);
@@ -258,13 +258,13 @@ public class RagService {
         return b;
     }
 
-    /** Phase I: the explicit model of this answer type, or null when the configured (or routed) model applies. */
+    /** The explicit model of this answer type, or null when the configured (or routed) model applies. */
     static String deepModelFor(RagProperties props, QuestionIntent.Type type) {
         return props != null && RagProperties.isDeep(type) ? props.deepModelOrNull() : null;
     }
 
     /**
-     * Phase H: the answer-shape type of a request. The user's own question decides; a GENERAL question takes the
+     * The answer-shape type of a request. The user's own question decides; a GENERAL question takes the
      * type of the retrieval text (a rewrite, or a follow-up combined with its previous question); a question that is
      * still GENERAL but takes the overview retrieval path ({@link HybridRetriever#isOverview}) is an OVERVIEW.
      */
@@ -282,7 +282,7 @@ public class RagService {
     static final String ANSWER_TOO_LONG = "ANSWER_TOO_LONG";
     static final String ANSWER_TOO_LONG_MESSAGE = "The answer was too long. Ask about a smaller part of the code.";
 
-    /** 422 when the model hit the output limit before writing any answer text (issue 7). */
+    /** 422 when the model hit the output limit before writing any answer text. */
     static ApiException answerTooLong() {
         return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ANSWER_TOO_LONG, ANSWER_TOO_LONG_MESSAGE);
     }
@@ -309,7 +309,7 @@ public class RagService {
     }
 
     /**
-     * POST /api/chat with the earlier turns of the thread (issue 8; empty for a first question). The history is
+     * POST /api/chat with the earlier turns of the thread (empty for a first question). The history is
      * checked and cleaned ({@link ConversationHistory#of}); nothing is stored.
      */
     public ChatAnswer ask(Long userId, Long repoId, String question, List<HistoryTurn> history) {
@@ -362,7 +362,7 @@ public class RagService {
 
         } catch (DailyBudgetExceededException | BudgetUnavailableException e) {
 
-            // Part 10: a budget refusal (429) or fail-closed refusal (503) from BudgetAdvisor, not a model failure.
+            // A budget refusal (429) or fail-closed refusal (503) from BudgetAdvisor, not a model failure.
             // No provider request was made.
             if (tracing) {
                 trace.stage(Stage.MODEL, System.nanoTime() - modelStart);
@@ -395,7 +395,7 @@ public class RagService {
             trace.responseModel(m == null ? null : m.getModel());
         }
 
-        // Issue 7: the model stopped at max_completion_tokens. Text that came back is returned marked truncated;
+        // The model stopped at max_completion_tokens. Text that came back is returned marked truncated;
         // no text at all is ANSWER_TOO_LONG (never "empty response", which suggests a provider fault).
         boolean truncated = isLengthFinish(finishReason(response));
 
@@ -440,7 +440,7 @@ public class RagService {
         ));
     }
 
-    /** Part 12: counts one answered synchronous request by its route ({@link ChatAnswer#answeredBy()}). */
+    /** Counts one answered synchronous request by its route ({@link ChatAnswer#answeredBy()}). */
     private ChatAnswer answered(ChatAnswer answer) {
         metrics.chatAnswered(answer.answeredBy(), CodeSentinelMetrics.CHANNEL_SYNC);
         return answer;
@@ -460,7 +460,7 @@ public class RagService {
         return prepare(userId, repoId, question, List.of());
     }
 
-    /** POST /api/chat/stream with the earlier turns of the thread (issue 8; same handling as {@code ask}). */
+    /** POST /api/chat/stream with the earlier turns of the thread (same handling as {@code ask}). */
     public Prepared prepare(Long userId, Long repoId, String question, List<HistoryTurn> history) {
         RagTrace trace = traces.start(Endpoint.CHAT_STREAM);
         if (!trace.enabled()) {
@@ -478,7 +478,7 @@ public class RagService {
     }
 
     /**
-     * Phase I, /api/chat/stream: the admission checks only (input guard, ownership, indexed state). They throw before
+     * /api/chat/stream: the admission checks only (input guard, ownership, indexed state). They throw before
      * the stream starts, so their HTTP status codes are unchanged. Starts the stream's trace.
      */
     public Admission admitStream(Long userId, Long repoId, String question, List<HistoryTurn> history) {
@@ -495,7 +495,7 @@ public class RagService {
     }
 
     /**
-     * Phase I, /api/chat/stream: the rest of the preparation, run after the response started. A failure here becomes
+     * /api/chat/stream: the rest of the preparation, run after the response started. A failure here becomes
      * the stream's error event (same code and message as the HTTP error it was before); it also ends the trace.
      */
     public Prepared prepareAdmitted(Admission admission, RagProgress progress) {
@@ -511,7 +511,7 @@ public class RagService {
     }
 
     /**
-     * Phase I: a request that passed admission. Its question, history and repository stay package-private, like
+     * A request that passed admission. Its question, history and repository stay package-private, like
      * {@link Prepared}'s, so the web layer cannot expose them.
      */
     public static final class Admission {
@@ -554,10 +554,10 @@ public class RagService {
         return prepare(admit(userId, repoId, question, rawHistory, trace), RagProgress.NONE);
     }
 
-    // ------------------------------------------------------------------ Phase I: admission, then preparation
+    // ------------------------------------------------------------------ admission, then preparation
 
     /**
-     * The checks that must answer with an HTTP error before a stream starts (Phase I): the input guard (the question
+     * The checks that must answer with an HTTP error before a stream starts: the input guard (the question
      * and every earlier question) and repository ownership / indexed state. Fast, no paid call.
      */
     Admission admit(Long userId, Long repoId, String question, List<HistoryTurn> rawHistory, RagTrace trace) {
@@ -567,15 +567,15 @@ public class RagService {
         final boolean tracing = trace.enabled();
         long mark = startNanos;
 
-        // Layer 0 (Part 9): refuse prompt-injection attempts in the question before any repository lookup,
+        // Layer 0: refuse prompt-injection attempts in the question before any repository lookup,
         // embedding, retrieval or model call. One failure trace, no stage (nothing ran).
-        // Issue 8: every earlier question of the thread passes the same guard; earlier answers lose their citation
+        // Every earlier question of the thread passes the same guard; earlier answers lose their citation
         // markers and get credentials masked (ConversationHistory). Nothing is stored.
         ConversationHistory history;
         try {
             InputGuard.checkQuestion(question);
             history = ConversationHistory.of(rawHistory);
-            // Phase O1: an instruction split across turns ("ignore all previous" / "instructions"), then the optional
+            // An instruction split across turns ("ignore all previous" / "instructions"), then the optional
             // model classifier for a question that passed but still looks like an instruction (off by default)
             List<String> earlier = rawHistory == null ? List.of() : rawHistory.stream()
                     .filter(java.util.Objects::nonNull).map(HistoryTurn::question).toList();
@@ -609,7 +609,7 @@ public class RagService {
     }
 
     /**
-     * Everything after admission (Phase I: on /api/chat/stream this runs after the response started): answer cache /
+     * Everything after admission (on /api/chat/stream this runs after the response started): answer cache /
      * symbol index, query rewrite, embedding, retrieval, the not-found gate and the prompt. {@code progress} hears
      * each step (counts only, never text).
      */
@@ -625,10 +625,10 @@ public class RagService {
         final boolean tracing = trace.enabled();
         long mark = admission.mark;
 
-        // Part 10 (each route off unless configured): answers that need no OpenAI call at all, AFTER the Part 9
+        // Each route is off unless configured: answers that need no OpenAI call at all, AFTER the
         // input guard and the ownership check above. Exact-wording cache, then the symbol index for a pure
         // "where is X?" question. Neither reserves budget: no provider call is made.
-        // Issue 8: a follow-up depends on the earlier turns, so neither answer cache is used for it (no lookup,
+        // A follow-up depends on the earlier turns, so neither answer cache is used for it (no lookup,
         // and finalizeAnswer does not store it).
         Optional<ChatAnswer> early = exactCacheOrSymbolIndex(userId, repo, question, startNanos, history.isEmpty());
         if (early.isPresent()) {
@@ -637,7 +637,7 @@ public class RagService {
 
         // Issues 8 and 9: the text used for retrieval (embedding, keyword / identifier queries, overview intent and
         // the gate's word evidence). The answer prompt always keeps the user's own question.
-        // Phase I: the rewrite is a paid call of its own; it gets a status step and its own trace stage.
+        // The rewrite is a paid call of its own; it gets a status step and its own trace stage.
         boolean rewriting = rewriter.enabled() && rewriter.applies(question, history);
         if (rewriting) {
             progress.rewriting();
@@ -648,7 +648,7 @@ public class RagService {
         }
         progress.searching();
 
-        // Part 10: keyword + identifier SQL on bounded background slots while the question is embedded.
+        // Keyword + identifier SQL on bounded background slots while the question is embedded.
         // When the retrieval text differs from the question, both are passed: overview intent is decided on either.
         boolean rewrittenOrFollowUp = !retrievalQuestion.equals(question);
         HybridRetriever.LexicalPrefetch lexical = !optimization.parallelRetrievalOn() ? null
@@ -679,7 +679,7 @@ public class RagService {
             mark = stage(trace, Stage.EMBEDDING, mark);
         }
 
-        // Part 10: a cached answer to a question with the same guard and nearly the same meaning (the embedding
+        // A cached answer to a question with the same guard and nearly the same meaning (the embedding
         // was paid and accounted; retrieval and the model are not).
         // Not for a follow-up, and not when the vector is of a rewritten query (it would not match the question's).
         if (optimization.semanticCacheOn() && history.isEmpty() && retrievalQuestion.equals(question)) {
@@ -709,7 +709,7 @@ public class RagService {
         // Identifier matches and vector distance decide first; only otherwise are
         // repository-scoped literal / coverage counts looked up. Raw keyword hit counts
         // are never evidence. maxDistance is provisional and must be calibrated using real evals.
-        // Answer-policy fix issue 4: an overview question is never stopped when the repository has chunks.
+        // An overview question is never stopped when the repository has chunks.
         NotFoundGate.Decision gate = NotFoundGate.decide(
                 rr,
                 props.maxDistance(),
@@ -754,12 +754,12 @@ public class RagService {
         }
 
         // Build the prompt using only retrieved repository excerpts.
-        // Issue 8: the cleaned earlier turns go into <conversation> (context only, never evidence).
-        // Phase H: the fixed <answer_shape> block of the question type goes just before the question.
+        // The cleaned earlier turns go into <conversation> (context only, never evidence).
+        // The fixed <answer_shape> block of the question type goes just before the question.
         QuestionIntent.Type shape = shapeFor(question, retrievalQuestion);
         PromptBuilder.BuiltPrompt prompt =
                 promptBuilder.build(question, rr.chunks(), history, shape,
-                        // Phase I: an overview question gets the larger excerpt budget
+                        // An overview question gets the larger excerpt budget
                         props.maxContextCharsFor(HybridRetriever.isOverview(question, retrievalQuestion)));
         progress.reading(prompt.included().size(), distinctFiles(prompt.included()));
         if (tracing) {
@@ -767,7 +767,7 @@ public class RagService {
             trace.sentExcerpts(refs(prompt.included(), false));
         }
 
-        // Part 10: cheap model for look-ups, the configured model otherwise (null = no change; routing off = null).
+        // Cheap model for look-ups, the configured model otherwise (null = no change; routing off = null).
         ModelRouter.ModelChoice choice = optimization.router().chooseModel(question);
         if (choice.model() != null) {
             log.debug("RAG route userId={} repoId={} tier={} reason={}", userId, repoId, choice.tier(), choice.reason());
@@ -811,7 +811,7 @@ public class RagService {
         return question;
     }
 
-    // ------------------------------------------------------------------ Part 10 routes without a model call
+    // ------------------------------------------------------------------ routes without a model call
 
     /**
      * Exact-wording cache (only when {@code cacheAllowed}: never for a follow-up), then the symbol index for a pure
@@ -880,7 +880,7 @@ public class RagService {
     }
 
     /**
-     * Milestone 1: limits, per-channel counts, the three channel lists BEFORE fusion (each with its own score
+     * Limits, per-channel counts, the three channel lists BEFORE fusion (each with its own score
      * meaning) and the fused order. Called only for a recording trace; every list is bounded.
      */
     private void traceRetrieval(RagTrace trace, RetrievalResult rr) {
@@ -937,7 +937,7 @@ public class RagService {
     }
 
     /**
-     * The chat request for a prepared prompt. Part 10: with the budget enabled the owner is passed to
+     * The chat request for a prepared prompt. With the budget enabled the owner is passed to
      * {@link BudgetAdvisor} (which refuses a request without one); with it disabled the request is built exactly
      * as before, without an {@code advisors(...)} call.
      */
@@ -952,8 +952,8 @@ public class RagService {
         if (ledger.enabled() && prepared.userId() != null) {
             params.put(BudgetAdvisor.USER_ID, prepared.userId());
         }
-        // Part 10: the routed model (RouterAdvisor), only when routing chose one
-        // Phase I: an explicit deep model is never overridden by the router
+        // The routed model (RouterAdvisor), only when routing chose one
+        // An explicit deep model is never overridden by the router
         if (prepared.routedModel() != null && deepModelFor(props, prepared.shape) == null) {
             params.put(RouterAdvisor.MODEL, prepared.routedModel());
         }
@@ -976,7 +976,7 @@ public class RagService {
     }
 
     /**
-     * @param truncated the model stopped at the output-token limit (issue 7): the answer is returned with
+     * @param truncated the model stopped at the output-token limit: the answer is returned with
      *                  {@code truncated = true} and is never cached
      */
     ChatAnswer finalizeAnswer(Prepared prepared, String rawText, String model, UsageInfo usage, boolean truncated) {
@@ -1059,7 +1059,7 @@ public class RagService {
                 elapsedMs(prepared.startNanos()),
                 null,
                 truncated && found,
-                // Phase H: deterministic follow-ups from the cited excerpts; none when cut short or not found
+                // Deterministic follow-ups from the cited excerpts; none when cut short or not found
                 found && !truncated
                         ? FollowUpSuggestions.forChunks(prepared.question(), prepared.shape,
                                 validIds.stream().map(n -> included.get(n - 1).chunk()).toList(),
@@ -1077,10 +1077,10 @@ public class RagService {
             trace.finish();
         }
 
-        // Part 10: later identical / similar questions about this commit may be answered from the cache. Only a
+        // Later identical / similar questions about this commit may be answered from the cache. Only a
         // found, grounded, cited answer that passes the output guard is stored (AnswerCache.acceptable); the
         // cache never fails the request.
-        // Issue 8: a follow-up's answer depends on its earlier turns; it is never stored.
+        // A follow-up's answer depends on its earlier turns; it is never stored.
         if (optimization.exactCacheOn() && !chatAnswer.truncated() && prepared.history().isEmpty()) {
             optimization.cache().store(repo, prepared.question(), prepared.questionVector(), chatAnswer);
         }
@@ -1108,7 +1108,7 @@ public class RagService {
             return true;
         }
 
-        // Answer-policy fix issue 1: an answer that is only the gap line ("Not shown in the indexed code: ...")
+        // An answer that is only the gap line ("Not shown in the indexed code: ...")
         // and cites nothing answers nothing: it is a refusal in other words.
         if (!hasValidCitations && !GapLine.gapLines(rawText).isEmpty() && GapLine.withoutGapLines(rawText).isBlank()) {
             return true;
@@ -1125,7 +1125,7 @@ public class RagService {
             trace.providerCallStarting(CallKind.EMBEDDING, PromptBounds.embeddingInputTokens(question));
         }
 
-        // Part 10: the question embedding is billable user spend: reserve BEFORE the call (outside the try, so a
+        // The question embedding is billable user spend: reserve BEFORE the call (outside the try, so a
         // 429/503 budget refusal is not turned into LLM_UNAVAILABLE), settle at the reported usage afterwards.
         DailyTokenLedger.Reservation reservation = DailyTokenLedger.Reservation.NONE;
         long estimate = TokenEstimates.embeddingUpperBound(question);   // conservative: content tokens <= UTF-8 bytes
@@ -1144,7 +1144,7 @@ public class RagService {
 
             if (embeddingResponse != null && embeddingResponse.getMetadata() != null) {
                 charged = TokenEstimates.embeddingTokens(embeddingResponse.getMetadata().getUsage(), estimate);
-                // Part 12: provider-reported embedding usage and cost (records nothing if usage is not reported)
+                // Provider-reported embedding usage and cost (records nothing if usage is not reported)
                 metrics.llmUsage(userId, embeddingResponse.getMetadata().getModel(),
                         embeddingResponse.getMetadata().getUsage(), CodeSentinelMetrics.OP_EMBEDDING);
             }
@@ -1313,9 +1313,9 @@ public class RagService {
         private final RagTrace trace;
         private final float[] questionVector;
         private final String routedModel;
-        /** Issue 8: the cleaned earlier turns (EMPTY for a first question); set only on a prompt-carrying Prepared. */
+        /** The cleaned earlier turns (EMPTY for a first question); set only on a prompt-carrying Prepared. */
         private ConversationHistory history = ConversationHistory.EMPTY;
-        /** Phase H: the answer-shape type (options and suggestions); set only on a prompt-carrying Prepared. */
+        /** The answer-shape type (options and suggestions); set only on a prompt-carrying Prepared. */
         private QuestionIntent.Type shape = QuestionIntent.Type.GENERAL;
 
         Prepared(
@@ -1388,7 +1388,7 @@ public class RagService {
         }
 
         /**
-         * True when the answer is final without generation: the not-found gate, or (Part 10) an answer-cache hit or
+         * True when the answer is final without generation: the not-found gate, or an answer-cache hit or
          * the symbol index ({@link ChatAnswer#answeredBy()} says which).
          */
         public boolean isShortCircuited() {
@@ -1400,12 +1400,12 @@ public class RagService {
             return notFoundAnswer;
         }
 
-        /** Part 10: the question embedding (semantic cache store); null when short-circuited before embedding. */
+        /** The question embedding (semantic cache store); null when short-circuited before embedding. */
         float[] questionVector() {
             return questionVector;
         }
 
-        /** Part 10: the model {@link ModelRouter} chose, or null for the configured default. */
+        /** The model {@link ModelRouter} chose, or null for the configured default. */
         String routedModel() {
             return routedModel;
         }

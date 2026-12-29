@@ -68,7 +68,7 @@ public class ChatStreamController {
         // One acquire per request, before any repository lookup or paid call.
         rateLimiter.acquire(userId);
 
-        // Phase I: only the admission checks run before the response starts, so their HTTP errors are unchanged
+        // Only the admission checks run before the response starts, so their HTTP errors are unchanged
         // (400 injection / validation, 404 repository, 409 not indexed; 429 rate limit above). Query rewrite,
         // embedding, retrieval, the not-found gate and the prompt run after it, with status events; their failures
         // arrive as the error event, with the same code and message as before.
@@ -80,7 +80,7 @@ public class ChatStreamController {
         RagStreamService.Handle handle = streamService.start(admission, sink);
         sink.bind(handle);
 
-        // Phase I: never cached, never buffered by a proxy (the response is never compressed: see
+        // Never cached, never buffered by a proxy (the response is never compressed: see
         // SseTransportTest, which checks that server.compression cannot apply to text/event-stream).
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store")

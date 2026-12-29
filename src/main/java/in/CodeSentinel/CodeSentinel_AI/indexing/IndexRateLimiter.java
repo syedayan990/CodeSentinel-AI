@@ -13,7 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 
 /**
- * Phase J4: per-user limit of {@code POST /api/repos/{id}/index} ({@code app.rate-limit.index.max-requests} per
+ * Per-user limit of {@code POST /api/repos/{id}/index} ({@code app.rate-limit.index.max-requests} per
  * {@code app.rate-limit.index.window}, default 5 per hour). It is the chat limiter's fixed-window implementation
  * (Redis Lua counter + local fallback, never fails open) under its own keys {@value #KEY_PREFIX}; over the limit it
  * throws the same {@code RateLimitExceededException} (429 {@code RATE_LIMITED} + Retry-After) as chat.
@@ -54,7 +54,7 @@ public class IndexRateLimiter {
         limiter.acquire(userId);
     }
 
-    /** Phase K: read-only view of the current hourly window (GET /api/me/usage). */
+    /** Read-only view of the current hourly window (GET /api/me/usage). */
     public ChatRateLimiter.Quota quota(long userId) {
         return limiter.quota(userId);
     }

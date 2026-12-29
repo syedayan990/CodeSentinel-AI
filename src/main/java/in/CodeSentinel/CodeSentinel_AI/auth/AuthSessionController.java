@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Phase K session endpoints.
+ * Session endpoints.
  *
  * <ul>
  *   <li>{@code POST /api/auth/refresh} (cookie + CSRF rules of {@link RefreshCookies}): 200 with a new access JWT in the

@@ -23,8 +23,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 /**
- * Part 10 answer cache for {@code /api/chat} and {@code /api/chat/stream}. Called by RagService only AFTER the
- * Part 9 input guard and the repository ownership check ({@code PermissionFilter.requireIndexedRepo}).
+ * Answer cache for {@code /api/chat} and {@code /api/chat/stream}. Called by RagService only AFTER the
+ * input guard and the repository ownership check ({@code PermissionFilter.requireIndexedRepo}).
  *
  * <ol>
  *   <li><b>Exact</b> (Redis): key = repository id + indexed commit SHA + {@link QuestionKey#exactHash}. Checked
@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  * </ol>
  *
  * <p>What may be stored and served ({@link #acceptable}): a found AND grounded model answer with at least one
- * citation, every citation pointing into this repository at its current indexed commit, and text the Part 9 output
+ * citation, every citation pointing into this repository at its current indexed commit, and text the output
  * guard would not change. The same rule is checked again on every hit (a stale or tampered entry is a miss and is
  * removed), and a hit is re-checked by the output guard, so a hit can never bypass masking. A new index has a new
  * commit SHA, so old answers are never served for new code; {@link #VERSION} is bumped when the answer pipeline
@@ -51,7 +51,7 @@ public class  AnswerCache {
     private static final Logger log = LoggerFactory.getLogger(AnswerCache.class);
 
     /** Bump when the cached payload or the answer pipeline changes so that old entries must not be served. */
-    static final String VERSION = "v2";   // Phase H: the payload gained suggestions
+    static final String VERSION = "v2";   // The payload gained suggestions
     /**
      * Answer-policy fix issues 1 and 10: the prompt version is part of every key (exact) and guard hash (semantic),
      * so answers produced under another system prompt are unreachable and never served. The index fingerprint is
@@ -97,7 +97,7 @@ public class  AnswerCache {
             suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);   // null: written before v2
         }
 
-        /** Without suggestions (payloads and callers that predate Phase H). */
+        /** Without follow-up suggestions. */
         public CachedAnswer(String answer, boolean found, boolean grounded, List<Citation> citations, String model) {
             this(answer, found, grounded, citations, model, List.of());
         }
@@ -225,7 +225,7 @@ public class  AnswerCache {
 
     /**
      * Whether an answer may be cached and served for this repository: found, grounded, cited, every citation inside
-     * this repository at its current commit with unique positive ids, and clean under the Part 9 output guard.
+     * this repository at its current commit with unique positive ids, and clean under the output guard.
      */
     static boolean acceptable(CachedAnswer a, Repo repo) {
         if (a == null || !a.found() || !a.grounded() || a.answer() == null || a.answer().isBlank()
@@ -243,7 +243,7 @@ public class  AnswerCache {
             if (c == null || c.id() < 1 || !ids.add(c.id())) {
                 return false;
             }
-            // Answer-policy fix issue 4: the generated repository map has no URL; it is allowed, but an answer is
+            // The generated repository map has no URL; it is allowed, but an answer is
             // only cached when it also cites at least one real file of this repository at this commit.
             if (Citation.isRepositoryMap(c)) {
                 continue;
@@ -271,7 +271,7 @@ public class  AnswerCache {
         return QuestionKey.sha256(PromptBuilder.PROMPT_VERSION + "|" + QuestionKey.guardHash(question));
     }
 
-    /** Phase K: Redis key pattern of every exact-cache entry of one repository (current prompt version). */
+    /** Redis key pattern of every exact-cache entry of one repository (current prompt version). */
     public static String repoKeyPattern(long repoId) {
         return KEY_PREFIX + repoId + ":*";
     }

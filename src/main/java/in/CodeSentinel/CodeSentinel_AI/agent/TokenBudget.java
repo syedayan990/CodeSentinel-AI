@@ -14,14 +14,14 @@ import java.util.Optional;
  * reservation: missing usage is never treated as zero. The output cap itself is sent to the provider with
  * every request ({@code max_completion_tokens}).
  *
- * <p>The input estimate is deliberately pessimistic (2 UTF-8 bytes per token where typical code and English
+ * <p>The input estimate is pessimistic (2 UTF-8 bytes per token where typical code and English
  * are 3-4, plus per-message overhead) and is calibrated upward whenever a response reports more prompt
  * tokens than were estimated. It is an estimate, not a proof: if a provider ever reports more than was
  * reserved, the real figure is charged and the next reservation fails, so the total can be exceeded by at
  * most that one call's under-estimate.
  *
- * <p>There is no configured "unknown usage charge" (that property was deliberately not added in Step 1); the
- * reservation itself is the conservative charge. Not thread-safe by design: one run, one loop.
+ * <p>There is no configured "unknown usage charge"; the reservation itself is the conservative charge. Not
+ * thread-safe: one run, one loop.
  */
 public final class TokenBudget {
 
@@ -59,7 +59,7 @@ public final class TokenBudget {
     }
 
     /**
-     * Smallest per-run budget a request may ask for (Part 10). Measured, not guessed: the largest first agent
+     * Smallest per-run budget a request may ask for. Measured, not guessed: the largest first agent
      * call the API accepts (500-character goal, 100 listed files, the real system prompt and tool definitions)
      * estimates 6,774 input tokens; plus the 1,000-token output allowance that is 7,774, so 8,000 is the
      * smallest round budget that can make every accepted first call. V9's chk_agent_runs_token_budget enforces
