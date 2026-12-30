@@ -95,7 +95,7 @@ class AnsweredByTest {
         ChatAnswer read = json.readValue(preJson, ChatAnswer.class);
         assertThat(read.answeredBy()).isEqualTo("not_found_gate");
         assertThat(read.latencyMs()).isEqualTo(7);
-        assertThat(read.truncated()).as("JSON from before issue 7 reads as not truncated").isFalse();
+        assertThat(read.truncated()).as("JSON without the truncated field reads as not truncated").isFalse();
 
         ChatAnswer original = legacy(true);
         assertThat(json.readValue(json.writeValueAsString(original), ChatAnswer.class)).isEqualTo(original);
