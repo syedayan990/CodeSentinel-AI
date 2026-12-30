@@ -172,7 +172,7 @@ GitHub Actions, Prometheus, Grafana.
 ## Project layout
 
 ```
-src/main/java/.../CodeSentinel_AI/   backend: rag, agent, approval, indexing, guard, auth, budget, mcp, observability …
+src/main/java/.../codesentinel/    backend: rag, agent, approval, indexing, guard, auth, budget, mcp, observability …
 src/main/resources/db/migration/     Flyway migrations V1–V13
 src/test/                            unit tests, opt-in integration tests, attack-suite fixtures
 frontend/                            React app (Vite), its Dockerfile and tests

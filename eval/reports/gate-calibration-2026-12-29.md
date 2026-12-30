@@ -1,4 +1,4 @@
-# Not-found gate calibration: `app.rag.max-distance` (Phase O3, 2026-12-29)
+# Not-found gate calibration: `app.rag.max-distance` (2026-12-29)
 
 **Decision: 0.70** (was the provisional 0.80). Measured on `syedayan990/spring-petclinic` (indexed at `3604071`,
 251 chunks in 50 files) with the production retrieval (`HybridRetriever`) and the production gate (`NotFoundGate`,
