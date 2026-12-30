@@ -12,7 +12,7 @@
 		<relativePath/>
 	</parent>
 
-	<groupId>in.CodeSentinel</groupId>
+	<groupId>io.github.syedayan990</groupId>
 	<artifactId>CodeSentinel-AI</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 
@@ -46,7 +46,7 @@
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
-		<!-- Part 12: Prometheus scrape endpoint (version managed by Spring Boot / micrometer-bom) -->
+		<!-- Prometheus scrape endpoint (version managed by Spring Boot / micrometer-bom) -->
 		<dependency>
 			<groupId>io.micrometer</groupId>
 			<artifactId>micrometer-registry-prometheus</artifactId>
@@ -143,7 +143,7 @@
 			<artifactId>spring-ai-starter-model-openai</artifactId>
 		</dependency>
 
-		<!-- Part 12: MCP server (RepoSage read-only tools), WebMVC / Tomcat, version managed by spring-ai-bom -->
+		<!-- MCP server (read-only repository tools), WebMVC / Tomcat, version managed by spring-ai-bom -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>
 			<artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>

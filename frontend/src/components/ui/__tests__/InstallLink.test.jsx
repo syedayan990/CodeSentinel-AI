@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 
-/** Phase O2: "Install the GitHub App" appears only for GITHUB_APP_NOT_INSTALLED, in App mode, with an https link. */
+/** "Install the GitHub App" appears only for GITHUB_APP_NOT_INSTALLED, in App mode, with an https link. */
 
 const info = vi.hoisted(() => ({ value: { authMode: 'app', installUrl: 'https://github.com/apps/codesentinel/installations/new' } }));
 

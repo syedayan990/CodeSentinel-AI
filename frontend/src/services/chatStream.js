@@ -7,7 +7,7 @@ import { sendWithSession } from './authSession';
  * headers) cannot be used. This adapter reads the response body with fetch and parses the frames
  * the backend writes (rag/api/ChatStreamController, rag/RagStreamEvent):
  *
- *   event: status data: {stage, detail: {excerpts, files} | null, elapsedMs}   (Phase I: understanding, rewriting,
+ *   event: status data: {stage, detail: {excerpts, files} | null, elapsedMs}   (understanding, rewriting,
  *                 searching, reading, thinking (repeated as a heartbeat), writing; counts only)
  *   event: meta   data: {requestId, excerptsSent, vectorHits, keywordHits, bestDistance}
  *   event: token  data: {t}
@@ -17,7 +17,7 @@ import { sendWithSession } from './authSession';
  *
  * Errors before the stream starts (validation, injection, 404, 409, 429 rate limit) are ordinary
  * ProblemDetail responses and are thrown as ApiError. Errors after it started arrive as an `error`
- * event: since Phase I that includes the daily budget, embedding and provider failures, with the same
+ * event: that includes the daily budget, embedding and provider failures, with the same
  * code and message the HTTP error had. Aborting `signal` closes the connection, and the backend cancels the model call.
  *
  * Resolves with {terminal: 'done' | 'error' | null}; null means the stream ended without either,
@@ -26,7 +26,7 @@ import { sendWithSession } from './authSession';
 export async function streamChat({ repoId, question, history, signal, onStatus, onMeta, onToken, onDone, onError }) {
   if (!getAccessToken()) throw noSessionError();
 
-  // Phase K: an expired access token gets one silent refresh and the request is sent once more (a 401 is answered
+  // An expired access token gets one silent refresh and the request is sent once more (a 401 is answered
   // before the stream starts, so nothing was streamed yet)
   let response;
   try {

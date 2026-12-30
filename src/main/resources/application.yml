@@ -2,7 +2,7 @@ spring:
   application:
     name: codesentinel
 
-  # Phase K3: everything from the environment (.env.example); the URL defaults to the local database
+  # Everything from the environment (.env.example); the URL defaults to the local database
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/codesentinel_db}
     username: ${DB_USERNAME}
@@ -65,7 +65,7 @@ spring:
         timeout: 125s
         max-retries: 1
 
-    # Part 12: observations must never record prompt, completion or tool content (all false by default; pinned).
+    # Observations must never record prompt, completion or tool content (all false by default; pinned).
     chat:
       observations:
         log-prompt: false
@@ -79,13 +79,13 @@ spring:
       observations:
         include-content: false
 
-    # Part 12 Phase C: MCP server "RepoSage" - read-only tools (RepoSageMcpTools), stateless Streamable HTTP on the
+    # MCP server - read-only tools (RepositoryMcpTools), stateless Streamable HTTP on the
     # application port at /mcp, behind the existing JWT chain (SecurityConfig). Only @McpTool methods are exposed:
     # the app must declare no ToolCallback / ToolCallbackProvider beans (McpExposureGuard fails startup otherwise).
     mcp:
       server:
         enabled: true
-        name: codesentinel-reposage
+        name: codesentinel
         version: "@project.version@"
         type: SYNC
         protocol: STATELESS
@@ -106,28 +106,28 @@ app:
     secret: ${JWT_SECRET}
     expiry: ${JWT_EXPIRY:15m}
     issuer: codesentinel
-    # Phase K: every access token carries aud; tokens without iss or aud are rejected.
+    # Every access token carries aud; tokens without iss or aud are rejected.
     audience: codesentinel-api
 
   # GitHub sign-in hand-off: after the OAuth callback the browser is sent to {base-url}/#/auth/callback with a
   # single-use HttpOnly cookie, which the frontend exchanges for the JWT (POST /api/auth/exchange).
   # Open the frontend on the same host name as the backend (both "localhost"), or the cookie is not sent.
-  # Phase K3: the frontend origin (redirects after sign-in, the Origin check of the refresh cookie). APP_FRONTEND_ORIGIN
+  # The frontend origin (redirects after sign-in, the Origin check of the refresh cookie). APP_FRONTEND_ORIGIN
   # wins; FRONTEND_BASE_URL is still read for older .env files. Validated at startup (absolute http(s), no path tricks).
   frontend:
     base-url: ${APP_FRONTEND_ORIGIN:${FRONTEND_BASE_URL:http://localhost:5173}}
-  # Phase K3: the public base URL of this backend; absolute URLs the backend hands out are built from it.
+  # The public base URL of this backend; absolute URLs the backend hands out are built from it.
   public-base-url: ${APP_PUBLIC_BASE_URL:http://localhost:8080}
-  # Phase L2: optional CORS allow-list for split deployments (comma separated exact origins). Empty = disabled: the
+  # Optional CORS allow-list for split deployments (comma separated exact origins). Empty = disabled: the
   # documented setup is same-origin behind the proxy and needs no CORS. "*" fails startup.
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
   auth:
     handoff-ttl: 60s
-    # Secure attribute of the hand-off and refresh cookies. Default true (Phase K); set AUTH_COOKIE_SECURE=false only
+    # Secure attribute of the hand-off and refresh cookies. Default true; set AUTH_COOKIE_SECURE=false only
     # for local http development (the .env.example default).
     cookie-secure: ${AUTH_COOKIE_SECURE:true}
-    # Phase K sessions: refresh token in an HttpOnly cookie (rotated on every use), at most session-max-age after
+    # Sessions: refresh token in an HttpOnly cookie (rotated on every use), at most session-max-age after
     # sign-in; refresh-grace lets a second tab that refreshed at the same moment through without a new cookie.
     refresh-ttl: ${AUTH_REFRESH_TTL:7d}
     session-max-age: ${AUTH_SESSION_MAX_AGE:30d}
@@ -150,7 +150,7 @@ app:
     # Which files are indexed is decided by indexing/IndexableFiles (Java, README/docs, build and config files,
     # SQL, small JSON; never .env, keys, secrets, lockfiles or build output). Test sources are left out unless true.
     include-tests: false
-    # Phase J. max-files keeps the most useful files (source, then build/config, then docs, then SQL/rest; spread
+    # max-files keeps the most useful files (source, then build/config, then docs, then SQL/rest; spread
     # across modules); what it skips is reported on the job (count + up to 50 paths) and in the UI.
     # GitHub blob fetches in flight per job (1..16).
     fetch-concurrency: ${APP_INDEX_FETCH_CONCURRENCY:4}
@@ -160,21 +160,21 @@ app:
       max-total: 5m     # longest total waiting per job
       max-attempts: 5   # tries per request, the first included
 
-  # RAG configuration - Part 5
+  # RAG configuration
   rag:
-    # Milestone 1: development-only diagnostics of real chat requests (one JSON log line per request on the
+    # Development-only diagnostics of real chat requests (one JSON log line per request on the
     # logger codesentinel.rag.trace: per-channel candidates with paths/lines/scores, gate reason, timings, usage).
     # Never contains the question, code, prompt or answer. Off by default; refused with a prod/production profile.
     trace:
       enabled: ${APP_RAG_TRACE_ENABLED:false}
 
-    # Answer-policy fix issue 3: more candidates, more excerpts, larger context. The daily budget reservation is
+    # More candidates, more excerpts, larger context. The daily budget reservation is
     # sized from the actual prompt (TokenEstimates), so it grows with the context automatically.
     vector-top-k: 40
     keyword-top-k: 30
     final-top-k: 12
     rrf-k: 60
-    # Calibrated in Phase O3 (GateCalibrationIT, 70 questions on syedayan990/spring-petclinic, 2026-12-29): keeps 100 %
+    # Calibrated with GateCalibrationIT (70 questions on syedayan990/spring-petclinic, 2026-12-29): keeps 100 %
     # of the TUNE answerable questions and refuses the most NOT_FOUND ones. See eval/reports/gate-calibration-2026-12-29.md.
     max-distance: 0.70
     max-context-chars: 36000
@@ -184,22 +184,22 @@ app:
       merge-overlaps: true
       max-per-file: 2
       max-per-named-file: 4
-    # Answer-policy fix issue 7: output cap and reasoning effort of every RAG answer (both chat endpoints). The
+    # Output cap and reasoning effort of every RAG answer (both chat endpoints). The
     # daily budget reserves exactly this output cap. reasoning-effort: minimal | low | medium | high | "" (not sent).
     max-completion-tokens: ${APP_RAG_MAX_COMPLETION_TOKENS:2500}
     reasoning-effort: ${APP_RAG_REASONING_EFFORT:low}
-    # Phase H: OVERVIEW, FLOW and WHY answers (QuestionIntent.Type) get a larger output cap and more reasoning; every
+    # OVERVIEW, FLOW and WHY answers (QuestionIntent.Type) get a larger output cap and more reasoning; every
     # other type keeps the two settings above. The daily budget's configured maximum is the larger cap; each request
     # still reserves its own cap. deep-reasoning-effort: minimal | low | medium | high | "" (not sent).
     deep-max-completion-tokens: ${APP_RAG_DEEP_MAX_COMPLETION_TOKENS:3500}
     deep-reasoning-effort: ${APP_RAG_DEEP_REASONING_EFFORT:medium}
-    # Phase I: an optional bigger model for OVERVIEW, FLOW and WHY answers (for example gpt-5.4). Empty = the configured
+    # An optional bigger model for OVERVIEW, FLOW and WHY answers (for example gpt-5.4). Empty = the configured
     # model, exactly as before. When set, the router never overrides it. Add its prices under observability.pricing.
     deep-model: ${APP_RAG_DEEP_MODEL:}
-    # Phase I: overview questions get more excerpts and a larger excerpt budget (the reservation follows the prompt).
+    # Overview questions get more excerpts and a larger excerpt budget (the reservation follows the prompt).
     overview-final-top-k: 16
     overview-max-context-chars: 48000
-    # Answer-policy fix issue 9: an English search query for Hinglish, term-less or follow-up questions (retrieval
+    # An English search query for Hinglish, term-less or follow-up questions (retrieval
     # only; the answer keeps the user's question). Its own small paid call: daily budget, feature guard, metrics
     # (operation=query_rewrite), timeout; any failure falls back to the original question. Set reasoning-effort to
     # "" if the configured model rejects it.
@@ -210,7 +210,7 @@ app:
       reasoning-effort: minimal
       timeout: 5s
 
-    # Streaming chat - Part 5B
+    # Streaming chat
     stream:
       idle-timeout: 30s
       max-duration: 120s
@@ -221,22 +221,22 @@ app:
     chat:
       max-requests: 20
       window: 1m
-    # Phase J: POST /api/repos/{id}/index per user (429 + Retry-After, same error shape as chat).
+    # POST /api/repos/{id}/index per user (429 + Retry-After, same error shape as chat).
     index:
       max-requests: ${APP_INDEX_RATE_LIMIT:5}
       window: 1h
 
-  # Daily token budget per user - existing Part 10 implementation
+  # Daily token budget per user
   # Shared across instances in Redis.
   # Reserved before billable calls and settled after usage.
   # Resets at 00:00 UTC.
   budget:
     enabled: true
     daily-tokens-per-user: ${APP_DAILY_TOKENS_PER_USER:600000}
-    # Phase J: separate daily budget for repository-indexing embeddings (only chunks that are not reused count).
+    # Separate daily budget for repository-indexing embeddings (only chunks that are not reused count).
     daily-index-tokens-per-user: ${APP_DAILY_INDEX_TOKENS_PER_USER:2000000}
 
-  # GitHub webhooks + incremental re-index - Part 11 (validated by WebhookProperties).
+  # GitHub webhooks + incremental re-index (validated by WebhookProperties).
   # The secret must equal the one set on the GitHub webhook; empty = endpoint answers 503.
   webhook:
     secret: ${GITHUB_WEBHOOK_SECRET:}
@@ -245,9 +245,9 @@ app:
     retention: 30d
 
   # ==========================================
-  # Cost + Latency Optimization - Part 10
+  # Cost + latency optimization
   # ==========================================
-  # Answer-policy fix issue 10 (see docs/rag-answer-policy.md): the safe features are ON by default; the two that
+  # See docs/rag-answer-policy.md: the safe features are ON by default; the two that
   # change WHICH answer a question gets are OFF until measured. APP_OPTIMIZATION_ENABLED=false turns all of them off.
   # Cache keys carry the prompt version (answer-policy-v2) and the indexed commit, so old answers are unreachable;
   # follow-up questions (with history) never use or fill the cache; truncated or ungrounded answers are never stored.
@@ -275,7 +275,7 @@ app:
     symbol-index:
       enabled: true
 
-  # Agent limits - Part 7
+  # Agent limits
   # hard-max-steps may not exceed 15
   agent:
     default-max-steps: 8
@@ -290,7 +290,7 @@ app:
     max-pr-files: 300
     max-total-tool-output-chars: 120000
 
-  # Write actions behind human approval - Part 8
+  # Write actions behind human approval
   actions:
     max-steps: 2
     max-title-chars: 200
@@ -304,7 +304,7 @@ app:
     expiry-sweep-interval: 1m
     scope-upgrade-url: "${app.public-base-url}/oauth2/authorization/github"
 
-  # Metrics, cost estimation and Prometheus scrape protection - Part 12 (validated by ObservabilityProperties).
+  # Metrics, cost estimation and Prometheus scrape protection (validated by ObservabilityProperties).
   # Prices: USD per 1M tokens, copied from eval/pricing/openai-2026-12-26.json (Standard tier). Model names contain
   # dots, so they are written in bracket notation. A model without a price is counted in tokens, never in cost.
   observability:
@@ -322,7 +322,7 @@ app:
       "[text-embedding-3-small]":
         input-per-million: 0.02
         output-per-million: 0
-      # Phase I template for app.rag.deep-model: fill in the current Standard-tier prices before enabling it, or the
+      # Template for app.rag.deep-model: fill in the current Standard-tier prices before enabling it, or the
       # model's tokens are counted but no cost is computed. (No price is in eval/pricing yet; none is guessed here.)
       # "[gpt-5.4]":
       #   input-per-million: <price>
@@ -333,7 +333,7 @@ app:
       "[gpt-5.4-nano-2026-03-17]": gpt-5.4-nano
 
 
-# Phase O1: optional model classifier of the input guard. OFF by default. When on, a question or agent goal that
+# Optional model classifier of the input guard. OFF by default. When on, a question or agent goal that
 # passed the input-guard patterns but still looks like an instruction to the assistant (InputGuard.suspicion >= 2)
 # gets a one-word INJECTION / SAFE verdict from a small model. Timeout, error, unreadable answer or exhausted budget:
 # the pattern verdict stands (never blocks the user). Metered on the daily budget (operation guard_classifier).
@@ -346,7 +346,7 @@ codesentinel:
       timeout: 1500ms
       max-completion-tokens: 64
       reasoning-effort: minimal
-  # Phase O2: how repository access works. oauth (default) = the signed-in user OAuth token, exactly as before.
+  # How repository access works. oauth (default) = the signed-in user OAuth token, exactly as before.
   # app = the CodeSentinel GitHub App: per-repository, per-permission installation tokens of at most one hour
   # (docs/github-app.md). Sign-in is GitHub OAuth in both modes. The private key comes only from the environment.
   github:
@@ -359,13 +359,13 @@ codesentinel:
 
 server:
   port: 8080
-  # Phase L2: behind the reverse proxy (deploy/nginx) the external scheme/host/port come from X-Forwarded-* headers, so
+  # Behind the reverse proxy (deploy/nginx) the external scheme/host/port come from X-Forwarded-* headers, so
   # OAuth redirect URIs and Secure cookies are right. These headers are TRUSTED: ports 8080 and 8081 must never be
   # reachable except through the proxy (docs/deployment.md). framework | native | none.
   forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:framework}
 
 
-# Part 12: actuator runs on its own port (8081 by default). Only 8080 is tunnelled (ngrok); never expose 8081.
+# Actuator runs on its own port (8081 by default). Only 8080 is tunnelled (ngrok); never expose 8081.
 # health/info stay public there as before; /actuator/prometheus requires HTTP Basic (PrometheusSecurityConfiguration).
 management:
   server:
@@ -378,7 +378,7 @@ management:
 
   endpoint:
     health:
-      # Phase K4: anonymous callers see only UP/DOWN; the Prometheus scrape user (HTTP Basic, HealthSecurityConfiguration)
+      # Anonymous callers see only UP/DOWN; the Prometheus scrape user (HTTP Basic, HealthSecurityConfiguration)
       # sees details and components. Liveness / readiness: /actuator/health/liveness and /actuator/health/readiness.
       show-details: when-authorized
       show-components: when-authorized

@@ -45,7 +45,7 @@ export function getGitHubAccess(options) {
 
 /**
  * GET /api/github/app  (github/app/GitHubAppController)
- * Phase O2: how repository access works ("oauth" or "app") and, in App mode, where to install the GitHub App.
+ * How repository access works ("oauth" or "app") and, in App mode, where to install the GitHub App.
  * @returns {Promise<{authMode:string, installUrl:string}>}
  */
 export function getGitHubAppInfo(options) {
@@ -168,14 +168,14 @@ export function getReviewRun(runId, options) {
 }
 
 /**
- * Phase K: POST /api/agent-runs/{id}/cancel -> 200 run summary (status CANCELLED); 409 RUN_FINISHED / RUN_EXECUTING.
+ * POST /api/agent-runs/{id}/cancel -> 200 run summary (status CANCELLED); 409 RUN_FINISHED / RUN_EXECUTING.
  * Cooperative: a running review stops before its next step; nothing already posted to GitHub is undone.
  */
 export function cancelAgentRun(runId, options) {
   return apiRequest(`/api/agent-runs/${encodeURIComponent(runId)}/cancel`, { ...options, method: 'POST' });
 }
 
-/** Phase K: GET /api/agent-runs?repoId=&status=&page=&size= -> {items, page, size, total} (summaries only). */
+/** GET /api/agent-runs?repoId=&status=&page=&size= -> {items, page, size, total} (summaries only). */
 export function listAgentRuns({ repoId, status, page = 0, size = 20 } = {}, options) {
   const q = new URLSearchParams({ page: String(page), size: String(size) });
   if (repoId != null) q.set('repoId', String(repoId));
@@ -183,18 +183,18 @@ export function listAgentRuns({ repoId, status, page = 0, size = 20 } = {}, opti
   return apiRequest(`/api/agent-runs?${q}`, options);
 }
 
-/** Phase K: DELETE /api/repos/{id} -> 204 (soft disconnect); 409 REPO_BUSY while indexing or reviewing. */
+/** DELETE /api/repos/{id} -> 204 (soft disconnect); 409 REPO_BUSY while indexing or reviewing. */
 export function disconnectRepo(repoId, options) {
   return apiRequest(`/api/repos/${encodeURIComponent(repoId)}`, { ...options, method: 'DELETE' });
 }
 
-/** Phase K: GET /api/repos/{id}/index-jobs?page=&size= -> {items: IndexJobResponse[], page, size, total}. */
+/** GET /api/repos/{id}/index-jobs?page=&size= -> {items: IndexJobResponse[], page, size, total}. */
 export function listIndexJobs(repoId, { page = 0, size = 20 } = {}, options) {
   return apiRequest(`/api/repos/${encodeURIComponent(repoId)}/index-jobs?page=${page}&size=${size}`, options);
 }
 
 /**
- * Phase K: GET /api/me/usage -> {chat: {used, limit, resetsAt}, indexing: {used, limit, resetsAt},
+ * GET /api/me/usage -> {chat: {used, limit, resetsAt}, indexing: {used, limit, resetsAt},
  * chatRequests: {limit, remaining, resetsInSeconds}, indexRequests: {...}}. used is null when it cannot be read.
  */
 export function getUsage(options) {
@@ -202,7 +202,7 @@ export function getUsage(options) {
 }
 
 /**
- * Phase L: GET /api/me/observability?days= (1..30) -> the signed-in user's own activity over the last `days` UTC days:
+ * GET /api/me/observability?days= (1..30) -> the signed-in user's own activity over the last `days` UTC days:
  * {days, dayZone: 'UTC', from, to, repos: {STATUS: n}, indexing: {jobs, done, failed, active, chunksReused,
  * chunksEmbedded, embeddingTokens, skippedFiles, skippedBinary, perDay: [{day, jobs, chunksReused, chunksEmbedded,
  * embeddingTokens}]}, agentRuns: {total, byStatus, byKind, tokens, perDay: [{day, runs, tokens}]},

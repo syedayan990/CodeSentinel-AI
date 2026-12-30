@@ -51,7 +51,7 @@ export function DemoChatProvider({ children }) {
         [repoId]: [...(all[repoId] ?? []), { id, question, status: 'retrieving', text: '', meta: null, result: null, steps: [], startedAt: Date.now() }],
       }));
 
-      // Phase I: the same live steps as the backend's status events, with scripted timings
+      // The same live steps as the backend's status events, with scripted timings
       const step = (stage, detail = null) =>
         updateTurn(repoId, id, (t) => ({ steps: mergeStatus(t.steps, { stage, detail, elapsedMs: Math.round(performance.now() - started) }) }));
       const files = new Set((script.citations ?? []).map((c) => c.filePath)).size;

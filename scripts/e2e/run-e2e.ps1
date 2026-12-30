@@ -40,7 +40,7 @@ $Chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 $RedisImage = 'redis:7.4-alpine'
 $Ports = [ordered]@{ vite = 15173; app = 18080; management = 18081; postgres = 15432; redis = 16379 }
 $Refused = @(5432, 55432, 6379, 6380, 56379, 8080, 8081)
-$MainClass = 'in.CodeSentinel.CodeSentinel_AI.e2e.E2eBackendApplication'
+$MainClass = 'io.github.syedayan990.codesentinel.e2e.E2eBackendApplication'
 $ScrubPatterns = '^(OPENAI_|SPRING_AI_|GITHUB_|GH_TOKEN$|DB_URL$|DB_USERNAME$|DB_PASSWORD$|REDIS_PASSWORD$|SPRING_DATASOURCE_|SPRING_DATA_REDIS_|JWT_SECRET$|TOKEN_ENC_KEY$|TOKEN_ENCRYPTION_KEY$|APP_GITHUB_|APP_JWT_|PGPASSWORD$)'
 
 function Fail([string] $Message) { throw "E2E refused: $Message" }

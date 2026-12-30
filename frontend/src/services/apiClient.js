@@ -93,7 +93,7 @@ export function noSessionError() {
 export async function apiRequest(path, { method = 'GET', body, signal, headers = {} } = {}) {
   if (!getAccessToken()) throw noSessionError();
 
-  // Phase K: a 401 gets one silent refresh (single-flight) and one retry; only a failed refresh ends the session
+  // A 401 gets one silent refresh (single-flight) and one retry; only a failed refresh ends the session
   let response;
   try {
     response = await sendWithSession((token) =>

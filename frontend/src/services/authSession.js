@@ -1,5 +1,5 @@
 /*
- * Phase K: the sign-in session behind the short-lived access JWT.
+ * The sign-in session behind the short-lived access JWT.
  *
  * The refresh token lives only in an HttpOnly cookie (Path=/api/auth) that script can never read. This module only
  * asks the backend to use it: POST /api/auth/refresh returns a new access JWT in the body (kept in memory by

@@ -1,4 +1,4 @@
-# RAG quality evaluation (Milestone 1)
+# RAG quality evaluation
 
 `rag-quality-v2.json` is an 80-question dataset for measuring retrieval and answer quality separately.
 It is pinned to **`syedayan990/CodeSentinel-AI` at commit `4457f024a827964bae38abda9cf7d07745ae8db0`**.
@@ -24,7 +24,7 @@ Within each category the first 7 items are TUNE and the last 3 are HOLDOUT. Neve
 
 At this commit the indexer stores only `.java` files. Questions whose required evidence lives in `pom.xml`,
 `application.yml` or SQL migrations (most of DATABASE_CONFIG, part of ARCHITECTURE) are labelled from source anyway.
-They are **expected to fail retrieval** until configuration indexing exists; measuring that gap is the point.
+They are expected to fail retrieval until configuration indexing exists; measuring that gap is the point.
 
 ## What each item records
 
@@ -50,7 +50,7 @@ database or model call. It checks:
 - every fact token;
 - every absence pattern.
 
-If git or the commit is unavailable, the source checks are **skipped**, not failed.
+If git or the commit is unavailable, the source checks are skipped, not failed.
 
 ```
 mvnw -o test -Dtest=RagQualityDatasetTest            # from the repository root
@@ -83,7 +83,7 @@ evidence, or any absence pattern matches. The current file regenerates byte-iden
   - citation precision (cited spans that overlap required or acceptable evidence);
   - citation coverage (required spans that some citation overlaps);
   - factual correctness, completeness, unsupported-claim rate and correct NOT_FOUND answer rate, aggregated from
-    **human** grades (`HumanGrade`).
+    human grades (`HumanGrade`).
 
 Answer length is not an input anywhere, so padding never raises a score; unsupported extra claims lower it. Model
 grading may help triage but is never the authority.

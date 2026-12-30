@@ -10,7 +10,7 @@ import { ReviewContext } from './reviewStore';
  *   POST /api/agent/runs/{id}/actions    drafts GitHub actions from a finished review; they become
  *                                        PENDING approvals and nothing is posted until one is approved
  *
- *   POST /api/agent-runs/{id}/cancel     (Phase K) cooperative cancel of a QUEUED/RUNNING run
+ *   POST /api/agent-runs/{id}/cancel     cooperative cancel of a QUEUED/RUNNING run
  *
  * The current run's id lives in this tab's memory only.
  */
@@ -122,7 +122,7 @@ export function LiveReviewProvider({ children }) {
   );
 
   /**
-   * Phase K: cancels the current QUEUED/RUNNING run on the server, then shows its final state. A run that finished
+   * Cancels the current QUEUED/RUNNING run on the server, then shows its final state. A run that finished
    * meanwhile (409) is simply shown as it is now.
    */
   const cancel = useCallback(async () => {

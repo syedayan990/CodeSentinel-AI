@@ -1,4 +1,4 @@
-# CodeSentinel AI - continuous integration (Phase N4).
+# CodeSentinel AI - continuous integration.
 # No secrets: no OpenAI key, no GitHub OAuth app. Every external service in the tests is a fake, and the integration
 # tests run against throwaway Postgres and Redis containers that live only for the job.
 name: CI
@@ -54,7 +54,7 @@ jobs:
     name: Backend integration tests (Postgres + Redis)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Required since Phase O0: the stale expectations found in Phase N were fixed and all 15 classes pass with exactly
+    # Required: all 15 classes pass with exactly
     # this orchestration (each class alone, fresh database, its own empty Redis, everything on loopback).
     env:
       # throwaway credentials for containers that exist only during this job; they protect nothing
@@ -88,7 +88,7 @@ jobs:
       # Every Postgres test refuses a non-empty database and every Redis test a non-empty server, so each class gets
       # a freshly created database and, where it needs one, its own new Redis. All classes run; the step fails at the
       # end if any of them failed.
-      - name: Postgres and Redis integration tests (migrations V1-V13, repositories, HTTP checkpoints, full context)
+      - name: Postgres and Redis integration tests (migrations V1-V13, repositories, HTTP scenarios, full context)
         run: |
           fresh_db() {
             docker exec -e PGPASSWORD it-postgres psql -h 127.0.0.1 -p 55432 -U cs_it -d postgres -qc "DROP DATABASE IF EXISTS $1 WITH (FORCE)"
@@ -116,16 +116,16 @@ jobs:
           }
           run AgentRunsMigrationIT
           run AgentRunRepositoryPostgresIT
-          run AnswerCacheV9PostgresIT
+          run AnswerCacheMigrationPostgresIT
           run AnswerPolicySqlPostgresIT
-          run ApprovalGuardV8PostgresIT
+          run TaintMigrationPostgresIT
           run OptimizationPostgresIT
           run OutboxRepositoryPostgresIT
           run RunTokenAccountingPostgresIT
           run TaintAndRiskPostgresIT
           run WebhookIncrementalPostgresIT
-          run Part9HttpCheckpointsIT redis
-          run Part10OptimizationHttpIT redis
+          run GuardrailsHttpIT redis
+          run OptimizationHttpIT redis
           run CodeSentinelAiApplicationTests
           run RedisDailyTokenLedgerIT redis
           run AnswerCacheRedisIT redis

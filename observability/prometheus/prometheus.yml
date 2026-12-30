@@ -1,4 +1,4 @@
-# CodeSentinel AI - Prometheus scrape configuration (Part 12).
+# CodeSentinel AI - Prometheus scrape configuration.
 # The app exposes metrics on its MANAGEMENT port (MANAGEMENT_PORT, default 8081), never on 8080.
 global:
   scrape_interval: 15s

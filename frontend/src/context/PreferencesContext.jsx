@@ -9,7 +9,7 @@ const DEFAULTS = {
   density: 'comfortable', // 'comfortable' | 'compact'
   codeLineNumbers: true,
   citationExcerpts: true,
-  citationNumbers: false, // Phase I: numbered pills in answers instead of one quiet source chip per paragraph
+  citationNumbers: false, // Numbered pills in answers instead of one quiet source chip per paragraph
 };
 
 function load() {

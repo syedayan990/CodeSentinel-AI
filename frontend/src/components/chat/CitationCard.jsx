@@ -16,7 +16,7 @@ import { Reveal } from '../ui/Indicators';
 function RepositoryMapCard({ citation, active, onSelect }) {
   const ref = useRef(null);
   useEffect(() => {
-    if (active) scrollIntoContainer(ref.current); // Phase I: inside the panel only, never the page
+    if (active) scrollIntoContainer(ref.current); // Inside the panel only, never the page
   }, [active]);
   return (
     <article ref={ref} className={`citation citation--map${active ? ' is-active' : ''}`} data-testid="repository-map-citation">
@@ -57,7 +57,7 @@ function FileCitationCard({ citation, active, onSelect }) {
   }
 
   useEffect(() => {
-    if (active) scrollIntoContainer(ref.current); // Phase I: inside the panel only, never the page
+    if (active) scrollIntoContainer(ref.current); // Inside the panel only, never the page
   }, [active]);
 
   return (

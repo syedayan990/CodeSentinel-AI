@@ -2,7 +2,7 @@
  * The CodeSentinel application JWT lives only in this module's memory.
  *
  * It is never written to localStorage, sessionStorage, cookies or the URL, and it is never logged.
- * Phase K: a reload no longer signs you out. The backend keeps the session in an HttpOnly refresh cookie that script
+ * A reload no longer signs you out. The backend keeps the session in an HttpOnly refresh cookie that script
  * cannot read; services/authSession.js asks it for a new access token on load and after a 401. The GitHub access
  * token never reaches the browser at all: the backend keeps it encrypted in its TokenVault.
  */

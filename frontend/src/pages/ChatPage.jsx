@@ -100,7 +100,7 @@ function Conversation({ selectedRepo }) {
   // turn has no sources (a not-found answer must not show an earlier answer's citations or badge).
   const evidenceTurn = turns.find((t) => t.id === activeCitation?.turnId) ?? turns[turns.length - 1];
 
-  // Phase I: follow new text at most once per frame, and only while the reader is at the bottom. Scrolling up stops
+  // Follow new text at most once per frame, and only while the reader is at the bottom. Scrolling up stops
   // following and shows "Jump to latest".
   const [following, setFollowing] = useState(true);
   const followFrame = useRef(null);

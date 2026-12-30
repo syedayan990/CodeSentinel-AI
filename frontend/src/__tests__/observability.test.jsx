@@ -6,7 +6,7 @@ import { fetchCalls } from '../test/setup';
 import { problem } from '../test/fixtures';
 import { enterDemo, signIn } from '../test/renderApp';
 
-/** Phase L1: the Observability page shows the user's real numbers in live mode and the generated dashboard in demo. */
+/** The Observability page shows the user's real numbers in live mode and the generated dashboard in demo. */
 
 const days = (n, f) => Array.from({ length: n }, (_, i) => ({ day: `2026-12-${String(22 + i).padStart(2, '0')}`, ...f(i) }));
 
@@ -49,8 +49,8 @@ describe('Observability (live mode)', () => {
     server.use(http.get('/api/me/observability', () => HttpResponse.json(observability())));
     await signIn({ route: '/observability' });
 
-    expect(await screen.findByText('Index jobs, 7 days')).toBeInTheDocument();                // Phase M wording
-    expect(screen.getByText('9.8K of 10K code sections')).toBeInTheDocument();               // was "9.8K reused · 200 embedded"
+    expect(await screen.findByText('Index jobs, 7 days')).toBeInTheDocument();
+    expect(screen.getByText('9.8K of 10K code sections')).toBeInTheDocument();
     expect(screen.getByText('Embedding work per day')).toBeInTheDocument();
     expect(screen.getAllByText(/UTC days/).length).toBeGreaterThan(0);
     expect(screen.getByText('Completed')).toBeInTheDocument();
@@ -114,7 +114,7 @@ describe('Observability (live mode)', () => {
     });
     server.use(http.get('/api/me/observability', () => HttpResponse.json(empty)));
     const { user } = await signIn({ route: '/observability' });
-    // Phase M wording; still the range and the missing repository, now with the next step as a link
+    // the range and the missing repository, with the next step as a link
     const empty7 = await screen.findByText(/^Nothing in the last 7 days\./);
     expect(empty7).toHaveTextContent('Nothing in the last 7 days. Connect a repository to get started.');
     expect(within(empty7).getByRole('link', { name: 'Connect a repository' })).toHaveAttribute('href', '#/repositories');

@@ -5,7 +5,7 @@ import { server } from '../../../test/server';
 import { signIn } from '../../../test/renderApp';
 import { Progress } from '../Indicators';
 
-/** Phase L3: a bar at 0 is empty; a tiny non-zero value keeps a minimal visible sliver; aria-valuenow is the value. */
+/** A bar at 0 is empty; a tiny non-zero value keeps a minimal visible sliver; aria-valuenow is the value. */
 
 const fill = (bar) => bar.querySelector('.progress-fill').style.width;
 

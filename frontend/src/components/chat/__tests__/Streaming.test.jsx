@@ -40,7 +40,7 @@ function visible(container) {
   return container.querySelector('.prose')?.textContent ?? '';
 }
 
-describe('streaming display: incomplete Markdown is never shown raw (Phase I)', () => {
+describe('streaming display: incomplete Markdown is never shown raw', () => {
   it('no raw ###, **, |, backtick or open [n at any prefix of a structured answer', () => {
     for (let n = 1; n <= ANSWER.length; n++) {
       const { container, unmount } = renderStreaming(ANSWER.slice(0, n));
@@ -95,7 +95,7 @@ describe('streaming display: incomplete Markdown is never shown raw (Phase I)', 
   });
 });
 
-describe('typewriter (Phase I)', () => {
+describe('typewriter', () => {
   afterEach(() => vi.useRealTimers());
 
   function fake() {
@@ -140,7 +140,7 @@ describe('typewriter (Phase I)', () => {
   });
 });
 
-describe('step helpers (Phase I)', () => {
+describe('step helpers', () => {
   it('a repeated thinking status only moves its clock', () => {
     let steps = mergeStatus([], { stage: 'understanding', elapsedMs: 3 });
     steps = mergeStatus(steps, { stage: 'reading', detail: { excerpts: 12, files: 7 }, elapsedMs: 900 });
@@ -159,6 +159,6 @@ describe('step helpers (Phase I)', () => {
       { stage: 'reading', detail: { excerpts: 12, files: 7 }, startedMs: 900 },
       { stage: 'writing', detail: null, startedMs: 6200 },
     ];
-    expect(workedSummary(steps)).toBe('Worked for 6.2 s, read 7 files');          // Phase M wording
+    expect(workedSummary(steps)).toBe('Worked for 6.2 s, read 7 files');
   });
 });

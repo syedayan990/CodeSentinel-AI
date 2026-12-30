@@ -276,7 +276,7 @@
 }
 
 @container content (max-width: 700px) {
-  /* Phase M: one column, so the repository name is never squeezed by its buttons */
+  /* One column, so the repository name is never squeezed by its buttons */
   .repo-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
@@ -568,7 +568,7 @@
   }
 }
 
-/* ---------------------------------------------------------------- overview (Phase M) */
+/* ---------------------------------------------------------------- overview */
 
 /* The one thing that needs you: a card, because it is an object you act on */
 .decision-card {

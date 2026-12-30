@@ -417,7 +417,7 @@
   white-space: nowrap;
 }
 
-/* Phase M: tap targets of at least 40px wherever the pointer is a finger */
+/* Tap targets of at least 40px wherever the pointer is a finger */
 @media (pointer: coarse) {
   .btn,
   .btn--sm,
@@ -798,7 +798,7 @@ kbd {
 }
 
 /*
- * Phase M: a plain section is a heading and hairline-ruled content on the page itself, not a card.
+ * A plain section is a heading and hairline-ruled content on the page itself, not a card.
  * Cards (.panel) stay for objects you act on: the approval proposal, a review run, charts, forms.
  * Rows inside a plain section bleed 10px past the text so their hover tint has room without the text
  * moving away from the page edge.

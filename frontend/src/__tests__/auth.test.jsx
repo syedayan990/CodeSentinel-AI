@@ -24,7 +24,7 @@ describe('sign-in page (GitHub OAuth, no token pasting)', () => {
         expect(screen.queryByLabelText(/access token/i)).not.toBeInTheDocument();
         expect(screen.queryByText(/jwt|accessToken|paste/i)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /^continue$/i})).not.toBeInTheDocument();
-        // Phase K: the only request is the one session-restore refresh (answered 401: no session cookie)
+        // The only request is the one session-restore refresh (answered 401: no session cookie)
         expect(fetchCalls.filter((c) => c.url !== '/api/auth/refresh')).toHaveLength(0);
         expect(fetchCalls.filter((c) => c.url === '/api/auth/refresh')).toHaveLength(1);
     });
@@ -123,7 +123,7 @@ describe('session lifetime', () => {
     });
 
     it('ends the session when the token expires and the silent refresh fails', async () => {
-        // Phase K: a minute before expiry the token is refreshed silently; the default test server has no session
+        // A minute before expiry the token is refreshed silently; the default test server has no session
         // cookie, so that refresh fails and the session ends with the same notice as before (was: no refresh existed)
         quietWorkspace();
         server.use(

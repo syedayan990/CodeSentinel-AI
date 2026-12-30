@@ -1,5 +1,5 @@
 /*
- * Phase K (decision 5): the chat transcript survives a reload of this tab.
+ * The chat transcript survives a reload of this tab.
  *
  * sessionStorage only (this tab, gone when it closes), one key per signed-in user, per repository the last
  * MAX_TURNS finished turns. Only what the page shows is kept: question, answer text, status, citations and the

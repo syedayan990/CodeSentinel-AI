@@ -70,7 +70,7 @@ export default function LoginPage() {
 
   // (a test-harness token being checked keeps this page up until the profile answers, as before)
   const [harnessBusy, setHarnessBusy] = useState(false);
-  // Phase K: while the session is being restored the sign-in page stays; a restored session then opens the app
+  // While the session is being restored the sign-in page stays; a restored session then opens the app
   if (mode !== 'signed-out' && mode !== 'restoring' && !harnessBusy) return <Navigate to="/" replace />;
 
   const errorCode = new URLSearchParams(location.search).get('error');

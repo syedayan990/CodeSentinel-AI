@@ -1,4 +1,4 @@
-# CodeSentinel AI - the whole stack with one command (Phase N3). See docs/docker.md.
+# CodeSentinel AI - the whole stack with one command. See docs/docker.md.
 #
 #   cp .env.example .env      # then fill the required keys (docs/docker.md lists them)
 #   docker compose up --build

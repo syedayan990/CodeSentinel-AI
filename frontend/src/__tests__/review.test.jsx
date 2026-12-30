@@ -103,7 +103,7 @@ describe('PR Review (authenticated, /api/agent/runs)', () => {
 
         const runPanel = await screen.findByRole('region', {name: /review run/i});
         expect(within(runPanel).getByText(/queued|reviewing/i)).toBeInTheDocument();
-        // Phase K: a running review can be cancelled (was: no Cancel button, "can't be cancelled")
+        // A running review can be cancelled (was: no Cancel button, "can't be cancelled")
         expect(within(runPanel).getByRole('button', {name: /^cancel$/i})).toBeInTheDocument();
         expect(within(runPanel).getByText(/nothing it already posted to GitHub is undone/i)).toBeInTheDocument();
 

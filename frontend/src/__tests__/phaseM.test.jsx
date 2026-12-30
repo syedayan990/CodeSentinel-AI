@@ -8,7 +8,7 @@ import { CommitSha } from '../components/ui/CommitSha';
 import { Composer } from '../components/chat/Composer';
 import { HoverCard } from '../components/ui/Tooltip';
 
-/** Phase M: keyboard shortcuts, the row menu, copyable SHAs and hover cards. */
+/** Keyboard shortcuts, the row menu, copyable SHAs and hover cards. */
 
 const SHA = 'abcdef1234567890abcdef1234567890abcdef12';
 

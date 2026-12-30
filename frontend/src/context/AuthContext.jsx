@@ -5,7 +5,7 @@ import { logoutSession, refreshAccessToken } from '../services/authSession';
 import { clearChatTranscripts } from '../lib/chatTranscripts';
 import { DEMO_IDENTITY } from '../data/demoIdentity';
 
-/** Refresh this long before the access token expires (Phase K silent refresh). */
+/** Refresh this long before the access token expires (silent refresh). */
 const REFRESH_AHEAD_MS = 60_000;
 
 /** The first render: restore the session from the HttpOnly refresh cookie, except on the GitHub callback route. */
@@ -22,7 +22,7 @@ function initialMode() {
  *    from the API. (Pasting a token exists only for the E2E test harness, behind VITE_E2E_TOKEN_LOGIN.)
  *  - 'demo': no backend involved. A clearly-labelled demo identity and sample data.
  *
- * The JWT lives only in services/session.js memory. Phase K: the session itself lives in an HttpOnly refresh cookie.
+ * The JWT lives only in services/session.js memory. The session itself lives in an HttpOnly refresh cookie.
  * On load ('restoring') one refresh restores it without GitHub; a minute before the access token expires it is
  * refreshed silently; a 401 gets one refresh and a retry (services/authSession.js). Only when a refresh fails does the
  * session end, with a short notice. Signing out calls POST /api/auth/logout (the server revokes the session).
@@ -145,7 +145,7 @@ export function AuthProvider({ children }) {
 
   const enterDemo = useCallback(() => reset('demo'), [reset]);
 
-  /** Phase K: ends the session on the server too, and forgets the chat transcripts of this tab. */
+  /** Ends the session on the server too, and forgets the chat transcripts of this tab. */
   const signOut = useCallback(() => {
     const wasSession = modeRef.current === 'session';
     reset('signed-out');

@@ -1,4 +1,4 @@
-# Deploying CodeSentinel AI (Phase L2)
+# Deploying CodeSentinel AI
 
 One HTTPS origin, a reverse proxy in front, the backend and its management port on a private network:
 
@@ -23,9 +23,9 @@ could forge those headers**. Therefore:
 
 - **Port 8080 (application) and port 8081 (management) must not be reachable from the internet**, only from the proxy
   (same host on `127.0.0.1`, or a private network / security group that allows only the proxy).
-- nginx **overwrites** every forwarded header from what it saw itself (`snippets/codesentinel-proxy.conf`); clients
+- nginx overwrites every forwarded header from what it saw itself (`snippets/codesentinel-proxy.conf`); clients
   cannot inject their own through it.
-- The management port is never proxied. Prometheus scrapes it on the private network (Part 12, HTTP Basic); public
+- The management port is never proxied. Prometheus scrapes it on the private network (HTTP Basic); public
   health checks, if needed, should also use the private network.
 - **`/mcp` is not proxied by default.** It serves MCP clients with a CodeSentinel JWT; add a `location /mcp` only if you
   deliberately expose MCP, with the same proxy and security snippets.
@@ -71,7 +71,7 @@ The frontend needs no variable: a production build is same-origin (`/api`, `/oau
 - **Authorization callback URL:** `https://codesentinel.example.com/login/oauth2/code/github`
   (Spring builds it as `{baseUrl}/login/oauth2/code/{registrationId}` from the forwarded headers, so it is the public
   origin, not the internal `http://127.0.0.1:8080`).
-- The webhook (Part 11, optional) is added on GitHub with the payload URL `https://codesentinel.example.com/api/webhooks/github`.
+- The webhook (optional) is added on GitHub with the payload URL `https://codesentinel.example.com/api/webhooks/github`.
 
 ## 6. The proxy (`deploy/nginx/`)
 

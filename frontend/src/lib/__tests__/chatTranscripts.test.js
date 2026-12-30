@@ -14,7 +14,7 @@ const turn = (i, extra = {}) => ({
   ...extra,
 });
 
-describe('chat transcripts in sessionStorage (Phase K, decision 5)', () => {
+describe('chat transcripts in sessionStorage', () => {
   it('keeps the last 20 finished turns per repository for the user, with fresh ids', () => {
     const turns = Array.from({ length: 25 }, (_, i) => turn(i));
     saveChatTranscripts(7, { 11: [...turns, turn(99, { status: 'streaming' })] });

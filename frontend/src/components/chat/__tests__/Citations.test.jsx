@@ -29,7 +29,7 @@ function proseText(el) {
   return clone.textContent;
 }
 
-describe('compact citations (Phase I default)', () => {
+describe('compact citations (default)', () => {
   it('shows no numbers in the text and one chip after the paragraph, after its final punctuation', () => {
     const { container } = renderAnswer('Requests flow from the gateway to analytics [1][4]. Usage is stored [5].');
     const p = container.querySelector('p');
@@ -112,7 +112,7 @@ describe('inline citation numbers (Settings option)', () => {
   });
 });
 
-describe('citations while streaming (Phase I)', () => {
+describe('citations while streaming', () => {
   const ANSWER = 'Intro sentence for the answer [1].\n\n- First item [4].\n- Second item [5].\n\nClosing words [1][2].';
 
   it('a paragraph or item gets its chip only once it is complete', () => {
@@ -148,7 +148,7 @@ describe('citations while streaming (Phase I)', () => {
   });
 });
 
-describe('Sources row labels (Phase I)', () => {
+describe('Sources row labels', () => {
   it('adds the folder when two cited files share a name', () => {
     const labels = sourceLabels(['Analytics-Service/pom.xml', 'API-Management-Service/pom.xml', 'gateway/src/App.java']);
     expect(labels.get('Analytics-Service/pom.xml')).toBe('Analytics-Service/pom.xml');

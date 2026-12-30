@@ -1,7 +1,7 @@
 /*
  * Design tokens. Every colour in the app comes from here; components never hard-code hex values.
  *
- * Phase M: a neutral graphite base, like a well-lit instrument rather than a night-mode dashboard. Colour carries
+ * A neutral graphite base, like a well-lit instrument rather than a night-mode dashboard. Colour carries
  * meaning only: the blue accent marks what you can act on (links, focus, the primary button), and the four status
  * colours mean the same thing on every page (ready, working, needs attention, failed). No gradients or glows; the
  * shield mark keeps its own colours. Text colours meet WCAG AA on --bg and on the surfaces.
@@ -59,7 +59,7 @@
   --sev-medium: #dcbc5a;
   --sev-low: #7fb2ff;
 
-  /* Phase M: no gradient anywhere; kept as a plain colour so any leftover use stays flat */
+  /* No gradient anywhere; a plain colour, so any use stays flat */
   --brand-gradient: var(--accent);
 
   /* Shape */
@@ -90,7 +90,7 @@
   --dur-sidebar: 220ms;
   --dur-drawer: 220ms;
 
-  /* Phase M: nothing lifts on hover; hover is a background change */
+  /* Nothing lifts on hover; hover is a background change */
   --shadow-hover: none;
 
   /* Type scale (size / line height); numbers use tabular figures */

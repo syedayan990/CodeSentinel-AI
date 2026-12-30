@@ -1,4 +1,4 @@
-# CodeSentinel AI - local Prometheus + Grafana (Part 12). Development only.
+# CodeSentinel AI - local Prometheus + Grafana. Development only.
 # Start:  docker compose -f observability/docker-compose.yml up -d
 # Stop:   docker compose -f observability/docker-compose.yml down
 # See observability/README.md first (scrape_password file and GRAFANA_ADMIN_PASSWORD are required).

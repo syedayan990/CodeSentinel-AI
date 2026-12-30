@@ -39,9 +39,9 @@ export default function RepositoriesPage() {
   const [status, setStatus] = useState('ALL');
   const [visibility, setVisibility] = useState('ALL');
   const [connectOpen, setConnectOpen] = useState(false);
-  const [disconnecting, setDisconnecting] = useState(null); // Phase K: the repository in the confirm modal
+  const [disconnecting, setDisconnecting] = useState(null); // The repository in the confirm modal
   const searchRef = useRef(null);
-  // Phase M: "/" jumps to the search box (ignored while typing in another field)
+  // "/" jumps to the search box (ignored while typing in another field)
   useHotkey(slashKey, (event) => {
     event.preventDefault();
     searchRef.current?.focus();
@@ -69,7 +69,7 @@ export default function RepositoriesPage() {
           : 'Simulated in this browser. Nothing was sent to CodeSentinel.',
       });
     } else if (result.error) {
-      // Phase J: 429 RATE_LIMITED (hourly re-index limit) and INDEX_BUDGET_EXCEEDED carry Retry-After
+      // 429 RATE_LIMITED (hourly re-index limit) and INDEX_BUDGET_EXCEEDED carry Retry-After
       notify({ tone: 'error', title: `Couldn't index ${name}`, body: `${result.error.message}${retryHint(result.error.retryAfterSeconds)}` });
     }
   };

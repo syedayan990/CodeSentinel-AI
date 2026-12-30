@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { OAUTH_START_URL, oauthStartUrl, resolveBackendUrl } from '../links';
 
-/** Phase L2: the production build talks to its own origin only; the dev workflow is unchanged. */
+/** The production build talks to its own origin only; the dev workflow is unchanged. */
 
 const root = process.cwd();
 

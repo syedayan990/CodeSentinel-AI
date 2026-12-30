@@ -1,7 +1,7 @@
 /*
  * E2E harness only (VITE_E2E_TOKEN_LOGIN=true, set by playwright.config.js): parses a pasted CodeSentinel access token.
  * AuthContext loads this module with a dynamic import inside a branch that is constant-false in a normal build, so it
- * is not part of the production bundle (Phase K).
+ * is not part of the production bundle.
  */
 
 /** Accepts either the bare token or the whole JSON body the OAuth success handler prints. */

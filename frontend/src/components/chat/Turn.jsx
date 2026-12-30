@@ -20,7 +20,7 @@ const ROUTE_LABEL = {
 
 function Meta({ turn }) {
   const r = turn.result;
-  // Phase I: while it works, StepList shows the live steps instead
+  // While it works, StepList shows the live steps instead
   if (turn.status === 'retrieving' || turn.status === 'streaming') return null;
   if (turn.status === 'error') {
     const e = turn.error ?? {};
@@ -114,7 +114,7 @@ function CopyAnswer({ text }) {
 function AnswerFooter({ turn, onCite, onAsk, canAsk }) {
   const r = turn.result;
   const sources = citedSources(r.citations);
-  // Phase I: two cited files with the same name get their folder ("Analytics-Service/pom.xml")
+  // Two cited files with the same name get their folder ("Analytics-Service/pom.xml")
   const labels = sourceLabels(sources.filter((s) => s.key !== 'repository-map').map((s) => s.citation.filePath));
   const suggestions = Array.isArray(r.suggestions) ? r.suggestions.filter((q) => typeof q === 'string' && q.trim()) : [];
   return (
@@ -157,7 +157,7 @@ function AnswerFooter({ turn, onCite, onAsk, canAsk }) {
 }
 
 /**
- * One question and its answer. Memoised (Phase I): while an answer streams, the other turns of the conversation do not
+ * One question and its answer. Memoised: while an answer streams, the other turns of the conversation do not
  * re-render. Handlers take the turn id, so the page can pass the same functions to every turn.
  */
 export const Turn = memo(function Turn({
@@ -175,7 +175,7 @@ export const Turn = memo(function Turn({
   const live = turn.status === 'retrieving' || turn.status === 'streaming';
   const groundClass = r ? (r.grounded ? ' is-grounded' : ' is-ungrounded') : '';
   const reduced = useReducedMotion();
-  // Phase I: received text is revealed smoothly while streaming; all at once otherwise (and when replaced)
+  // Received text is revealed smoothly while streaming; all at once otherwise (and when replaced)
   const revealed = useTypewriter(turn.text, turn.status === 'streaming', reduced);
   const revealing = turn.status === 'streaming' || revealed.length < (turn.text ?? '').length;
   const cite = useCallback((citationId) => onCite?.(turn.id, citationId), [onCite, turn.id]);

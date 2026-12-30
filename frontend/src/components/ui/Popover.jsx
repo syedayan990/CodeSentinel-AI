@@ -11,7 +11,7 @@ export function Popover({ renderTrigger, children, align = 'end', width, classNa
   const panel = useRef(null);
   const id = useId();
 
-  // Phase M: closing from inside the panel (Escape, or a chosen item) puts focus back on the trigger
+  // Closing from inside the panel (Escape, or a chosen item) puts focus back on the trigger
   const close = useCallback(() => {
     const panelEl = document.getElementById(id);
     const focusInside = Boolean(panelEl?.contains(document.activeElement));

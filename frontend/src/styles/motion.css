@@ -173,7 +173,7 @@
 }
 
 /*
- * Phase M: no load-in motion. Pages, sections and lists appear at once; motion is kept for things the
+ * No load-in motion. Pages, sections and lists appear at once; motion is kept for things the
  * user just did (opening a menu or dialog, a toast, pressing a button, a new chat turn).
  */
 .route-view {

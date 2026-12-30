@@ -1,5 +1,5 @@
 /**
- * Phase I: brings `el` into view inside its nearest scrolling container only (for example the evidence panel's list).
+ * Brings `el` into view inside its nearest scrolling container only (for example the evidence panel's list).
  * Unlike scrollIntoView, it never scrolls the page or the conversation, so selecting a source at the end of an answer
  * cannot make the page jump.
  */
