@@ -26,7 +26,7 @@ import static org.mockito.Mockito.verify;
 /**
  * ChunkStore against a mocked JdbcTemplate: verifies delete-then-insert
  * ordering and parameter mapping. Transactional atomicity against real
- * PostgreSQL is NOT covered here (see manual steps in the audit report).
+ * PostgreSQL is NOT covered here.
  */
 @ExtendWith(MockitoExtension.class)
 class ChunkStoreTest {

@@ -580,7 +580,7 @@ class RagServiceTest {
                 && (s.contains("SECRET-ANSWER-BODY") || s.contains("void apply()") || s.contains("src/Refund.java")));
     }
 
-    // Phase 1: grounding is computed, not hard-coded
+    // grounding is computed, not hard-coded
 
     @Test
     void supportedAnswerWithValidCitationsIsGrounded() {
@@ -667,7 +667,7 @@ class RagServiceTest {
         assertThat(a.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
     }
 
-    // Phase 2: identifier hits bypass the distance gate
+    // identifier hits bypass the distance gate
 
     @Test
     void exactIdentifierHitReachesTheModelEvenWhenVectorsAreFar() {
@@ -684,7 +684,7 @@ class RagServiceTest {
         assertThat(allLogText()).anyMatch(s -> s.contains("identifierHits=1"));
     }
 
-    // L5: provider exceptions are logged by type only
+    // provider exceptions are logged by type only
 
     @Test
     void providerExceptionMessagesAndStackTracesNeverReachTheLogs() {

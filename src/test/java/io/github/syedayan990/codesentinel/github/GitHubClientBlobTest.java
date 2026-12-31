@@ -78,7 +78,7 @@ class GitHubClientBlobTest {
         return client.getBlobText(7L, "octo/hello", "b1");
     }
 
-    // J3: retry or fail fast
+    // retry or fail fast
 
     @Test
     void a429WithRetryAfterThenSuccessReturnsTheTextAfterWaitingAsTold() {

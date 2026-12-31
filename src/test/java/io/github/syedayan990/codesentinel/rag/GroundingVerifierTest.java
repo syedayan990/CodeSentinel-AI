@@ -9,7 +9,7 @@ import static io.github.syedayan990.codesentinel.rag.RagTestFixtures.chunk;
 import static io.github.syedayan990.codesentinel.rag.RagTestFixtures.scored;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase 1: grounded is true only when every claim is backed by cited, existing evidence. */
+/** grounded is true only when every claim is backed by cited, existing evidence. */
 class GroundingVerifierTest {
 
     private final GroundingVerifier verifier = new GroundingVerifier(new CitationExtractor());

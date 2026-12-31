@@ -102,7 +102,7 @@ class AgentRunBudgetApiTest {
         create("{\"repoId\":2,\"goal\":\"Review PR #3\",\"maxTokens\":8000}").andExpect(status().isAccepted());
         verify(service).start(42L, 2L, "Review PR #3", null, null, 8000);
 
-        // without maxTokens the pre-Part-10 call shape is used (the configured budget)
+        // without maxTokens the call without a run budget is used (the configured budget)
         when(service.start(42L, 2L, "Review PR #3", null, null)).thenReturn(row());
         create("{\"repoId\":2,\"goal\":\"Review PR #3\"}").andExpect(status().isAccepted());
         verify(service).start(42L, 2L, "Review PR #3", null, null);

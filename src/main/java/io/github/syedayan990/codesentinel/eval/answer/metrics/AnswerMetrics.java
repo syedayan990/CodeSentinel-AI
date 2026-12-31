@@ -10,9 +10,8 @@ import java.util.Set;
 /**
  * Pure metric functions for the answer-quality benchmark.
  *
- * Retrieval metrics (hitAtK, recallAtK, reciprocalRank) are here only as a fallback:
- * if BenchmarkEvaluator already exposes the same functions with the same definitions,
- * call those instead and delete these three (see PART6-GUIDE.md, step 6).
+ * Retrieval metrics (hitAtK, recallAtK, reciprocalRank) score file paths; {@link EvidenceMetrics}
+ * scores line ranges.
  *
  * Repetitions are never treated as independent questions: interval estimates are
  * computed over questions, using {@link #questionPasses(List)}.

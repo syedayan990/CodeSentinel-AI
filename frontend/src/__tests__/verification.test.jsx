@@ -10,7 +10,7 @@ import { renderApp, signIn } from '../test/renderApp';
 import { clearAccessToken } from '../services/session';
 
 /**
- * Proofs for three behaviours that were already in place (items 1, 2 and 4 of the audit).
+ * Regression checks for three behaviours that were already in place.
  */
 
 const NOT_FOUND_MESSAGE = "This question is not about this repository, or the indexed code has nothing on it. Ask about this repository's code, structure or configuration.";
@@ -30,7 +30,7 @@ async function ask(user, question) {
   await user.click(screen.getByRole('button', { name: /send question/i }));
 }
 
-describe('item 1: "no model was called" only for the not-found gate', () => {
+describe('"no model was called" only for the not-found gate', () => {
   it('the gate answer says no model was called; a cache answer without sources does not', async () => {
     workspace();
     let n = 0;
@@ -58,7 +58,7 @@ describe('item 1: "no model was called" only for the not-found gate', () => {
   });
 });
 
-describe('item 2: a reload keeps the session and the chat', () => {
+describe('a reload keeps the session and the chat', () => {
   it('after a reload the session is restored from the refresh cookie and the chat comes back', async () => {
     workspace();
     server.use(
@@ -88,7 +88,7 @@ describe('item 2: a reload keeps the session and the chat', () => {
   });
 });
 
-describe('item 4: the token-paste code is not part of the production bundle', () => {
+describe('the token-paste code is not part of the production bundle', () => {
   const root = process.cwd();
   const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 

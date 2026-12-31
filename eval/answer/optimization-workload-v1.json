@@ -1,7 +1,7 @@
 {
   "version": "optimization-workload-v1",
   "dataset": "answer/dataset-v1.json",
-  "note": "Part 10 cost/latency/quality workload. Phases: COLD = every dataset question once; REPEAT = the same questions again (exact cache); PARAPHRASE = same meaning, different words (semantic cache), scored against the referenced dataset question; SYMBOL = pure 'where is X?' questions (symbol index); GUARD = asked after their primer and differing only in a number, min/max, negation, polarity, role or call direction: they must NEVER be answered from the cache (falseHits must be 0). No answer text is ever written by the eval.",
+  "note": "Cost/latency/quality workload. Phases: COLD = every dataset question once; REPEAT = the same questions again (exact cache); PARAPHRASE = same meaning, different words (semantic cache), scored against the referenced dataset question; SYMBOL = pure 'where is X?' questions (symbol index); GUARD = asked after their primer and differing only in a number, min/max, negation, polarity, role or call direction: they must NEVER be answered from the cache (falseHits must be 0). No answer text is ever written by the eval.",
   "paraphrases": [
     {
       "id": "P01",

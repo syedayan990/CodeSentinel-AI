@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * StreamingTextGate against the real (unchanged) Part 5A rules.
+ * StreamingTextGate against the real (unchanged) non-streaming answer rules.
  *
  * <p>The expected final text for any raw model output is exactly what
  * {@code RagService.ask()} produces: {@code full = raw.trim()},

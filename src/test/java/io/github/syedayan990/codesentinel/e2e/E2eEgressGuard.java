@@ -52,7 +52,7 @@ import static net.bytebuddy.matcher.ElementMatchers.takesArgument;
  * {@code SocketChannelImpl.connect/blockingConnect} (NIO: Reactor Netty, Lettuce, the JDK HttpClient) and
  * {@code DatagramChannelImpl.connect/send/blockingSend} (UDP, including Netty's DNS client).
  *
- * <p><b>Name resolution (Phase 1E-B1.1).</b> Audit of the Java 26 runtime (bytecode of 8,246 classes in java.base,
+ * <p><b>Name resolution.</b> A scan of the Java 26 runtime (bytecode of 8,246 classes in java.base,
  * java.net.http, jdk.naming.dns, jdk.net, jdk.httpserver): the native OS resolver is reached ONLY through
  * <ul>
  *   <li>{@code Inet4/Inet6AddressImpl.lookupAllHostAddr(String, LookupPolicy)}: the sole callers of the private native

@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Phase 1A: {@link RetrievalBenchmarkIT} can never reach a database (or a paid API) by default. Pure unit test: it
+ * {@link RetrievalBenchmarkIT} can never reach a database (or a paid API) by default. Pure unit test: it
  * evaluates the gate with explicit property maps, never with this JVM's environment, and creates no DataSource.
  */
 class RetrievalBenchmarkGateTest {

@@ -85,7 +85,7 @@ class CitationExtractorCodeAwarenessTest {
         assertThat(extractor.sanitize(answer, 3)).isEqualTo(answer);
     }
 
-    // L5: CommonMark code spans and fences
+    // CommonMark code spans and fences
 
     @Test
     void fourBacktickFenceContainingATripleFenceIsOneCodeBlock() {

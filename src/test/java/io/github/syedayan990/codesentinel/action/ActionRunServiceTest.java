@@ -29,7 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Step 11 preflight B4: only a COMPLETED review can be an action source (offline). */
+/** Only a COMPLETED review can be an action source (offline). */
 class ActionRunServiceTest {
 
     private static final long USER = 7L;

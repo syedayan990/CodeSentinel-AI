@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Step 11 preflight B1: {@link OutboxRepository} lease tokens against the REAL V7 constraints and trigger.
+ * {@link OutboxRepository} lease tokens against the REAL V7 constraints and trigger.
  *
  * <p>Same opt-in and safety gates as {@link AgentRunRepositoryPostgresIT} (it lives in this package to reuse
  * {@link AgentRunsMigrationIT}'s package-private guards): a single loopback host, a {@code *_migration_test}

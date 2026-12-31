@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  CodeSentinel AI browser E2E run (Phase 1E-B1 harness): fresh disposable PostgreSQL + Redis, local fake GitHub and
+  CodeSentinel AI browser E2E run: fresh disposable PostgreSQL + Redis, local fake GitHub and
   OpenAI, the real Spring Boot application (test-only launcher), Vite and Playwright with the system Chrome.
 
 .DESCRIPTION
@@ -82,7 +82,7 @@ function Get-DevState {
     }
 }
 
-# ---------------------------------------------------------------------------------------------- crash recovery
+# crash recovery
 if ($Recover) {
     Get-ChildItem -Path $TempRoot -Directory -Filter 'cs-e2e-*' -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^cs-e2e-\d{8}-\d{6}-[a-f0-9]{6}$' } | ForEach-Object {
@@ -105,7 +105,7 @@ if ($Recover) {
     exit 0
 }
 
-# ---------------------------------------------------------------------------------------------- preflight
+# preflight
 $RunId = New-RunId
 if ($RunId -notmatch '^\d{8}-\d{6}-[a-f0-9]{6}$') { Fail 'could not generate a run id' }
 $RunDir = Join-Path $TempRoot "cs-e2e-$RunId"
@@ -131,7 +131,7 @@ $present = @(Get-ChildItem Env: | Where-Object { $_.Name -match $ScrubPatterns }
 Write-Step "preflight ok: run $RunId; ports free; development credentials to be removed from this process: $($present.Count)"
 if ($PreflightOnly) { exit 0 }
 
-# ---------------------------------------------------------------------------------------------- run
+# run
 $DevBefore = Get-DevState
 $backend = $null
 $pgStarted = $false
@@ -237,7 +237,7 @@ finally {
     }
     if ($redisStarted) {
         docker logs $Container *> (Join-Path $RunDir 'evidence\redis.log')
-        docker stop $Container | Out-Null                    # kept (stopped) for evidence, like earlier phases
+        docker stop $Container | Out-Null                    # kept (stopped) for evidence
     }
     if ($pgStarted) { & "$PgBin\pg_ctl.exe" stop -D (Join-Path $RunDir 'pg\data') -m fast -w | Out-Null }
 

@@ -251,12 +251,12 @@ class OptimizationHttpIT {
     void setUpUsersConnectAndIndex() throws Exception {
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
         userId = jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
-                990_101L, "part10-user");
+                990_101L, "optimization-user");
         User user = users.findById(userId).orElseThrow();
         bearer = jwtService.issue(user).accessToken();
         vault.store(userId, TokenVault.GITHUB, "fake-github-token-for-e2e", "repo,read:user", null);
         long other = jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
-                990_102L, "part10-other-user");
+                990_102L, "optimization-other-user");
         otherBearer = jwtService.issue(users.findById(other).orElseThrow()).accessToken();
 
         GuardrailsHttpIT.Http connect = post(bearer, "/api/repos", "{\"fullName\":\"" + FakeGitHubServer.FULL_NAME + "\"}");

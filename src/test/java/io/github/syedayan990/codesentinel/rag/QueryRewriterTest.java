@@ -96,7 +96,7 @@ class QueryRewriterTest {
         return c == null ? 0 : c.count();
     }
 
-    // item 2: exactly its own options
+    // the provider gets exactly the rewriter's own options
 
     @Test
     void theProviderReceivesExactlyTheRewritersOwnOptionsAndTheBudgetReservesItsCap() {

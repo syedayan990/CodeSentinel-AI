@@ -10,8 +10,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@code answeredBy} on {@link ChatAnswer} and {@link RagStreamEvent.Done}. The pre-Part-10
- * constructors keep working and derive the route; JSON gains exactly one field and old JSON still reads.
+ * {@code answeredBy} on {@link ChatAnswer} and {@link RagStreamEvent.Done}. The constructors
+ * without a route keep working and derive the route; JSON gains exactly one field and old JSON still reads.
  */
 class AnsweredByTest {
 
@@ -37,7 +37,7 @@ class AnsweredByTest {
     void theNineArgumentConstructorDerivesTheRouteFromLlmCalled() {
         assertThat(legacy(true).answeredBy()).isEqualTo(ChatAnswer.BY_LLM).isEqualTo("llm");
         assertThat(legacy(false).answeredBy()).isEqualTo(ChatAnswer.BY_NOT_FOUND_GATE).isEqualTo("not_found_gate");
-        // every pre-Part-10 component is unchanged
+        // every original component is unchanged
         ChatAnswer a = legacy(true);
         assertThat(a.answer()).isEqualTo("Refunds use apply [1].");
         assertThat(a.found()).isTrue();

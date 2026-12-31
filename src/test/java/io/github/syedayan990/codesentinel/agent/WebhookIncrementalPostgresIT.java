@@ -363,7 +363,7 @@ class WebhookIncrementalPostgresIT {
     @Test
     void v10IndexJobColumnsDefaultForOldRowsAndAreChecked() {
         long repo = newRepo(SHA1);
-        // a pre-Part-11 style insert that does not name the new columns
+        // an insert written before these columns existed, so it does not name them
         long job = jdbc.queryForObject("INSERT INTO index_jobs (repo_id, user_id, status) VALUES (?, ?, 'DONE') RETURNING id",
                 Long.class, repo, user);
         assertThat(jdbc.queryForMap("SELECT mode, trigger_source, base_sha, removed_files FROM index_jobs WHERE id = ?", job))

@@ -41,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Rules: the threshold is CHOSEN ON THE TUNE SPLIT ONLY ({@link #recommended}: keep 100 % of the TUNE
  * answerable questions, refuse as many NOT_FOUND questions as possible, lowest threshold among ties); HOLDOUT is
- * reported separately and never used to choose. The first O3 run used "at least 95 % answerable recall"
+ * reported separately and never used to choose. The first calibration run used "at least 95 % answerable recall"
  * ({@link #ALT_MIN_RECALL}); it is still reported as an alternative so the refinement stays visible.
  * Answerable questions whose expected files are no longer in the repository's indexed chunks (drift) are excluded and
  * listed, as are any ids passed with {@code -Dcalibration.exclude=ID,ID}.
@@ -69,7 +69,7 @@ class GateCalibrationIT {
     static final double[] THRESHOLDS = thresholds(0.30, 0.90, 0.02);
     /**
      * The earlier rule, kept as a documented ALTERNATIVE only (reported, never chosen): at least 95 % of the TUNE
-     * answerable questions (the first O3 run; 98 % before O3).
+     * answerable questions (the first calibration run; 98 % before that).
      */
     static final double ALT_MIN_RECALL = 0.95;
     /** Hard stop on paid calls: never embed more questions than this in one run (the two files hold 70). */

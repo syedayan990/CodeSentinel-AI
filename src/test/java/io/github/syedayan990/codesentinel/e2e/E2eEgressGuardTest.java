@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Phase 1E-B1 / 1E-B1.1: the outbound network guard (connections and name resolution).
+ * The outbound network guard (connections and name resolution).
  *
  * <p>The policy and gate tests are pure. The live tests instrument the JDK and Netty classes of THIS test JVM, so they
  * run only on request ({@code -Dcodesentinel.e2e.guard-selftest=true}) to keep the default suite's JVM unmodified.

@@ -19,7 +19,7 @@ import java.util.function.Predicate;
  * {@code DatagramChannelImpl.connect/send/blockingSend}). Every TCP and UDP transport in the JVM ends there:
  * HttpURLConnection, OkHttp, the JDK HttpClient, Reactor Netty (NIO) and Netty's own DNS resolver (UDP).
  *
- * <p>Phase 1E-B1.1 adds the NAME-RESOLUTION gate. While armed, every host-name lookup is refused before the JDK or
+ * <p>There is also a NAME-RESOLUTION gate. While armed, every host-name lookup is refused before the JDK or
  * Netty can ask a resolver: {@link #checkHostname} at the entry of every {@code InetAddressResolver.lookupByName}
  * (PlatformResolver, HostsFileResolver), of {@code Inet4/Inet6AddressImpl.lookupAllHostAddr(String, LookupPolicy)}
  * (the only callers of the native OS lookups) and of Netty's {@code doResolve/doResolveAll}; {@link #refuseReverseLookup}

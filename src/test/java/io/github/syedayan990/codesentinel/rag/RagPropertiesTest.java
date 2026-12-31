@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** L1: RAG properties are validated at binding time (startup), not per request. */
+/** RAG properties are validated at binding time (startup), not per request. */
 class RagPropertiesTest {
 
     @Test
