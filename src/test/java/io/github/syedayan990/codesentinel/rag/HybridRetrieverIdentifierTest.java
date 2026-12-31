@@ -30,7 +30,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Phase 2: exact identifier retrieval. Questions naming a class/method put the
+ * Exact identifier retrieval. Questions naming a class/method put the
  * matching chunk first, without disturbing hybrid vector + full-text RRF.
  * JdbcTemplate is mocked; no database is used.
  */

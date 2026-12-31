@@ -8,7 +8,7 @@ import java.util.Arrays;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** L2: one embedding-size constant, checked against configuration at startup. */
+/** One embedding-size constant, checked against configuration at startup. */
 class EmbeddingDimensionCheckTest {
 
     @Test

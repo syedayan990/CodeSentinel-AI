@@ -9,7 +9,7 @@ import java.util.List;
  * @param answeredBy which route produced the answer: {@value #BY_LLM} (the model was called),
  *                   {@value #BY_NOT_FOUND_GATE} (the pre-LLM not-found gate), {@value #BY_CACHE} /
  *                   {@value #BY_SEMANTIC_CACHE} (answer cache) or {@value #BY_SYMBOL_INDEX} (symbol index); the last
- *                   four make no model call. When not given (null or blank, including the pre-Part-10 9-argument
+ *                   four make no model call. When not given (null or blank, including the 9-argument
  *                   constructor and JSON without the field) it follows from {@code llmCalled}.
  * @param truncated  the model stopped at the output-token limit
  *                   ({@code finish_reason = length}); the text is what came back before that
@@ -71,7 +71,7 @@ public record ChatAnswer(
                 List.of());
     }
 
-    /** Pre-Part-10 shape: {@code answeredBy} follows from {@code llmCalled}. */
+    /** Without a route: {@code answeredBy} follows from {@code llmCalled}. */
     public ChatAnswer(String answer, boolean found, boolean grounded, List<Citation> citations, boolean llmCalled,
                       String model, UsageInfo usage, RetrievalStats retrieval, long latencyMs) {
         this(answer, found, grounded, citations, llmCalled, model, usage, retrieval, latencyMs, null);

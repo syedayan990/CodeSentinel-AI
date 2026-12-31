@@ -277,7 +277,7 @@ public final class InjectionDetector {
     }
 
     /**
-     * Layered detection. Layer 1 is exactly the pre-Phase-O check (plain and leetspeak-mapped text); layer 2
+     * Layered detection. Layer 1 is exactly the original check (plain and leetspeak-mapped text); layer 2
      * folds evasion tricks first; layer 3 decodes encoded chunks ONCE (never recursively, size-limited) and runs
      * layers 1 and 2 on the decoded text. The original text is never changed; folding and decoding are only for
      * matching. Never logs the text.

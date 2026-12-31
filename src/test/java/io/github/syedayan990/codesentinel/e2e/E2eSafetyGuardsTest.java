@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Phase 1E-B1: every E2E refusal rule, proven without any database, Redis, network or Spring context. */
+/** Every E2E refusal rule, proven without any database, Redis, network or Spring context. */
 class E2eSafetyGuardsTest {
 
     static final String RUN = "20261226-210000-ab12cd";
@@ -39,7 +39,7 @@ class E2eSafetyGuardsTest {
         Map<String, String> refused = Map.ofEntries(
                 Map.entry("jdbc:postgresql://127.0.0.1:5432/" + DB, "development database"),
                 Map.entry("jdbc:postgresql://localhost:5432/codesentinel_db", "127.0.0.1"),
-                Map.entry("jdbc:postgresql://127.0.0.1:55432/" + DB, "earlier test phase"),
+                Map.entry("jdbc:postgresql://127.0.0.1:55432/" + DB, "another integration test"),
                 Map.entry("jdbc:postgresql://127.0.0.1:15432/codesentinel_db", "development database"),
                 Map.entry("jdbc:postgresql://127.0.0.1:15432/e2e_20251226_210000_ab12cd_migration_test", "this run's"),
                 Map.entry("jdbc:postgresql://127.0.0.1:15432/codesentinel_migration_test", "this run's"),
@@ -94,7 +94,7 @@ class E2eSafetyGuardsTest {
         assertThat(target).isEqualTo(new E2eSafetyGuards.RedisTarget("127.0.0.1", 16379));
         assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("127.0.0.1", 6380, null)).hasMessageContaining("application Redis");
         assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("127.0.0.1", 6379, null)).hasMessageContaining("default Redis");
-        assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("127.0.0.1", 56379, null)).hasMessageContaining("earlier phase");
+        assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("127.0.0.1", 56379, null)).hasMessageContaining("another integration test");
         assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("127.0.0.1", 16379, "16379")).hasMessageContaining("REDIS_PORT");
         assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("localhost", 16379, null)).hasMessageContaining("127.0.0.1");
         assertThatThrownBy(() -> E2eSafetyGuards.validateRedisTarget("redis.example.com", 16379, null)).hasMessageContaining("127.0.0.1");

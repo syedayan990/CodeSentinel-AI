@@ -45,7 +45,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 /**
- * Executes the Step 4 and Step 6 SQL ({@link AgentRunRepository}, {@link IndexedCodeSearch}, and the
+ * Executes the agent SQL ({@link AgentRunRepository}, {@link IndexedCodeSearch}, and the
  * database paths of {@link RepoTools}) against REAL PostgreSQL: a real DataSource, JdbcTemplate and
  * transaction manager, with V1–V5 applied by Flyway to an EMPTY DISPOSABLE database.
  *

@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 /**
  * The cost / latency collaborators of the RAG pipeline, handed to {@code RagService} as one object. {@link #disabled()} is
  * what RagService uses when built without them (tests, the isolated eval context): every feature off, exactly the
- * pre-Part-10 pipeline. There is no budget collaborator here: the daily token budget is unchanged
+ * plain RAG pipeline. There is no budget collaborator here: the daily token budget is unchanged
  * ({@code DailyTokenLedger} / {@code BudgetAdvisor}).
  */
 @Component

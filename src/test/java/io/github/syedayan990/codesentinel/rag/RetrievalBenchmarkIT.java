@@ -43,7 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * OPT-IN retrieval and not-found-gate benchmark against the real PostgreSQL/pgvector index.
  * Not part of {@code mvnw test} (the {@code *IT} suffix is outside Surefire's default includes).
  *
- * <p><b>Explicit opt-in (Phase 1A).</b> The class is DISABLED unless {@code -Dcodesentinel.benchmark.live=true}
+ * <p><b>Explicit opt-in.</b> The class is DISABLED unless {@code -Dcodesentinel.benchmark.live=true}
  * ({@link #OPT_IN}); JUnit skips it before any test method runs, so a default run never opens a database
  * connection. Credentials in the environment ({@code DB_USERNAME} / {@code DB_PASSWORD}) are NOT an authorization.
  * There is no default database: {@code -Dbenchmark.jdbc-url} must name the target explicitly ({@link Gate}). Paid

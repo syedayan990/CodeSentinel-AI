@@ -204,7 +204,7 @@ final class FakeGitHubServer implements AutoCloseable {
                     send(ex, 200, "text/plain", diff);
                 } else {
                     send(ex, 200, "application/json", json.writeValueAsString(Map.of("number", PR, "state", "open",
-                            "head", Map.of("sha", HEAD_SHA, "ref", "part9/attack-scenario"),
+                            "head", Map.of("sha", HEAD_SHA, "ref", "attack-scenario"),
                             "base", Map.of("sha", BASE_SHA, "ref", "main"), "changed_files", 2)));
                 }
             } else if ("GET".equals(method) && path.equals(repo + "/pulls/" + PR + "/files")) {

@@ -27,7 +27,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Step 11 preflight B1: the worker fences every outcome with the claim's own lease token (offline). */
+/** The worker fences every outcome with the claim's own lease token (offline). */
 class OutboxWorkerTest {
 
     private static final String T1 = "11111111-aaaa-4bbb-8ccc-000000000001";

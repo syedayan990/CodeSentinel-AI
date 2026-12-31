@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Phase 2: generic (project-agnostic) identifier detection in questions. */
+/** Generic (project-agnostic) identifier detection in questions. */
 class QuestionIdentifiersTest {
 
     @Test

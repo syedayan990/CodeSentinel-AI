@@ -1,7 +1,7 @@
 {
   "uid": "codesentinel-ai",
   "title": "CodeSentinel AI",
-  "description": "Requests, latency, answer cache, LLM cost and MCP tools (Part 12). Metric names verified against the Micrometer Prometheus registry.",
+  "description": "Requests, latency, answer cache, LLM cost and MCP tools. Metric names verified against the Micrometer Prometheus registry.",
   "tags": ["codesentinel"],
   "timezone": "browser",
   "schemaVersion": 39,
@@ -186,7 +186,7 @@
     { "id": 17, "type": "row", "title": "MCP tools", "collapsed": false, "gridPos": { "h": 1, "w": 24, "x": 0, "y": 44 }, "panels": [] },
     {
       "id": 18, "type": "timeseries", "title": "MCP tool calls per second by tool and outcome",
-      "description": "Empty until the MCP server (Part 12 Phase C) is in use.",
+      "description": "Empty until the MCP server is in use.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 8, "w": 10, "x": 0, "y": 45 },
       "fieldConfig": { "defaults": { "unit": "reqps" }, "overrides": [] },
@@ -252,7 +252,7 @@
     },
     {
       "id": 25, "type": "timeseries", "title": "Active chat streams",
-      "description": "Existing Part 5 meter codesentinel.chat.stream.active.",
+      "description": "Meter codesentinel.chat.stream.active.",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "gridPos": { "h": 8, "w": 5, "x": 19, "y": 54 },
       "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },

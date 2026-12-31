@@ -32,7 +32,7 @@ param(
 
 . (Join-Path $PSScriptRoot 'manual-common.ps1')
 
-# ---------------------------------------------------------------------------------------------- preflight
+# preflight
 $RunId = New-RunId
 if ($RunId -notmatch '^\d{8}-\d{6}-[a-f0-9]{6}$') { Fail 'could not generate a run id' }
 $RunDir = Join-Path $TempRoot "cs-e2e-$RunId"
@@ -62,7 +62,7 @@ $present = @(Get-ChildItem Env: | Where-Object { $_.Name -match $ScrubPatterns }
 Write-Step "preflight ok: run $RunId; ports 15173/18080/18081/15432/16379 free; development credentials to be removed from this process: $($present.Count)"
 if ($PreflightOnly) { exit 0 }
 
-# ---------------------------------------------------------------------------------------------- start
+# start
 $Session = [pscustomobject]@{
     version = 1; runId = $RunId; runDir = $RunDir; status = 'starting'; startedAt = (Get-Date).ToString('o')
     supervisorPid = $PID; supervisorStart = (Get-StartTicks (Get-Process -Id $PID))

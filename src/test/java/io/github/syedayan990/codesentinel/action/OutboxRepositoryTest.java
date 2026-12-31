@@ -22,7 +22,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** Step 11 preflight B1: outbox lease tokens (offline; SQL shape and argument fencing). */
+/** Outbox lease tokens (offline; SQL shape and argument fencing). */
 class OutboxRepositoryTest {
 
     private static final String TOKEN = "0b7e7d2c-3f4a-4b5c-8d9e-0f1a2b3c4d5e";

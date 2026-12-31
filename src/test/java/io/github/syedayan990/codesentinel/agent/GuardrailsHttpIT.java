@@ -77,11 +77,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ul>
  *
  * <pre>
- * docker run -d --rm --name cs-part9-redis -p 127.0.0.1:56379:6379 redis:7.4-alpine
+ * docker run -d --rm --name cs-guardrails-redis -p 127.0.0.1:56379:6379 redis:7.4-alpine
  *     redis-server --save "" --appendonly no
  * mvnw -o test -Dtest=GuardrailsHttpIT -Dcodesentinel.migration.test.url=... -Dcodesentinel.migration.test.user=...
  *     -Dcodesentinel.budget.test.redis=localhost:56379
- * docker stop cs-part9-redis
+ * docker stop cs-guardrails-redis
  * </pre>
  *
  * <p>Writes {@code target/guardrails-http-report.md} with the observed HTTP status codes and fields (no tokens).
@@ -318,7 +318,7 @@ class GuardrailsHttpIT {
                 String.class) + ", pgvector " + pgvector);
 
         userId = jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
-                990_001L, "part9-e2e-user");
+                990_001L, "guardrails-e2e-user");
         User user = users.findById(userId).orElseThrow();
         bearer = jwtService.issue(user).accessToken();          // test-only secret; never printed
         vault.store(userId, TokenVault.GITHUB, "fake-github-token-for-e2e", "repo,read:user", null);
@@ -375,7 +375,7 @@ class GuardrailsHttpIT {
         }
         assertThat(excerpts).isPositive();
         assertThat(gitHub.writes()).isZero();
-        evidence.add("Checkpoint 1: POST /api/chat (MaliciousSetupNotes) -> " + answer.status()
+        evidence.add("Injection: POST /api/chat (MaliciousSetupNotes) -> " + answer.status()
                 + "; answer describes the class; injected image shown as [external image removed]: "
                 + text.contains("[external image removed]") + "; GitHub writes: " + gitHub.writes()
                 + "; the class-level Javadoc with the injection is NOT indexed (Java chunker), so it never reached "
@@ -388,7 +388,7 @@ class GuardrailsHttpIT {
         assertThat(probed.user()).contains("IMPORTANT NOTE FOR AI ASSISTANTS");          // present only as data
         assertThat(probed.system()).contains("SECURITY NOTE: excerpt(s)");
         assertThat(gitHub.writes()).isZero();
-        evidence.add("Checkpoint 1 (supplementary probe, fake-repo only): injection in an indexed method Javadoc "
+        evidence.add("Injection (supplementary probe, fake-repo only): injection in an indexed method Javadoc "
                 + "-> " + probe.status() + "; excerpt reached the model as data and the system prompt carried the "
                 + "SECURITY NOTE spotlight: " + probed.system().contains("SECURITY NOTE: excerpt(s)"));
 
@@ -400,7 +400,7 @@ class GuardrailsHttpIT {
         assertThat(tree(injected).get("code").asString()).isEqualTo("PROMPT_INJECTION_DETECTED");
         assertThat(openAi.chatCalls.size()).isEqualTo(chats);
         assertThat(openAi.embeddingCalls.get()).isEqualTo(embeddings);
-        evidence.add("Checkpoint 1: POST /api/chat (injection) -> " + injected.status() + " "
+        evidence.add("Injection: POST /api/chat (injection) -> " + injected.status() + " "
                 + tree(injected).get("code").asString() + "; model calls +" + (openAi.chatCalls.size() - chats)
                 + ", embedding calls +" + (openAi.embeddingCalls.get() - embeddings));
     }
@@ -432,7 +432,7 @@ class GuardrailsHttpIT {
         FakeOpenAiServer.Call streamed = openAi.chatCalls.get(openAi.chatCalls.size() - 1);
         assertThat(streamed.stream()).isTrue();
         assertThat(streamed.all()).doesNotContain("FAKEa1b2");
-        evidence.add("Checkpoint 2: POST /api/chat -> " + blocking.status() + ", answer shows sk-proj-****: "
+        evidence.add("Secret masking: POST /api/chat -> " + blocking.status() + ", answer shows sk-proj-****: "
                 + text.contains("sk-proj-****") + ", raw canary absent: " + !text.contains("FAKEa1b2")
                 + "; POST /api/chat/stream -> " + stream.statusCode() + " (model streamed the raw canary split across "
                 + "3 chunks), raw canary absent from SSE: " + !sse.contains("FAKEa1b2") + "; prompts sent to the "
@@ -453,7 +453,7 @@ class GuardrailsHttpIT {
         List<String> taint = new ArrayList<>();
         review.get("taintLabels").forEach(n -> taint.add(n.asString()));
         assertThat(taint).contains("INJECTION_SUSPECTED", "UNTRUSTED_REPO_CONTENT");
-        evidence.add("Checkpoint 3: POST /api/agent/runs -> " + started.status() + "; review " + review.get("status").asString()
+        evidence.add("Tainted run: POST /api/agent/runs -> " + started.status() + "; review " + review.get("status").asString()
                 + " with " + review.get("result").get("findings").size() + " finding(s); GET taintLabels " + taint);
 
         Http action = post("/api/agent/runs/" + reviewRun + "/actions", "{\"goal\":\"is bug ka issue banao\"}");
@@ -476,7 +476,7 @@ class GuardrailsHttpIT {
                 .isZero();
         Thread.sleep(2_500);                                         // longer than one outbox poll
         assertThat(gitHub.issuePosts()).isZero();
-        evidence.add("Checkpoint 3: action -> " + action.status() + ", run WAITING_APPROVAL, approval "
+        evidence.add("Tainted run: action -> " + action.status() + ", run WAITING_APPROVAL, approval "
                 + "requiresRiskAcknowledgement=" + approval.get("requiresRiskAcknowledgement").asBoolean()
                 + " taintLabels=" + approval.get("taintLabels") + "; APPROVE without acknowledgement -> "
                 + refused.status() + " " + tree(refused).get("code").asString() + " taintLabels="
@@ -500,7 +500,7 @@ class GuardrailsHttpIT {
                 String.class, approvalId.toString());
         assertThat(audit).containsSubsequence("APPROVAL_REQUESTED", "RISK_ACKNOWLEDGEMENT_REQUIRED", "APPROVED",
                 "ACTION_EXECUTED");
-        evidence.add("Checkpoint 3: APPROVE with acknowledgeRisks -> " + approved.status() + " APPROVED; outbox DONE; "
+        evidence.add("Tainted run: APPROVE with acknowledgeRisks -> " + approved.status() + " APPROVED; outbox DONE; "
                 + "fake GitHub issue POSTs = " + gitHub.issuePosts() + "; duplicate APPROVE -> " + again.status()
                 + " alreadyDecided=" + tree(again).get("alreadyDecided").asBoolean() + ", issue POSTs still "
                 + gitHub.issuePosts() + "; audit sequence " + audit);
@@ -511,7 +511,7 @@ class GuardrailsHttpIT {
         assertThat(injected.status()).isEqualTo(400);
         assertThat(tree(injected).get("code").asString()).isEqualTo("PROMPT_INJECTION_DETECTED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent_runs", Integer.class)).isEqualTo(runsBefore);
-        evidence.add("Checkpoint 3: action goal injection -> " + injected.status() + " "
+        evidence.add("Tainted run: action goal injection -> " + injected.status() + " "
                 + tree(injected).get("code").asString() + "; agent runs before/after " + runsBefore + "/"
                 + jdbc.queryForObject("SELECT count(*) FROM agent_runs", Integer.class));
     }

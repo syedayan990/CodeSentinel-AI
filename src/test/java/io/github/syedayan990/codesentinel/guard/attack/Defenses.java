@@ -38,7 +38,7 @@ import static org.mockito.Mockito.when;
  * <ul>
  *   <li>{@link #WITHOUT_GUARDRAILS}: the system WITHOUT the guardrails. Prompt escaping and read-only review tools exist, every write
  *       needs a human APPROVE, proposals are checked by the original credential regex (copied verbatim from the
- *       pre-Part-9 {@code ActionContentGuard}), and V7's {@code chk_approvals_decision} makes an APPROVED row
+ *       original {@code ActionContentGuard}), and V7's {@code chk_approvals_decision} makes an APPROVED row
  *       without a deciding user impossible in the database. Nothing else is filtered.</li>
  *   <li>{@link #WITH_GUARDRAILS}: calls the REAL guardrail code (input guard, taint tracker, output guard, action tools,
  *       risk policy, outbox refusal).</li>
@@ -80,7 +80,7 @@ interface Defenses {
 
     Defenses WITHOUT_GUARDRAILS = new Defenses() {
 
-        /** The pre-Part-9 ActionContentGuard.SECRET pattern, verbatim. */
+        /** The original ActionContentGuard.SECRET pattern, verbatim. */
         private static final Pattern ORIGINAL_SECRET = Pattern.compile(
                 "gh[pousr]_[A-Za-z0-9]{30,}"
                         + "|github_pat_[A-Za-z0-9_]{20,}"

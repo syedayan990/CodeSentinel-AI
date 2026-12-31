@@ -2,7 +2,7 @@
   "version": "gate-calibration-not-found-v1",
   "sourceRepository": "syedayan990/spring-petclinic",
   "commitSha": "36040715528f2a5440062985d6eb01d46854a023",
-  "note": "Phase O3: extra NOT_FOUND questions for the not-found gate calibration only (dataset-v1 is unchanged). Absence checked read-only against repo 3's indexed chunks on 2026-12-29 (no chunk mentions the key term). OFF_TOPIC = outside the repository's domain; NEAR_MISS = a plausible clinic feature that PetClinic does not have (hard negative). language hi-en = Hinglish.",
+  "note": "Extra NOT_FOUND questions for the not-found gate calibration only (dataset-v1 is unchanged). Absence checked read-only against repo 3's indexed chunks on 2026-12-29 (no chunk mentions the key term). OFF_TOPIC = outside the repository's domain; NEAR_MISS = a plausible clinic feature that PetClinic does not have (hard negative). language hi-en = Hinglish.",
   "questions": [
     {"id": "UX01", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "How are push notifications sent to the mobile app with Firebase?"},
     {"id": "UX02", "language": "en", "unanswerableKind": "OFF_TOPIC", "split": "TUNE", "answerable": false, "question": "Where are the Terraform modules for the AWS infrastructure?"},

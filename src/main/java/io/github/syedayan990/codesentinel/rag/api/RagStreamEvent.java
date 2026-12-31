@@ -76,7 +76,7 @@ public sealed interface RagStreamEvent {
             suggestions = suggestions == null ? List.of() : List.copyOf(suggestions);
         }
 
-        /** Pre-Part-10 shape (no route). */
+        /** Without a route. */
         public Done(boolean found, boolean grounded, List<Citation> citations, UsageInfo usage, String model,
                     long latencyMs, String answer) {
             this(found, grounded, citations, usage, model, latencyMs, answer, null);

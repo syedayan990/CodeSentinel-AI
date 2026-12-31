@@ -51,7 +51,7 @@ public class AgentRunController {
                                                    @Valid @RequestBody CreateAgentRunRequest request) {
         long userId = userIdFrom(jwt);
         rateLimiter.acquire(userId);
-        // A run budget is passed only when given, so the pre-Part-10 call shape is unchanged
+        // A run budget is passed only when given, so requests without one use the original call
         AgentRunRepository.RunRow run = request.maxTokens() == null
                 ? service.start(userId, request.repoId(), request.goal(), request.prNumber(), request.maxSteps())
                 : service.start(userId, request.repoId(), request.goal(), request.prNumber(), request.maxSteps(),

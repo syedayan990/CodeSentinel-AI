@@ -3,7 +3,7 @@ import path from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 /*
- * Browser E2E (Phase 1E-B1). Run ONLY through scripts/e2e/run-e2e.ps1, which creates the disposable PostgreSQL,
+ * Browser E2E. Run ONLY through scripts/e2e/run-e2e.ps1, which creates the disposable PostgreSQL,
  * Redis, fakes and test-only backend first and passes the hand-off file path in CODESENTINEL_E2E_HANDOFF.
  *
  * Safety settings that must not be relaxed (e2e/global-setup.js re-checks them and refuses to start otherwise):

@@ -37,7 +37,7 @@ public final class E2eFixtures {
         }
     }
 
-    /** One identity per scenario so no spec depends on another's leftovers, plus the shared ones from the audit. */
+    /** One identity per scenario so no spec depends on another's leftovers, plus a few shared ones. */
     public static final List<User> USERS = List.of(
             new User("e2e-user", 880_001, false),
             new User("e2e-limited", 880_002, true),

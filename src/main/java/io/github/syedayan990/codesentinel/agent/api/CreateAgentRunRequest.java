@@ -24,7 +24,7 @@ public record CreateAgentRunRequest(
         @Min(8_000) @Max(1_000_000) Integer maxTokens
 ) {
 
-    /** Pre-Part-10 shape (no run budget). */
+    /** Without a run budget. */
     public CreateAgentRunRequest(Long repoId, String goal, Integer prNumber, Integer maxSteps) {
         this(repoId, goal, prNumber, maxSteps, null);
     }

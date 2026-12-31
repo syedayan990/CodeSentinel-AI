@@ -14,13 +14,13 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Phase 1E-B1: the refusal rules for the browser E2E harness. Pure functions (no I/O except the explicit port probe
+ * The refusal rules for the browser E2E harness. Pure functions (no I/O except the explicit port probe
  * and directory checks), so {@code E2eSafetyGuardsTest} can prove every rule without any database or Redis.
  *
  * <p>The harness may only ever talk to the resources the orchestrator created for this one run:
  * a fresh PostgreSQL cluster on 127.0.0.1:15432 and a fresh Redis container on 127.0.0.1:16379. Everything else
- * (the development PostgreSQL on 5432, the application Redis on 6380, a default Redis on 6379, earlier phase
- * clusters on 55432 / 56379) is refused by name, not merely avoided.
+ * (the development PostgreSQL on 5432, the application Redis on 6380, a default Redis on 6379, other
+ * integration-test clusters on 55432 / 56379) is refused by name, not merely avoided.
  */
 public final class E2eSafetyGuards {
 
@@ -31,7 +31,7 @@ public final class E2eSafetyGuards {
     public static final int MANAGEMENT_PORT = 18081;
     public static final int VITE_PORT = 15173;
 
-    /** Ports that belong to development services or to earlier test phases: never used by E2E. */
+    /** Ports that belong to development services or to other integration tests: never used by E2E. */
     static final Set<Integer> REFUSED_DB_PORTS = Set.of(5432, 55432, 55433);
     static final Set<Integer> REFUSED_REDIS_PORTS = Set.of(6379, 6380, 56379);
 
@@ -131,7 +131,7 @@ public final class E2eSafetyGuards {
             throw refuse("datasource host must be 127.0.0.1");
         }
         if (REFUSED_DB_PORTS.contains(port)) {
-            throw refuse("PostgreSQL port " + port + " belongs to the development database or an earlier test phase");
+            throw refuse("PostgreSQL port " + port + " belongs to the development database or another integration test");
         }
         if (port != DB_PORT) {
             throw refuse("PostgreSQL port must be the E2E port " + DB_PORT);
@@ -182,7 +182,7 @@ public final class E2eSafetyGuards {
             throw refuse("Redis host must be 127.0.0.1");
         }
         if (REFUSED_REDIS_PORTS.contains(port)) {
-            throw refuse("Redis port " + port + " belongs to the application Redis, a default Redis or an earlier phase");
+            throw refuse("Redis port " + port + " belongs to the application Redis, a default Redis or another integration test");
         }
         if (appRedisPortEnv != null && appRedisPortEnv.strip().equals(String.valueOf(port))) {
             throw refuse("Redis port " + port + " is the application's REDIS_PORT");

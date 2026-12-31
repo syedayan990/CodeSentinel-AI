@@ -386,7 +386,7 @@ class ChatRateLimiterTest {
         assertThat(l.localCounterCount()).isEqualTo(1);
     }
 
-    // L3: Redis cooldown avoids paying the timeout on every request
+    // Redis cooldown avoids paying the timeout on every request
 
     @Test
     void afterAFailureRedisIsSkippedDuringTheCooldownAndRetriedAfterIt() {
