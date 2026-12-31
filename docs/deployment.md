@@ -90,7 +90,8 @@ host name, certificate paths and the upstream address. What it does:
     https://avatars.githubusercontent.com; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self';
     form-action 'self'; frame-ancestors 'none'` (GitHub avatars are the only external resource; fonts are self-hosted);
   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`,
-    `Permissions-Policy`, `Strict-Transport-Security`.
+    `Permissions-Policy: camera=(), microphone=(self), geolocation=()` (the microphone is for voice input in chat),
+    `Strict-Transport-Security`.
   If a browser console ever reports a CSP violation for an inline style, relax only `style-src` and only after checking
   which component needs it.
 - `client_max_body_size 10m` for GitHub webhook payloads.

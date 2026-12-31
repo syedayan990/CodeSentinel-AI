@@ -142,6 +142,17 @@ function PreferencesTab() {
           label="Show citation numbers in answers"
         />
       </Row>
+      <Row title="Voice input language" hint="Used by the microphone button in chat. Not available in Firefox.">
+        <Segmented
+          label="Voice input language"
+          value={prefs.voiceLang}
+          onChange={(voiceLang) => update({ voiceLang })}
+          options={[
+            { value: 'en-IN', label: 'English (India)' },
+            { value: 'hi-IN', label: 'Hindi' },
+          ]}
+        />
+      </Row>
       <div className="flex items-center justify-between pt-5">
         <span className="text-xs text-ink-3">Preferences are saved in this browser only.</span>
         <Button

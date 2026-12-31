@@ -10,6 +10,7 @@ const DEFAULTS = {
   codeLineNumbers: true,
   citationExcerpts: true,
   citationNumbers: false, // Numbered pills in answers instead of one quiet source chip per paragraph
+  voiceLang: 'en-IN', // 'en-IN' | 'hi-IN'
 };
 
 function load() {

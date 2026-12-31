@@ -581,6 +581,11 @@
   color: var(--warn);
 }
 
+.composer-listening,
+.composer-mic[aria-pressed='true'] {
+  color: var(--accent);
+}
+
 .suggestions {
   display: flex;
   flex-direction: column;
