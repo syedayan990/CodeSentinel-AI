@@ -127,8 +127,6 @@ class AgentActionDrafterTaintTest {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------ taint
-
     @Test
     void theActionInheritsTheSourceTaintAndAlwaysCarriesUntrustedRepoContent() {
         when(runs.findTaintLabels(SOURCE_RUN, 7L)).thenReturn(Set.of(TaintLabel.INJECTION_SUSPECTED));
@@ -222,8 +220,6 @@ class AgentActionDrafterTaintTest {
         verify(runs, never()).recordTaint(any(), anyString(), any());
         verify(chat, never()).call(any(Prompt.class));
     }
-
-    // ------------------------------------------------------------------ Result invariants
 
     @Test
     void resultInvariantsHold() {

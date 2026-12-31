@@ -59,8 +59,6 @@ class AgentPropertiesTest {
         assertThat(p.maxTotalToolOutputChars()).isEqualTo(120_000);
     }
 
-    // ------------------------------------------------------------------ defaults and valid values
-
     @Test
     void missingValuesReceiveTheDefaults() {
         assertDefaults(AgentProperties.defaults());
@@ -90,8 +88,6 @@ class AgentPropertiesTest {
         assertThat(p.hardMaxSteps()).isEqualTo(1);
         assertThat(of(Map.of("default-max-steps", 15, "hard-max-steps", 15)).defaultMaxSteps()).isEqualTo(15);
     }
-
-    // ------------------------------------------------------------------ steps
 
     @Test
     void zeroDefaultStepsAreRejected() {
@@ -123,8 +119,6 @@ class AgentPropertiesTest {
         assertRejected(Map.of("hard-max-steps", 16), "app.agent.hard-max-steps must not exceed 15 (was 16)");
         assertRejected(Map.of("default-max-steps", 8, "hard-max-steps", 1000), "must not exceed 15");
     }
-
-    // ------------------------------------------------------------------ tokens
 
     @ParameterizedTest
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
@@ -170,8 +164,6 @@ class AgentPropertiesTest {
                 "max-output-tokens-per-call", 1), "must not exceed app.agent.max-total-tokens");
     }
 
-    // ------------------------------------------------------------------ other limits
-
     @ParameterizedTest
     @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
     void zeroOrNegativeToolLimitsAreRejected(int value) {
@@ -190,8 +182,6 @@ class AgentPropertiesTest {
         assertThat(of("max-pr-files", 1).maxPrFiles()).isEqualTo(1);
         assertThat(of("max-total-tool-output-chars", 1).maxTotalToolOutputChars()).isEqualTo(1);
     }
-
-    // ------------------------------------------------------------------ Spring binding
 
     @Configuration(proxyBeanMethods = false)
     @EnableConfigurationProperties(AgentProperties.class)

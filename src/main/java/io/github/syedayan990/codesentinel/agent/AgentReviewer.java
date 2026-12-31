@@ -381,8 +381,6 @@ public class AgentReviewer {
         return new Outcome(AgentRunStatus.COMPLETED, tokens.spent(), report, null, false);
     }
 
-    // ------------------------------------------------------------------ model calls
-
     /**
      * Fits the conversation, reserves tokens and calls the model. Empty when the RUN budget forbids the call (no
      * request is made). A failed request is charged its full reservation, since it may have been billed.
@@ -474,8 +472,6 @@ public class AgentReviewer {
         return response.getResult().getOutput();
     }
 
-    // ------------------------------------------------------------------ tools
-
     static Map<String, ToolCallback> callbacks(RepoTools tools) {
         Map<String, ToolCallback> byName = new LinkedHashMap<>();
         for (ToolCallback cb : ToolCallbacks.from(tools)) {
@@ -539,8 +535,6 @@ public class AgentReviewer {
         return n;
     }
 
-    // ------------------------------------------------------------------ prompt and result
-
     private String task(AgentRunRepository.RunRow run, String fullName, GitHubPrClient.PullRequest pr,
                         GitHubPrClient.ChangedFiles files, Set<String> changed) {
         StringBuilder sb = new StringBuilder();
@@ -590,8 +584,6 @@ public class AgentReviewer {
     static long utf8(String s) {
         return s == null ? 0 : s.getBytes(StandardCharsets.UTF_8).length;
     }
-
-    // ------------------------------------------------------------------ bounded conversation
 
     /**
      * System prompt, task and tool turns. {@link #fit} shrinks old tool outputs so the request stays within

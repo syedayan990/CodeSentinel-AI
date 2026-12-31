@@ -69,8 +69,6 @@ final class ExcerptSelection {
         return out;
     }
 
-    // ------------------------------------------------------------------ merging
-
     /** One output excerpt: a chunk (possibly rebuilt from several) and the ids of the chunks it contains. */
     private record Excerpt(RetrievedChunk chunk, double rrfScore, Double vectorDistance, Double keywordRank,
                            Set<Long> ids) {
@@ -191,8 +189,6 @@ final class ExcerptSelection {
         }
         return Math.min(x, y);
     }
-
-    // ------------------------------------------------------------------ named files
 
     private static Collection<String> files(List<Excerpt> excerpts) {
         Set<String> out = new LinkedHashSet<>();

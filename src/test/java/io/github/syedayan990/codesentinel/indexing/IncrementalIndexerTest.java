@@ -100,7 +100,7 @@ class IncrementalIndexerTest {
         verifyNoInteractions(embedder);
     }
 
-    // ---------------------------------------------------------------- fall back to a full index
+    // fall back to a full index
 
     @Test
     void withoutAnIndexedCommitAFullIndexIsNeeded() {
@@ -207,8 +207,6 @@ class IncrementalIndexerTest {
         assertThat(indexer(2, 1000).run(job, repo)).isTrue();
     }
 
-    // ---------------------------------------------------------------- no-op
-
     @Test
     void anAlreadyIndexedHeadCompletesTheJobWithoutAnyWork() {
         headIs(BASE.toUpperCase());
@@ -259,8 +257,6 @@ class IncrementalIndexerTest {
         verify(indexingService).markDone(JOB, 2, HEAD);
         verifyNoInteractions(chunker);
     }
-
-    // ---------------------------------------------------------------- success
 
     @Test
     void changedFilesAreReindexedAndDeletedOrRenamedPathsRemovedInOneSave() {

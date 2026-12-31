@@ -235,8 +235,6 @@ class RepoIndexerTest {
         verify(indexingService).markDone(JOB, 0, SHA);
     }
 
-    // ------------------------------------------------------------------ shared indexing policy
-
     @Test
     void sourceThenConfigThenDocsBeforeTheCapAndTheSkippedCountAndPathsAreRecorded() {
         // maxFiles = 3 of 5 eligible. Both Java files (tier 1, two
@@ -318,8 +316,6 @@ class RepoIndexerTest {
         verify(embedder).embedAll(eq(List.of()), any());
         verifyNoInteractions(chunker);
     }
-
-    // ------------------------------------------------------------------ incremental route
 
     @Mock private IncrementalIndexer incremental;
 
@@ -419,7 +415,6 @@ class RepoIndexerTest {
         verify(indexingService, never()).markFailed(anyLong(), any());
         verifyNoInteractions(chunkStore, embedder);
     }
-    // ------------------------------------------------------------------ failed re-index
 
     @Test
     void aFailedManualReIndexOfAnIndexedRepositoryPutsItBackToReadyAndKeepsTheReason() {

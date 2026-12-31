@@ -105,8 +105,6 @@ class RagStreamWriterTest {
         time.dispose();
     }
 
-    // ---- helpers --------------------------------------------------------------------
-
     private ThreadPoolExecutor pool(int threads, int queue) {
         ThreadPoolExecutor p = new ThreadPoolExecutor(threads, threads, 1, TimeUnit.SECONDS,
                 new ArrayBlockingQueue<>(queue), new ThreadPoolExecutor.AbortPolicy());
@@ -189,8 +187,6 @@ class RagStreamWriterTest {
             return sb.toString();
         }
     }
-
-    // ---- tests ----------------------------------------------------------------------
 
     @Test
     void providerThreadIsNeverBlockedByASlowClient() {

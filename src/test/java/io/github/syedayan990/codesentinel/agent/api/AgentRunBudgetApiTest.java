@@ -137,8 +137,6 @@ class AgentRunBudgetApiTest {
         verifyNoInteractions(service);        // the rate limit is checked first and alone
     }
 
-    // ------------------------------------------------------------------ service-level rules
-
     @Test
     void theServiceRefusesABudgetAboveTheConfiguredTotalAndChecksTheDailyBudgetEarly() {
         AgentRunRepository runs = mock(AgentRunRepository.class);

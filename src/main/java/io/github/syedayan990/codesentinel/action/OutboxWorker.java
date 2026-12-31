@@ -77,9 +77,7 @@ public class OutboxWorker implements SmartLifecycle {
 
     private volatile ScheduledExecutorService scheduler;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     public OutboxWorker(
             OutboxRepository outbox,
@@ -115,9 +113,7 @@ public class OutboxWorker implements SmartLifecycle {
         this.workerId = defaultWorkerId();
     }
 
-    // ------------------------------------------------------------------
     // Polling
-    // ------------------------------------------------------------------
 
     /**
      * Claims and processes up to outboxBatchSize rows.
@@ -176,9 +172,7 @@ public class OutboxWorker implements SmartLifecycle {
         return processed;
     }
 
-    // ------------------------------------------------------------------
     // Process one claimed row
-    // ------------------------------------------------------------------
 
     /**
      * Why an outbox row must NOT be executed, or null when it may.
@@ -324,9 +318,7 @@ public class OutboxWorker implements SmartLifecycle {
         }
     }
 
-    // ------------------------------------------------------------------
     // GitHub execution
-    // ------------------------------------------------------------------
 
     private GitHubActionClient.Created executeGitHubAction(
             ApprovalRow approval
@@ -350,9 +342,7 @@ public class OutboxWorker implements SmartLifecycle {
         };
     }
 
-    // ------------------------------------------------------------------
     // DONE
-    // ------------------------------------------------------------------
 
     /**
      * Persists successful execution.
@@ -454,9 +444,7 @@ public class OutboxWorker implements SmartLifecycle {
         }
     }
 
-    // ------------------------------------------------------------------
     // RETRY
-    // ------------------------------------------------------------------
 
     /**
      * Schedules a retry with capped exponential backoff.
@@ -517,9 +505,7 @@ public class OutboxWorker implements SmartLifecycle {
         }
     }
 
-    // ------------------------------------------------------------------
     // FAILED
-    // ------------------------------------------------------------------
 
     /**
      * Marks a failed outbox row and, when its approval is still
@@ -625,9 +611,7 @@ public class OutboxWorker implements SmartLifecycle {
         }
     }
 
-    // ------------------------------------------------------------------
     // Exhausted lease recovery
-    // ------------------------------------------------------------------
 
     /**
      * Recovers rows whose final attempt crashed or whose worker stopped
@@ -713,9 +697,7 @@ public class OutboxWorker implements SmartLifecycle {
         return count == null ? 0 : count;
     }
 
-    // ------------------------------------------------------------------
     // Lifecycle
-    // ------------------------------------------------------------------
 
     @Override
     public void start() {
@@ -858,17 +840,13 @@ public class OutboxWorker implements SmartLifecycle {
         return Integer.MAX_VALUE - 100;
     }
 
-    // ------------------------------------------------------------------
     // Test support
-    // ------------------------------------------------------------------
 
     String workerId() {
         return workerId;
     }
 
-    // ------------------------------------------------------------------
     // Worker identity
-    // ------------------------------------------------------------------
 
     static String defaultWorkerId() {
 

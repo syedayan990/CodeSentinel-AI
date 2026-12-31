@@ -68,8 +68,6 @@ class AgentRunRepositoryTest {
         return updateSql().replaceAll("\\s+", " ").strip();
     }
 
-    // ------------------------------------------------------------------ repositories and runs
-
     @Test
     @SuppressWarnings("unchecked")
     void ownedRepoLookupFiltersByRepoAndUser() {
@@ -104,8 +102,6 @@ class AgentRunRepositoryTest {
         assertThatThrownBy(() -> repo.renewLease(RUN, "x".repeat(101), Duration.ofSeconds(1))).isInstanceOf(IllegalArgumentException.class);
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
-
-    // ------------------------------------------------------------------ worker ownership
 
     @Test
     void claimIsOneConditionalUpdateThatSetsOwnerLeaseAndModel() {
@@ -223,8 +219,6 @@ class AgentRunRepositoryTest {
         assertThat(row.durationMs()).isNull();
         assertThat(row.outputChars()).isNull();
     }
-
-    // ------------------------------------------------------------------ steps
 
     @Test
     void startStepCommitsAStartedRowOnARunThisWorkerOwns() {

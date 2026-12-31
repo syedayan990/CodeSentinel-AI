@@ -63,8 +63,6 @@ class GitHubClientCompareTest {
         return API + "/repos/octo/hello-world/compare/" + base + "..." + head;
     }
 
-    // ------------------------------------------------------------------ URL, headers and mapping
-
     @Test
     void theCompareUrlIsBaseThreeDotsHeadAndTheResponseIsMapped() {
         server.expect(once(), requestTo(compareUrl(BASE, HEAD)))
@@ -124,7 +122,7 @@ class GitHubClientCompareTest {
         assertThat(c.files()).isEmpty();
     }
 
-    // ------------------------------------------------------------------ validation (no request is sent)
+    // validation (no request is sent)
 
     @Test
     void invalidShasAreRejectedBeforeAnyTokenUseOrRequest() {
@@ -155,8 +153,6 @@ class GitHubClientCompareTest {
         verify(vault, never()).getAccessToken(anyLong(), any());
         server.verify();
     }
-
-    // ------------------------------------------------------------------ bad or failed responses
 
     @Test
     void aResponseWithoutAStatusIsABadGateway() {

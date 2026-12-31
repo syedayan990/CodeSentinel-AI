@@ -79,8 +79,6 @@ class GitHubPrClientTest {
                 .andRespond(withSuccess(pr(3, head, base, changed), MediaType.APPLICATION_JSON));
     }
 
-    // ------------------------------------------------------------------ PR metadata
-
     @Test
     void pullRequestMetadataIsParsedWithHeadAndBaseShas() {
         expectPr(HEAD, BASE_SHA, 2);
@@ -118,8 +116,6 @@ class GitHubPrClientTest {
         expectPr(HEAD, BASE_SHA, 1);
         assertThat(client.assertSnapshot(7L, "o/r", 3, HEAD, BASE_SHA).headSha()).isEqualTo(HEAD);
     }
-
-    // ------------------------------------------------------------------ changed files
 
     @Test
     void changedFilesArePagedAndCompleteWhenTheListEnds() {
@@ -160,8 +156,6 @@ class GitHubPrClientTest {
         assertThat(r.complete()).isFalse();
         assertThat(r.exceedsLimit()).isFalse();
     }
-
-    // ------------------------------------------------------------------ diff and files
 
     @Test
     void diffIsRequestedAsDiffMediaTypeAndBounded() {
@@ -209,8 +203,6 @@ class GitHubPrClientTest {
                 .isInstanceOfSatisfying(GitHubPrException.class, e -> assertThat(e.code()).isEqualTo(AgentErrorCode.FILE_TOO_LARGE));
     }
 
-    // ------------------------------------------------------------------ errors
-
     private AgentErrorCode errorFor(org.springframework.test.web.client.ResponseCreator response) {
         server.reset();
         server.expect(requestTo(BASE + "/repos/o/r/pulls/3")).andRespond(response);
@@ -253,8 +245,6 @@ class GitHubPrClientTest {
         assertThatThrownBy(() -> client.getFileAtCommit(7L, "o/r", "A.java", HEAD))
                 .isInstanceOfSatisfying(GitHubPrException.class, e -> assertThat(e.code()).isEqualTo(AgentErrorCode.NOT_FOUND));
     }
-
-    // ------------------------------------------------------------------ read-only surface and tokens
 
     @Test
     void publicSurfaceIsReadOnlyAndReturnsNoToken() {

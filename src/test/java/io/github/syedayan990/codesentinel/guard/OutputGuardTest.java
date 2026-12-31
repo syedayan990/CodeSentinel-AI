@@ -157,8 +157,6 @@ class OutputGuardTest {
         }
     }
 
-    // ------------------------------------------------------------------ minimal hold
-
     /** Every case the blocking guard catches, one per input (secrets, PEM, images, hidden text, leaked prompt). */
     static final List<String> CASES = List.of(
             ANSWER,

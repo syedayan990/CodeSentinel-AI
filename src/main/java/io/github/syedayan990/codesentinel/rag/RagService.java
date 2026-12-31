@@ -554,8 +554,6 @@ public class RagService {
         return prepare(admit(userId, repoId, question, rawHistory, trace), RagProgress.NONE);
     }
 
-    // ------------------------------------------------------------------ admission, then preparation
-
     /**
      * The checks that must answer with an HTTP error before a stream starts: the input guard (the question
      * and every earlier question) and repository ownership / indexed state. Fast, no paid call.
@@ -811,7 +809,7 @@ public class RagService {
         return question;
     }
 
-    // ------------------------------------------------------------------ routes without a model call
+    // routes without a model call
 
     /**
      * Exact-wording cache (only when {@code cacheAllowed}: never for a follow-up), then the symbol index for a pure

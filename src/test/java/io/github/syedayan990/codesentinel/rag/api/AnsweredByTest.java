@@ -33,8 +33,6 @@ class AnsweredByTest {
         return names;
     }
 
-    // ------------------------------------------------------------------ ChatAnswer
-
     @Test
     void theNineArgumentConstructorDerivesTheRouteFromLlmCalled() {
         assertThat(legacy(true).answeredBy()).isEqualTo(ChatAnswer.BY_LLM).isEqualTo("llm");
@@ -100,8 +98,6 @@ class AnsweredByTest {
         ChatAnswer original = legacy(true);
         assertThat(json.readValue(json.writeValueAsString(original), ChatAnswer.class)).isEqualTo(original);
     }
-
-    // ------------------------------------------------------------------ RagStreamEvent.Done
 
     @Test
     void theSevenArgumentDoneConstructorStillWorksWithoutARoute() {

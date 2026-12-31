@@ -118,8 +118,6 @@ class RagStreamServiceTest {
         time.dispose();
     }
 
-    // ---- helpers ------------------------------------------------------------------
-
     private static RetrievalResult twoChunks() {
         return new RetrievalResult(List.of(
                 new ScoredChunk(chunk(101, "src/Refund.java", "Refund.apply",
@@ -215,8 +213,6 @@ class RagStreamServiceTest {
         assertThat(streams.activeStreams()).isZero();
     }
 
-    // ---- success --------------------------------------------------------------------
-
     @Test
     void successStreamsMetaTokensAndOneDoneWithFinalSanitizedAnswer() {
         provider(Flux.just(
@@ -301,7 +297,7 @@ class RagStreamServiceTest {
         assertSingleTerminalLastAndCompletedOnce();
     }
 
-    // ---- gate behaviour through the stream ----------------------------------------------
+    // gate behaviour through the stream
 
     // Text is released before the first citation (only text that could still be NOT_FOUND_IN_REPO and an
     // unfinished marker are held); the earlier "nothing before the first valid citation" tests changed accordingly.
@@ -368,8 +364,6 @@ class RagStreamServiceTest {
         assertThat(sink.done().citations()).isEmpty();
     }
 
-    // ---- metadata ---------------------------------------------------------------------
-
     @Test
     void missingOrEmptyUsageIsReportedAsNullNotZero() {
         ChatResponse emptyUsage = new ChatResponse(List.of(new Generation(new AssistantMessage(" ok [1]"))),
@@ -406,8 +400,6 @@ class RagStreamServiceTest {
         probe.assertWasCancelled();
         assertSingleTerminalLastAndCompletedOnce();
     }
-
-    // ---- provider errors ---------------------------------------------------------------
 
     @Test
     void providerErrorBeforeFirstTokenIsSafeErrorEvent() {
@@ -464,8 +456,6 @@ class RagStreamServiceTest {
         assertThat(sink.failure().code()).isEqualTo("LLM_UNAVAILABLE");
         assertSingleTerminalLastAndCompletedOnce();
     }
-
-    // ---- timeouts and heartbeats ------------------------------------------------------------
 
     @Test
     void heartbeatsAreSentEveryIntervalWhileWaiting() {
@@ -533,8 +523,6 @@ class RagStreamServiceTest {
         probe.assertWasCancelled();
         assertSingleTerminalLastAndCompletedOnce();
     }
-
-    // ---- cancellation and disconnects -------------------------------------------------------
 
     @Test
     void clientCancelBeforeFirstTokenCancelsTheProviderAndSendsNothingMore() {
@@ -671,7 +659,7 @@ class RagStreamServiceTest {
         assertThat(streams.remaining(prepared)).isLessThanOrEqualTo(Duration.ofSeconds(120));
     }
 
-    // ---- through the real Spring AI ChatClient (only the ChatModel is mocked) ----------------
+    // through the real Spring AI ChatClient (only the ChatModel is mocked)
 
     private RagStreamService overRealChatClient(org.springframework.ai.chat.model.ChatModel model) {
         when(model.getDefaultOptions()).thenReturn(org.springframework.ai.chat.prompt.ChatOptions.builder().build());

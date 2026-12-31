@@ -182,8 +182,6 @@ class RedisDailyTokenLedgerIT {
         }
     }
 
-    // ------------------------------------------------------------------ A. atomic reservation
-
     @Test
     void twoConcurrentCallsCompeteForTheRemainingBudget() throws Exception {
         RedisDailyTokenLedger ledger = ledger(redis, 1_000);
@@ -278,8 +276,6 @@ class RedisDailyTokenLedgerIT {
         assertThat(redis.getExpire(ledger.reservationKey(r), TimeUnit.MILLISECONDS)).isPositive();
     }
 
-    // ------------------------------------------------------------------ B. multi-instance, outage, recovery
-
     @Test
     void twoApplicationInstancesShareOneBudget() {
         RedisDailyTokenLedger instanceA = ledger(template(host, port), 10_000);   // separate connections
@@ -370,7 +366,7 @@ class RedisDailyTokenLedgerIT {
         assertThat(redis.opsForHash().get(clientA.reservationKey(r), "charged")).isEqualTo(String.valueOf(applied));
     }
 
-    // ------------------------------------------------------------------ Stage D: overage and the strict boundary
+    // Stage D: overage and the strict boundary
 
     @Test
     void anOverageIsChargedInFullCountedSeparatelyAndLoggedWithoutContent() {
@@ -546,8 +542,6 @@ class RedisDailyTokenLedgerIT {
         assertThat(redis.opsForValue().get(ledger.usedKey(USER, LocalDate.of(2026, 12, 24)))).isEqualTo("100");
         assertThat(ledger.usedToday(USER)).isEqualTo(1_000);
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static boolean tryReserve(RedisDailyTokenLedger ledger, long tokens) {
         try {

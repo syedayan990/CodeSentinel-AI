@@ -97,8 +97,6 @@ class DatasetAndReportTest {
                 .anyMatch(e -> e.contains("duplicate id")));
     }
 
-    // ------------------------------------------------------------ report
-
     private static final String PRICES = """
             {"snapshotId":"test-2026-01","effectiveDate":"2026-01-01","retrievedDate":"2026-01-01","tier":"Standard",
              "sourceUrls":["https://example.invalid/p"],

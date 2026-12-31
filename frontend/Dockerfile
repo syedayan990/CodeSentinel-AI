@@ -4,7 +4,7 @@
 #   docker build -f frontend/Dockerfile -t codesentinel-web .
 # Ignore rules: frontend/Dockerfile.dockerignore.
 
-# --- build: the Vite production bundle ------------------------------------------------------------------------------
+# build: the Vite production bundle
 FROM node:24-alpine AS build
 WORKDIR /app
 
@@ -14,7 +14,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# --- serve: nginx with the same routing as production (deploy/nginx/docker/codesentinel.conf) ----------------------
+# serve: nginx with the same routing as production (deploy/nginx/docker/codesentinel.conf)
 FROM nginx:1.30-alpine
 
 RUN rm -f /etc/nginx/conf.d/default.conf

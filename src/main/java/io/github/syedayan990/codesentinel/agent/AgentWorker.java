@@ -171,8 +171,6 @@ public class AgentWorker implements SmartLifecycle {
         return workerId;
     }
 
-    // ------------------------------------------------------------------ submission
-
     /**
      * Queues a run for execution on this instance. Nothing is claimed until a pool thread picks
      * it up.
@@ -322,8 +320,6 @@ public class AgentWorker implements SmartLifecycle {
         }
     }
 
-    // ------------------------------------------------------------------ recovery
-
     /**
      * One recovery pass (also called by tests).
      */
@@ -354,8 +350,6 @@ public class AgentWorker implements SmartLifecycle {
             log.warn("Agent recovery pass failed: {}", e.getClass().getSimpleName());
         }
     }
-
-    // ------------------------------------------------------------------ lifecycle
 
     @Override
     public void start() {
@@ -421,8 +415,6 @@ public class AgentWorker implements SmartLifecycle {
             handle.lost.set(true);
         }
     }
-
-    // ------------------------------------------------------------------ test hooks
 
     int activeRuns() {
         return active.size();

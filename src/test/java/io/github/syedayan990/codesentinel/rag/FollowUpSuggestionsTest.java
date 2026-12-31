@@ -99,7 +99,7 @@ class FollowUpSuggestionsTest {
         assertThat(FollowUpSuggestions.forChunks(null, null, null)).containsExactly("Explain the architecture of this project");
     }
 
-    // ---- a file name shared by several files is named like the Sources row ----
+    // a file name shared by several files is named like the Sources row
 
     @Test
     void twoCitedFilesWithTheSameNameGetTheirFolder() {

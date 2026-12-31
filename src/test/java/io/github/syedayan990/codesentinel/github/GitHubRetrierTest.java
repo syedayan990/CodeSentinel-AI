@@ -164,8 +164,6 @@ class GitHubRetrierTest {
         assertThat(calls.get()).isEqualTo(3);
     }
 
-    // ---------------------------------------------------------------- the shared gate (threads)
-
     /** A sleeper that records, then blocks until the test releases it (the test moves the clock). */
     private final CountDownLatch release = new CountDownLatch(1);
     private final GitHubRetrier.Sleeper blocking = d -> {

@@ -54,9 +54,7 @@ public record ActionProperties(
 
     public ActionProperties {
 
-        // ----------------------------------------------------------
         // Defaults
-        // ----------------------------------------------------------
 
         maxSteps = maxSteps == null ? 2 : maxSteps;
 
@@ -97,9 +95,7 @@ public record ActionProperties(
         }
         scopeUpgradeUrl = scopeUpgradeUrl.strip();
 
-        // ----------------------------------------------------------
         // Integer validation
-        // ----------------------------------------------------------
 
         between(
                 "max-steps",
@@ -136,9 +132,7 @@ public record ActionProperties(
                 20
         );
 
-        // ----------------------------------------------------------
         // Approval TTL validation
-        // ----------------------------------------------------------
 
         if (approvalTtl.compareTo(Duration.ofMinutes(1)) < 0
                 || approvalTtl.compareTo(Duration.ofDays(30)) > 0) {
@@ -148,9 +142,7 @@ public record ActionProperties(
             );
         }
 
-        // ----------------------------------------------------------
         // Scheduler interval validation
-        // ----------------------------------------------------------
 
         schedulerInterval(
                 "outbox-poll-interval",
@@ -162,9 +154,7 @@ public record ActionProperties(
                 expirySweepInterval
         );
 
-        // ----------------------------------------------------------
         // Retry validation
-        // ----------------------------------------------------------
 
         positive("outbox-retry-base", outboxRetryBase);
 
@@ -175,9 +165,7 @@ public record ActionProperties(
             );
         }
 
-        // ----------------------------------------------------------
         // Outbox lease validation
-        // ----------------------------------------------------------
 
         /*
          * Marker lookup can make multiple GitHub requests before
@@ -200,16 +188,12 @@ public record ActionProperties(
             );
         }
 
-        // ----------------------------------------------------------
         // Scope upgrade URL validation
-        // ----------------------------------------------------------
 
         validateScopeUpgradeUrl(scopeUpgradeUrl);
     }
 
-    // --------------------------------------------------------------
     // Default factory
-    // --------------------------------------------------------------
 
     public static ActionProperties defaults() {
 
@@ -228,9 +212,7 @@ public record ActionProperties(
         );
     }
 
-    // --------------------------------------------------------------
     // Scope upgrade URL
-    // --------------------------------------------------------------
 
     /**
      * Builds the GitHub authorization URL for an allowed write scope.
@@ -310,9 +292,7 @@ public record ActionProperties(
                 || normalized.equals("::1");
     }
 
-    // --------------------------------------------------------------
     // Validation helpers
-    // --------------------------------------------------------------
 
     private static void between(
             String name,

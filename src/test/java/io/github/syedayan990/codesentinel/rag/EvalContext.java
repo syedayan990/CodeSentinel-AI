@@ -96,8 +96,6 @@ final class EvalContext {
                 .withPropertyValues("spring.ai.openai.api-key=" + apiKey);
     }
 
-    // ------------------------------------------------------------------ client proof
-
     /** Effective client settings, read from the constructed SDK clients (not from configuration). */
     record ClientProof(Duration chatTimeout, int chatMaxRetries, Duration embeddingTimeout, int embeddingMaxRetries,
                        String chatModel, Integer maxCompletionTokens, String embeddingModel, Integer dimensions,
@@ -158,8 +156,6 @@ final class EvalContext {
                 chatOpts.getModel(), chatOpts.getMaxCompletionTokens(), embOpts.getModel(), embOpts.getDimensions(),
                 hasGuard(sync, guard) && hasGuard(async, guard) && hasGuard(emb, guard), override);
     }
-
-    // ------------------------------------------------------------------ read-only database path
 
     /** One manually built, read-only JDBC path (no pool, no Spring Boot DataSource). */
     static JdbcTemplate readOnlyJdbc(String url, String user, String password) {

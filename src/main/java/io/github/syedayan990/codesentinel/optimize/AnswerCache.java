@@ -124,8 +124,6 @@ public class  AnswerCache {
         this.props = props;
     }
 
-    // ------------------------------------------------------------------ exact (Redis)
-
     /** The exact-wording answer for this (already authorized) repository at its indexed commit, if any. */
     public Optional<Hit> exact(Repo repo, String question) {
         if (!props.exactCacheOn() || !keyable(repo, question)) {
@@ -148,8 +146,6 @@ public class  AnswerCache {
             return Optional.empty();
         }
     }
-
-    // ------------------------------------------------------------------ semantic (pgvector)
 
     /** The answer to a question with the same guard and nearly the same meaning, if any. */
     public Optional<Hit> semantic(long userId, Repo repo, String question, float[] vector) {
@@ -185,8 +181,6 @@ public class  AnswerCache {
         }
     }
 
-    // ------------------------------------------------------------------ store
-
     /** Stores a freshly generated answer when it may be cached (never throws). */
     public void store(Repo repo, String question, float[] vector, ChatAnswer answer) {
         if (!props.exactCacheOn() || answer == null || !answer.llmCalled() || !keyable(repo, question)) {
@@ -220,8 +214,6 @@ public class  AnswerCache {
             warn("exact store", e);
         }
     }
-
-    // ------------------------------------------------------------------ rules
 
     /**
      * Whether an answer may be cached and served for this repository: found, grounded, cited, every citation inside

@@ -163,8 +163,6 @@ class RagOptimizationTest {
                 ledger, optimization);
     }
 
-    // ------------------------------------------------------------------ exact cache
-
     @Test
     void aRepeatedQuestionIsServedFromTheCacheWithoutEmbeddingRetrievalModelOrBudget() {
         RagService rag = rag(features(true, false, false));
@@ -291,8 +289,6 @@ class RagOptimizationTest {
         verify(requestSpec, never()).call();
     }
 
-    // ------------------------------------------------------------------ symbol index
-
     @Test
     @SuppressWarnings("unchecked")
     void aPureLocationQuestionIsAnsweredFromTheSymbolIndexWithoutAnyModelCall() throws Exception {
@@ -319,8 +315,6 @@ class RagOptimizationTest {
         verify(chatClient, never()).prompt();
         assertThat(ledger.reservations).isEmpty();
     }
-
-    // ------------------------------------------------------------------ routing
 
     @Test
     @SuppressWarnings("unchecked")

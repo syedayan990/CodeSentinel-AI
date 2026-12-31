@@ -179,8 +179,6 @@ class OptimizationHttpIT {
         }
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private GuardrailsHttpIT.Http post(String bearerToken, String path, String body) throws Exception {
         HttpResponse<String> res = http.send(HttpRequest.newBuilder(URI.create(BASE + path))
                 .header("Authorization", "Bearer " + bearerToken).header("Content-Type", "application/json")
@@ -236,8 +234,6 @@ class OptimizationHttpIT {
         return last;
     }
 
-    // ------------------------------------------------------------------ setup
-
     @BeforeAll
     void wiringIsIsolatedAndEveryOptimizationIsOn() {
         assertThat(openAi.baseUrl()).startsWith("http://127.0.0.1:");
@@ -271,8 +267,6 @@ class OptimizationHttpIT {
         repoIndexer.index(tree(index).get("id").asLong());
         assertThat(jdbc.queryForObject("SELECT status FROM repos WHERE id = ?", String.class, repoId)).isEqualTo("READY");
     }
-
-    // ------------------------------------------------------------------ exact cache, routing, budget
 
     @Test
     @Order(1)
@@ -322,8 +316,6 @@ class OptimizationHttpIT {
         evidence.add("Stream of a cached question: events [meta, done], done.answeredBy=cache, model calls +0");
     }
 
-    // ------------------------------------------------------------------ semantic cache and guard
-
     @Test
     @Order(3)
     void aParaphraseHitsTheSemanticCacheButADifferentDirectionDoesNot() throws Exception {
@@ -344,8 +336,6 @@ class OptimizationHttpIT {
                 + "guard) answeredBy=llm; answer_cache rows 2");
     }
 
-    // ------------------------------------------------------------------ symbol index
-
     @Test
     @Order(4)
     void aPureLocationQuestionIsAnsweredFromTheSymbolIndex() throws Exception {
@@ -361,8 +351,6 @@ class OptimizationHttpIT {
         assertThat(openAi.embeddingCalls.get()).isEqualTo(embeds);
         evidence.add("Symbol index: 'Where is PetValidator?' answeredBy=symbol_index, model +0, embeddings +0");
     }
-
-    // ------------------------------------------------------------------ guardrails before the cache
 
     @Test
     @Order(5)

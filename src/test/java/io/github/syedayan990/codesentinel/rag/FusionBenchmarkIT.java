@@ -69,8 +69,6 @@ class FusionBenchmarkIT {
                 + (f.maxChunksPerFile() > 0 ? 1 : 0) + (f.dropRedundantTypeOverview() ? 1 : 0);
     }
 
-    // ------------------------------------------------------------------ snapshot
-
     record SnapItem(String question, String split, String kind, Set<String> relevant, boolean excluded,
                     Channels channels, List<String> productionFused, boolean gateNotFound, boolean identifierQuestion) {
     }
@@ -122,8 +120,6 @@ class FusionBenchmarkIT {
     static String key(RetrievedChunk c) {
         return c.filePath() + ":" + c.startLine() + "-" + c.endLine() + ":" + c.chunkType() + ":" + c.symbolName();
     }
-
-    // ------------------------------------------------------------------ evaluation
 
     record Result(String name, RagProperties.Fusion fusion, BenchmarkEvaluator.Ranking all,
                   BenchmarkEvaluator.Ranking identifierQs, BenchmarkEvaluator.Ranking semanticQs,
@@ -184,8 +180,6 @@ class FusionBenchmarkIT {
         return String.format(Locale.ROOT, "w=%.2f gate=%s cap=%d dropOverview=%s",
                 f.keywordWeight(), f.keywordRequiresVector(), f.maxChunksPerFile(), f.dropRedundantTypeOverview());
     }
-
-    // ------------------------------------------------------------------ runs
 
     @Test
     void run() throws Exception {

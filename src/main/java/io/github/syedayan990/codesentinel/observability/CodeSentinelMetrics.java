@@ -97,8 +97,6 @@ public class CodeSentinelMetrics {
         this.props = props;
     }
 
-    // ------------------------------------------------------------------ answers
-
     /** One answered chat request. {@code answeredBy} outside the known routes is counted as {@code other}. */
     public void chatAnswered(String answeredBy, String channel) {
         try {
@@ -183,8 +181,6 @@ public class CodeSentinelMetrics {
 
     static final Set<String> REWRITE_OUTCOMES =
             Set.of("rewritten", "skipped", "error", "timeout", "budget", "invalid", "unsafe", "busy");
-
-    // ------------------------------------------------------------------ tokens and cost
 
     /**
      * Provider-reported usage of one model call, as Spring AI exposes it. Cost is recorded only when distinct input
@@ -310,8 +306,6 @@ public class CodeSentinelMetrics {
         return userId == null || userId <= 0 ? UNKNOWN : Long.toString(userId);
     }
 
-    // ------------------------------------------------------------------ MCP
-
     /** One MCP tool call. Unknown tool names are {@code other}; unknown outcomes are {@code error}. */
     public void mcpToolCall(String tool, String outcome, Duration duration) {
         try {
@@ -326,8 +320,6 @@ public class CodeSentinelMetrics {
             log.debug("MCP tool metric not recorded: {}", e.getClass().getSimpleName());
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     static String known(String value, Set<String> allowed) {
         return value != null && allowed.contains(value) ? value : OTHER;

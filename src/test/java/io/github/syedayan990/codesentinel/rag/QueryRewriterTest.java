@@ -96,7 +96,7 @@ class QueryRewriterTest {
         return c == null ? 0 : c.count();
     }
 
-    // ------------------------------------------------------------------ item 2: exactly its own options
+    // item 2: exactly its own options
 
     @Test
     void theProviderReceivesExactlyTheRewritersOwnOptionsAndTheBudgetReservesItsCap() {
@@ -148,8 +148,6 @@ class QueryRewriterTest {
         assertThat(o.getMaxCompletionTokens()).isEqualTo(150);
     }
 
-    // ------------------------------------------------------------------ when it runs
-
     @Test
     void itRunsOnlyForHinglishTermLessOrFollowUpQuestions() {
         QueryRewriter r = rewriter();
@@ -193,8 +191,6 @@ class QueryRewriterTest {
                 .doesNotContain("[1]").doesNotContain("hunter2").contains("password: ****");
         assertThat(sentPrompt().getInstructions().get(0).getText()).isEqualTo(QueryRewriter.SYSTEM_PROMPT);
     }
-
-    // ------------------------------------------------------------------ fails open
 
     @Test
     void invalidOutputFallsBackToTheOriginalQuestion() {

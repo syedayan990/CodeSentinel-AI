@@ -59,8 +59,6 @@ class CodeSentinelMetricsTest {
         return c == null ? 0 : c.count();
     }
 
-    // ------------------------------------------------------------------ answer outcomes
-
     @Test
     void truncatedAnswersAreCountedByChannelAndOutcomeOnly() {
         metrics.chatTruncated(CodeSentinelMetrics.CHANNEL_SYNC, true);
@@ -78,8 +76,6 @@ class CodeSentinelMetricsTest {
                 .allSatisfy(c -> assertThat(c.getId().getTags()).extracting(t -> t.getKey())
                         .containsExactlyInAnyOrder("channel", "outcome"));
     }
-
-    // ------------------------------------------------------------------ cost arithmetic
 
     @Test
     void costIsInputAndOutputTokensTimesTheirPricesPerMillion() {
@@ -127,8 +123,6 @@ class CodeSentinelMetricsTest {
         assertThat(cost("gpt-5.4-mini", "8")).isCloseTo(4.50, within(1e-12));
     }
 
-    // ------------------------------------------------------------------ missing or partial usage
-
     @Test
     void aTotalOnlyReportIsCountedAsTotalWithoutCost() {
         metrics.llmUsage(7L, "gpt-5.4-mini", new DefaultUsage(null, null, 500), CodeSentinelMetrics.OP_CHAT);
@@ -167,8 +161,6 @@ class CodeSentinelMetricsTest {
         metrics.llmUsage(7L, "gpt-5.4-mini", 1_000_000, 0, CodeSentinelMetrics.OP_CHAT);
         assertThat(cost("gpt-5.4-mini", "7")).isCloseTo(0.75, within(1e-12));
     }
-
-    // ------------------------------------------------------------------ tag normalization
 
     @Test
     void answeredByAndChannelAreNormalizedToKnownValues() {
@@ -212,8 +204,6 @@ class CodeSentinelMetricsTest {
                 .count()).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ user tag cap
-
     @Test
     void usersBeyondTheCapAreReportedAsOther() {
         newMetrics(2);
@@ -242,8 +232,6 @@ class CodeSentinelMetricsTest {
         assertThat(limiter.admittedCount()).isZero();
         assertThat(r.find("http.server.requests.custom").tag("user", "42").counter()).isNotNull();
     }
-
-    // ------------------------------------------------------------------ safety
 
     @Test
     void theNoopInstanceAcceptsEverythingWithoutFailing() {

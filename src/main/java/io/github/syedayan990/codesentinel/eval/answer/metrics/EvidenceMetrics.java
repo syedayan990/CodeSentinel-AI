@@ -39,8 +39,6 @@ public final class EvidenceMetrics {
         }
     }
 
-    // ------------------------------------------------------------------ retrieval
-
     /** True when any of the first k ranked spans overlaps any required span. */
     public static boolean hitAtK(List<Span> ranked, Collection<Span> required, int k) {
         for (Span s : top(ranked, k)) {
@@ -133,8 +131,6 @@ public final class EvidenceMetrics {
     public record Concentration(int duplicates, int distinctFiles, double maxFileShare) {
     }
 
-    // ------------------------------------------------------------------ answers
-
     /** Fraction of cited spans that overlap required or acceptable evidence; empty when nothing was cited. */
     public static OptionalDouble citationPrecision(List<Span> cited, Collection<Span> required, Collection<Span> acceptable) {
         if (cited == null || cited.isEmpty()) {
@@ -199,8 +195,6 @@ public final class EvidenceMetrics {
         }
         return new AnswerSummary(mean(correctness), mean(completeness), mean(unsupported), mean(notFound), grades.size());
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static List<Span> top(List<Span> ranked, int k) {
         if (ranked == null || k <= 0) {

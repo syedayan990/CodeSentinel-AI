@@ -244,9 +244,7 @@ app:
     deferred-retry-interval: 30s
     retention: 30d
 
-  # ==========================================
   # Cost + latency optimization
-  # ==========================================
   # See docs/rag-answer-policy.md: the safe features are ON by default; the two that
   # change WHICH answer a question gets are OFF until measured. APP_OPTIMIZATION_ENABLED=false turns all of them off.
   # Cache keys carry the prompt version (answer-policy-v2) and the indexed commit, so old answers are unreachable;

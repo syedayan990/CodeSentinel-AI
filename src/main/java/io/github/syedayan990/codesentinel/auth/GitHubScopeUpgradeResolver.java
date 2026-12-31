@@ -135,9 +135,7 @@ public final class GitHubScopeUpgradeResolver
 
     private final String baseUri;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     public GitHubScopeUpgradeResolver(
             ClientRegistrationRepository registrations,
@@ -159,9 +157,7 @@ public final class GitHubScopeUpgradeResolver
                 )
         );
 
-        // --------------------------------------------------------------
         // Read original GitHub registration scopes
-        // --------------------------------------------------------------
 
         ClientRegistration github =
                 registrations.findByRegistrationId(TokenVault.GITHUB);
@@ -193,9 +189,7 @@ public final class GitHubScopeUpgradeResolver
         );
     }
 
-    // ------------------------------------------------------------------
     // Resolve using the request path
-    // ------------------------------------------------------------------
 
     /**
      * Resolves an authorization request from the standard authorization
@@ -219,9 +213,7 @@ public final class GitHubScopeUpgradeResolver
         return selected.resolve(request);
     }
 
-    // ------------------------------------------------------------------
     // Resolve using an explicit registration ID
-    // ------------------------------------------------------------------
 
     /**
      * Resolves an authorization request for an explicitly supplied
@@ -250,9 +242,7 @@ public final class GitHubScopeUpgradeResolver
         );
     }
 
-    // ------------------------------------------------------------------
     // Select resolver
-    // ------------------------------------------------------------------
 
     private DefaultOAuth2AuthorizationRequestResolver pick(
             HttpServletRequest request,
@@ -272,9 +262,7 @@ public final class GitHubScopeUpgradeResolver
         return upgrades.get(wanted);
     }
 
-    // ------------------------------------------------------------------
     // Read scope-upgrade parameter
-    // ------------------------------------------------------------------
 
     /**
      * Accepts exactly one scope_upgrade parameter.
@@ -301,9 +289,7 @@ public final class GitHubScopeUpgradeResolver
         return value;
     }
 
-    // ------------------------------------------------------------------
     // GitHub authorization path check
-    // ------------------------------------------------------------------
 
     /**
      * Checks the request URI against this resolver's configured
@@ -328,9 +314,7 @@ public final class GitHubScopeUpgradeResolver
         return requestUri.endsWith(expectedSuffix);
     }
 
-    // ------------------------------------------------------------------
     // Build upgraded resolver
-    // ------------------------------------------------------------------
 
     private static DefaultOAuth2AuthorizationRequestResolver upgrade(
             ClientRegistrationRepository registrations,
@@ -373,9 +357,7 @@ public final class GitHubScopeUpgradeResolver
         return resolver;
     }
 
-    // ------------------------------------------------------------------
     // Standard PKCE resolver
-    // ------------------------------------------------------------------
 
     private static DefaultOAuth2AuthorizationRequestResolver withPkce(
             DefaultOAuth2AuthorizationRequestResolver resolver
@@ -388,9 +370,7 @@ public final class GitHubScopeUpgradeResolver
         return resolver;
     }
 
-    // ------------------------------------------------------------------
     // Base URI validation
-    // ------------------------------------------------------------------
 
     private static String normalizeBaseUri(String baseUri) {
 

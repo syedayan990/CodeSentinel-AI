@@ -103,7 +103,7 @@ public final class E2eEgressGuard {
     private E2eEgressGuard() {
     }
 
-    // ------------------------------------------------------------------ advice (inlined; refers to the gate by name)
+    // advice (inlined; refers to the gate by name)
 
     public static final class GateAdvice {
         private GateAdvice() {
@@ -154,8 +154,6 @@ public final class E2eEgressGuard {
             E2eEgressGate.refuseDnsQuery();
         }
     }
-
-    // ------------------------------------------------------------------ install
 
     /** Injects the gate into the bootstrap loader and instruments every required target, or fails. Idempotent. */
     public static synchronized void install() {
@@ -331,8 +329,6 @@ public final class E2eEgressGuard {
             throw new IllegalStateException("egress guard not installed");
         }
     }
-
-    // ------------------------------------------------------------------ self-test
 
     interface Attempt {
         void run() throws Exception;

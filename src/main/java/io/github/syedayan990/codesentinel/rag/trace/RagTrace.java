@@ -72,8 +72,8 @@ public interface RagTrace {
     /** Marks the end of the request; total time is measured from trace creation. */
     void finish();
 
-    // ---- development tracing of real requests. Defaults are no-ops, so NOOP and the
-    // ---- evaluation harness are unchanged; only a recording trace stores anything.
+    // development tracing of real requests. Defaults are no-ops, so NOOP and the
+    // evaluation harness are unchanged; only a recording trace stores anything.
 
     /** Correlation id of this traced request; null when nothing is recorded (NOOP). */
     default String traceId() {

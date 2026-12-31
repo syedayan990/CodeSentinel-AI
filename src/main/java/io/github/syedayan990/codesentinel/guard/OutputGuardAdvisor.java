@@ -58,7 +58,6 @@ public final class OutputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return Ordered.HIGHEST_PRECEDENCE + 100;
     }
 
-    // ------------------------------------------------------------------
     // Non-streaming call
 
     @Override
@@ -90,7 +89,6 @@ public final class OutputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return withText(response, safe);
     }
 
-    // ------------------------------------------------------------------
     // Streaming call
 
     @Override
@@ -149,7 +147,6 @@ public final class OutputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         });
     }
 
-    // ------------------------------------------------------------------
     // Extract model text
 
     /**
@@ -177,7 +174,6 @@ public final class OutputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return generation.getOutput().getText();
     }
 
-    // ------------------------------------------------------------------
     // Replace response text
 
     /**
@@ -238,7 +234,6 @@ public final class OutputGuardAdvisor implements CallAdvisor, StreamAdvisor {
                 .build();
     }
 
-    // ------------------------------------------------------------------
     // Final buffered stream response
 
     /**

@@ -173,9 +173,7 @@ public class AgentActionDrafter {
     /** Provider-reported tokens and cost of each drafting call (never fails a call). */
     private final CodeSentinelMetrics metrics;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     /** Without daily accounting (unit tests that do not exercise it). */
     public AgentActionDrafter(
@@ -225,9 +223,7 @@ public class AgentActionDrafter {
         this.props = Objects.requireNonNull(props, "props");
     }
 
-    // ------------------------------------------------------------------
     // Public drafting entry point
-    // ------------------------------------------------------------------
 
     public Result draft(
             AgentRunRepository.RunRow run,
@@ -314,9 +310,7 @@ public class AgentActionDrafter {
         }
     }
 
-    // ------------------------------------------------------------------
     // Approval opening
-    // ------------------------------------------------------------------
 
     /**
      * Stores the accepted draft, with its taint, as a PENDING approval and atomically
@@ -370,9 +364,7 @@ public class AgentActionDrafter {
         );
     }
 
-    // ------------------------------------------------------------------
     // Draft execution
-    // ------------------------------------------------------------------
 
     private Result doDraft(
             AgentRunRepository.RunRow run,
@@ -382,9 +374,7 @@ public class AgentActionDrafter {
             TokenBudget tokens
     ) {
 
-        // --------------------------------------------------------------
         // Worker control
-        // --------------------------------------------------------------
 
         if (control.ownershipLost()) {
             return lost(tokens);
@@ -402,9 +392,7 @@ public class AgentActionDrafter {
             return failed(AgentErrorCode.INTERNAL_ERROR, tokens);
         }
 
-        // --------------------------------------------------------------
         // Verify the action run is linked to this exact source run
-        // --------------------------------------------------------------
 
         Optional<UUID> linkedSource =
                 runs.findSourceRunId(run.id());
@@ -418,9 +406,7 @@ public class AgentActionDrafter {
             );
         }
 
-        // --------------------------------------------------------------
         // Resolve repository ownership
-        // --------------------------------------------------------------
 
         AgentRunRepository.RepoRef repo = runs.findOwnedRepo(
                         run.userId(),
@@ -434,9 +420,7 @@ public class AgentActionDrafter {
                 repo.fullName()
         );
 
-        // --------------------------------------------------------------
         // Load and validate source REVIEW run
-        // --------------------------------------------------------------
 
         AgentRunRepository.RunRow source = runs.findRun(
                         sourceRunId,
@@ -471,9 +455,7 @@ public class AgentActionDrafter {
             return failed(AgentErrorCode.NO_ACTION_PROPOSED, tokens);
         }
 
-        // --------------------------------------------------------------
         // Deserialize validated review report
-        // --------------------------------------------------------------
 
         ReviewReport report;
 
@@ -508,17 +490,13 @@ public class AgentActionDrafter {
             );
         }
 
-        // --------------------------------------------------------------
         // Taint of everything this action is based on
-        // --------------------------------------------------------------
 
         // An action is always based on repository content; it also inherits the source review's taint.
         EnumSet<TaintLabel> taint = EnumSet.of(TaintLabel.UNTRUSTED_REPO_CONTENT);
         taint.addAll(runs.findTaintLabels(sourceRunId, run.userId()));
 
-        // --------------------------------------------------------------
         // Construct exactly two proposal tools
-        // --------------------------------------------------------------
 
         StepBudget steps = new StepBudget(run.maxSteps());
 
@@ -541,9 +519,7 @@ public class AgentActionDrafter {
 
         long schemaBytes = schemaBytes(callbacks.values());
 
-        // --------------------------------------------------------------
         // Build model messages
-        // --------------------------------------------------------------
 
         // Findings are cleaned while the task is built; what they contained is added to `taint`.
         String task = task(run, fullName, report, taint);
@@ -571,9 +547,7 @@ public class AgentActionDrafter {
                 new UserMessage(task)
         );
 
-        // --------------------------------------------------------------
         // Model/tool loop
-        // --------------------------------------------------------------
 
         for (int call = 1; call <= run.maxSteps() + 1; call++) {
 
@@ -589,9 +563,7 @@ public class AgentActionDrafter {
                 break;
             }
 
-            // ----------------------------------------------------------
             // Model call
-            // ----------------------------------------------------------
 
             Optional<ChatResponse> response = callModel(
                     run,
@@ -637,17 +609,13 @@ public class AgentActionDrafter {
                 );
             }
 
-            // ----------------------------------------------------------
             // Refuse an entire tool round that exceeds remaining budget
-            // ----------------------------------------------------------
 
             if (assistant.getToolCalls().size() > steps.remaining()) {
                 break;
             }
 
-            // ----------------------------------------------------------
             // Recheck ownership and shutdown before tool execution
-            // ----------------------------------------------------------
 
             if (control.ownershipLost()) {
                 return lost(tokens);
@@ -697,9 +665,7 @@ public class AgentActionDrafter {
                             .build()
             );
 
-            // ----------------------------------------------------------
             // Accepted proposal
-            // ----------------------------------------------------------
 
             Optional<ActionDraft> accepted = actionTools.draft();
 
@@ -740,9 +706,7 @@ public class AgentActionDrafter {
         );
     }
 
-    // ------------------------------------------------------------------
     // Model
-    // ------------------------------------------------------------------
 
     /**
      * After the run reservation, the same amount is reserved on the owner's shared daily budget
@@ -907,9 +871,7 @@ public class AgentActionDrafter {
         }
     }
 
-    // ------------------------------------------------------------------
     // Tool callbacks
-    // ------------------------------------------------------------------
 
     static Map<String, ToolCallback> callbacks(ActionTools tools) {
 
@@ -1037,9 +999,7 @@ public class AgentActionDrafter {
         return data;
     }
 
-    // ------------------------------------------------------------------
     // Prompt construction
-    // ------------------------------------------------------------------
 
     /**
      * Builds the task message. Every finding text is cleaned ({@link TaintTracker#clean}) before it
@@ -1150,9 +1110,7 @@ public class AgentActionDrafter {
         return value.substring(0, end) + "...";
     }
 
-    // ------------------------------------------------------------------
     // Token estimation
-    // ------------------------------------------------------------------
 
     private static long bytes(List<Message> messages) {
 
@@ -1216,9 +1174,7 @@ public class AgentActionDrafter {
                 : value.getBytes(StandardCharsets.UTF_8).length;
     }
 
-    // ------------------------------------------------------------------
     // Outcomes
-    // ------------------------------------------------------------------
 
     private static Result failed(
             AgentErrorCode code,

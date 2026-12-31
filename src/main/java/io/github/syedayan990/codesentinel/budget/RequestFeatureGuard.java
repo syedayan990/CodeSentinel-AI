@@ -124,8 +124,6 @@ public final class RequestFeatureGuard {
         return new UnaccountedRequestFeatureException(path, features);
     }
 
-    // ------------------------------------------------------------------ messages
-
     static List<String> messageProblems(List<Message> messages, ChatOptions options) {
         List<String> problems = new ArrayList<>();
         if (messages == null) {
@@ -182,8 +180,6 @@ public final class RequestFeatureGuard {
         return a.getMetadata() != null && a.getMetadata().get(REASONING_METADATA) instanceof String s
                 && StringUtils.hasText(s);
     }
-
-    // ------------------------------------------------------------------ options
 
     static List<String> optionProblems(ChatOptions options, String prefix) {
         List<String> problems = new ArrayList<>();

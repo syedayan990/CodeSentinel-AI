@@ -106,8 +106,6 @@ class ApprovalRiskAcknowledgementTest {
         verify(audit, never()).record(any(), any(), eq("APPROVED"), any(), any(), any());
     }
 
-    // ------------------------------------------------------------------ risk flags
-
     @Test
     void riskFlagsCoverLinksImagesMentionsInjectionTextAndHiddenText() {
         assertThat(OutputGuard.riskFlags("Bug", "See https://evil.example.com/x", "o/r"))
@@ -137,8 +135,6 @@ class ApprovalRiskAcknowledgementTest {
                 .requiresRiskAcknowledgement()).isTrue();
         assertThatThrownBy(() -> row(ApprovalStatus.PENDING, null, Set.of())).isInstanceOf(NullPointerException.class);
     }
-
-    // ------------------------------------------------------------------ decisions
 
     @Test
     void untrustedRepoContentAloneNeedsOnlyTheNormalHumanApproval() {
@@ -279,8 +275,6 @@ class ApprovalRiskAcknowledgementTest {
         verify(outbox, never()).insertForApproval(any(), anyInt());
     }
 
-    // ------------------------------------------------------------------ opening
-
     @Test
     @SuppressWarnings("unchecked")
     void openingStoresTheDraftsTaintAndTheRiskFlagsOfTheExactProposedText() {
@@ -313,8 +307,6 @@ class ApprovalRiskAcknowledgementTest {
         verify(approvals, never()).openRun(any(), anyString(), any());
         verify(approvals, never()).insertPending(any(), anyLong(), anyLong(), any(), any(), any(), any());
     }
-
-    // ------------------------------------------------------------------ API
 
     @Test
     void theControllerPassesTheAcknowledgementAndRendersThe409() {

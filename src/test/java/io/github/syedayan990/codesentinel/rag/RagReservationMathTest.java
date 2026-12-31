@@ -56,8 +56,6 @@ class RagReservationMathTest {
                 daily, daily / (reservation + embedding));
     }
 
-    // ------------------------------------------------------------------ a maximum-size OVERVIEW question
-
     private static List<ScoredChunk> fullContext() {
         List<ScoredChunk> chunks = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
@@ -115,7 +113,7 @@ class RagReservationMathTest {
                 daily / firstTotal, followChat, rewrite, followEmbedding, worstTotal, daily / worstTotal);
     }
 
-    // ------------------------------------------------------------------ overview budget 16 / 48,000
+    // overview budget 16 / 48,000
 
     @Test
     void aMaximumSizeOverviewQuestionUsesTheOverviewBudget() {

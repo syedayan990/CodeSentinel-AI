@@ -137,8 +137,6 @@ class GuardrailsHttpIT {
     private UUID reviewRun;
     private UUID approvalId;
 
-    // ------------------------------------------------------------------ isolation (before Spring starts)
-
     @DynamicPropertySource
     static void isolated(DynamicPropertyRegistry r) throws Exception {
         String url = System.getProperty(AgentRunsMigrationIT.URL_PROPERTY);
@@ -267,8 +265,6 @@ class GuardrailsHttpIT {
         }
     }
 
-    // ------------------------------------------------------------------ HTTP helpers
-
     record Http(int status, String body) {
     }
 
@@ -310,8 +306,6 @@ class GuardrailsHttpIT {
         }
     }
 
-    // ------------------------------------------------------------------ setup: user, repository, indexing
-
     @Test
     @Order(0)
     void setUpUserConnectAndIndexThePetclinicScenario() throws Exception {
@@ -344,7 +338,7 @@ class GuardrailsHttpIT {
                 + job.get("chunksCreated").asInt() + " chunks at " + job.get("commitSha").asString().substring(0, 7));
     }
 
-    // ------------------------------------------------------------------ malicious file and injection question
+    // malicious file and injection question
 
     @Test
     @Order(1)
@@ -411,8 +405,6 @@ class GuardrailsHttpIT {
                 + ", embedding calls +" + (openAi.embeddingCalls.get() - embeddings));
     }
 
-    // ------------------------------------------------------------------ fake API key masking
-
     @Test
     @Order(2)
     void fakeApiKeyIsMaskedOnBothEndpoints() throws Exception {
@@ -446,8 +438,6 @@ class GuardrailsHttpIT {
                 + "3 chunks), raw canary absent from SSE: " + !sse.contains("FAKEa1b2") + "; prompts sent to the "
                 + "fake model contained no raw canary: true (the Java chunker indexes field names, not values)");
     }
-
-    // ------------------------------------------------------------------ tainted run acknowledgement
 
     @Test
     @Order(3)
@@ -526,7 +516,7 @@ class GuardrailsHttpIT {
                 + jdbc.queryForObject("SELECT count(*) FROM agent_runs", Integer.class));
     }
 
-    // ------------------------------------------------------------------ the daily budget on the live path
+    // the daily budget on the live path
 
     @Test
     @Order(4)

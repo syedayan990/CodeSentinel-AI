@@ -155,8 +155,6 @@ class AgentActionDrafterBudgetTest {
         verify(chat, never()).call(any(Prompt.class));
     }
 
-    // ------------------------------------------------------------------ budget inheritance
-
     /** A proposal the tool rejects (blank body), reporting heavy usage, so the drafter needs a second call. */
     private void rejectedProposalUsing(int promptTokens) {
         AssistantMessage m = AssistantMessage.builder().content("").toolCalls(List.of(new AssistantMessage.ToolCall(
@@ -226,8 +224,6 @@ class AgentActionDrafterBudgetTest {
         assertThat(ledger.used()).isEqualTo(ledger.reservations.get(0).tokens())
                 .isGreaterThanOrEqualTo((long) result.outcome().totalTokens());
     }
-
-    // ------------------------------------------------------------------ unaccounted request features
 
     @Test
     void everyDraftingRequestDisablesReasoningReplayEvenAfterAReplyCarryingReasoning() {

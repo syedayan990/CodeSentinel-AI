@@ -54,8 +54,6 @@ class IndexingServiceTest {
         service = new IndexingService(jobRepository, repoRepository, queue);
     }
 
-    // ---------------------------------------------------------------- helpers
-
     private static Repo repo(long id, long userId) {
         Repo r = new Repo(userId, 1000L + id, "owner/name", "main", false);
         ReflectionTestUtils.setField(r, "id", id);
@@ -76,8 +74,6 @@ class IndexingServiceTest {
         }
         throw new AssertionError("Expected ApiException");
     }
-
-    // ---------------------------------------------------------- startIndexing
 
     @Test
     void startIndexingMissingRepoReturns404() {
@@ -166,8 +162,6 @@ class IndexingServiceTest {
         verify(jobRepository).save(saved);
     }
 
-    // ----------------------------------------------------------------- getJob
-
     @Test
     void getJobMissingReturns404() {
         when(jobRepository.findById(5L)).thenReturn(Optional.empty());
@@ -196,8 +190,6 @@ class IndexingServiceTest {
 
         assertThat(service.getJob(OWNER, 5L)).isSameAs(j);
     }
-
-    // ------------------------------------------------------- worker callbacks
 
     @Test
     void markRunningStartsQueuedJob() {
@@ -283,8 +275,6 @@ class IndexingServiceTest {
         verify(repoRepository, never()).findById(anyLong());
     }
 
-    // --------------------------------------------------------------- recovery
-
     @Test
     void requeueInterruptedJobsRequeuesAllRunningJobs() {
         IndexJob a = job(1L, 1L, OWNER);
@@ -323,8 +313,6 @@ class IndexingServiceTest {
         assertThatThrownBy(() -> apiError(() -> { }))
                 .isInstanceOf(AssertionError.class);
     }
-
-    // ------------------------------------------------- startIncremental
 
     private static final String INDEXED = "a".repeat(40);
 

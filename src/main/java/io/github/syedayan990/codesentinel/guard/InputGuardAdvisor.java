@@ -77,7 +77,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return Ordered.HIGHEST_PRECEDENCE + 200;
     }
 
-    // ------------------------------------------------------------------
     // Non-streaming calls
 
     @Override
@@ -95,7 +94,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return chain.nextCall(decision.request());
     }
 
-    // ------------------------------------------------------------------
     // Streaming calls
 
     @Override
@@ -113,7 +111,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return chain.nextStream(decision.request());
     }
 
-    // ------------------------------------------------------------------
     // Decision
 
     record Decision(
@@ -205,7 +202,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
             return new Decision(true, request);
         }
 
-        // --------------------------------------------------------------
         // 1. Re-check the user's original question.
 
         String question = unescape(rawQuestion);
@@ -215,7 +211,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
             return new Decision(true, request);
         }
 
-        // --------------------------------------------------------------
         // 2. Inspect repository excerpts.
 
         List<String> suspicious = new ArrayList<>();
@@ -229,7 +224,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
             return new Decision(false, request);
         }
 
-        // --------------------------------------------------------------
         // 3. Add security spotlight to the system message.
 
         log.info(
@@ -259,7 +253,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return new Decision(false, modified);
     }
 
-    // ------------------------------------------------------------------
     // The conversation block and the query-rewrite envelope
 
     /** Advisor context key naming a non-RAG envelope; only {@link #QUERY_REWRITE_ENVELOPE} is recognised. */
@@ -402,7 +395,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return new Decision(false, request);
     }
 
-    // ------------------------------------------------------------------
     // Envelope validation
 
     /**
@@ -448,7 +440,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return count;
     }
 
-    // ------------------------------------------------------------------
     // Repository excerpt inspection
 
     /**
@@ -499,7 +490,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
         return context.substring(lastEnd).isBlank();
     }
 
-    // ------------------------------------------------------------------
     // Blocked response
 
     /**
@@ -526,7 +516,6 @@ public final class InputGuardAdvisor implements CallAdvisor, StreamAdvisor {
                 .build();
     }
 
-    // ------------------------------------------------------------------
     // XML unescaping
 
     /**

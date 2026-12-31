@@ -100,8 +100,6 @@ public final class E2eFakeOpenAi implements AutoCloseable {
         return embeddingInputs.get();
     }
 
-    // ------------------------------------------------------------------ routing
-
     private void handle(HttpExchange ex) throws IOException {
         try (ex) {
             String path = ex.getRequestURI().getPath();
@@ -126,8 +124,6 @@ public final class E2eFakeOpenAi implements AutoCloseable {
             }
         }
     }
-
-    // ------------------------------------------------------------------ embeddings
 
     private void embeddings(HttpExchange ex, JsonNode req) throws IOException {
         embeddingRequests.incrementAndGet();
@@ -190,8 +186,6 @@ public final class E2eFakeOpenAi implements AutoCloseable {
         }
         return v;
     }
-
-    // ------------------------------------------------------------------ chat
 
     private void chat(HttpExchange ex, String path, JsonNode req) throws IOException {
         StringBuilder system = new StringBuilder();

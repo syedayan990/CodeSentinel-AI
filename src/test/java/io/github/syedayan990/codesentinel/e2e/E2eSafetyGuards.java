@@ -55,8 +55,6 @@ public final class E2eSafetyGuards {
         return new Refused(message);
     }
 
-    // ------------------------------------------------------------------ run identity
-
     public static String requireRunId(String runId) {
         if (runId == null || !RUN_ID.matcher(runId).matches()) {
             throw refuse("run id must look like 20261226-210000-ab12cd");
@@ -96,8 +94,6 @@ public final class E2eSafetyGuards {
         }
         return actual;
     }
-
-    // ------------------------------------------------------------------ PostgreSQL
 
     public record DatabaseTarget(String host, int port, String database) {
     }
@@ -177,8 +173,6 @@ public final class E2eSafetyGuards {
         }
     }
 
-    // ------------------------------------------------------------------ Redis
-
     public record RedisTarget(String host, int port) {
     }
 
@@ -245,8 +239,6 @@ public final class E2eSafetyGuards {
             throw refuse("spring.flyway.url must not redirect migrations elsewhere");
         }
     }
-
-    // ------------------------------------------------------------------ outbound URLs
 
     /** Accepts only http(s) URLs whose host is loopback; no user info. */
     public static void requireLoopbackUrl(String name, String value) {
@@ -315,8 +307,6 @@ public final class E2eSafetyGuards {
             }
         }
     }
-
-    // ------------------------------------------------------------------ ports
 
     /** True when nothing listens on 127.0.0.1:port (probe by binding; never connects to anything). */
     public static boolean isFree(int port) {

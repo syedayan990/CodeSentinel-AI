@@ -74,8 +74,6 @@ class GitHubWebhookControllerTest {
         void run() throws Exception;
     }
 
-    // ------------------------------------------------------------------ happy path
-
     @Test
     void aValidlySignedDeliveryIsPassedOnWithTheExactBytesAndMapped() throws Exception {
         when(service.handle(eq(DELIVERY), eq("push"), any()))
@@ -107,8 +105,6 @@ class GitHubWebhookControllerTest {
         assertThat(resp.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(resp.getBody()).containsEntry("status", "ignored").containsEntry("reason", "ping");
     }
-
-    // ------------------------------------------------------------------ configuration and size
 
     @Test
     void withoutASecretEveryDeliveryIsRefusedWith503() {
@@ -158,8 +154,6 @@ class GitHubWebhookControllerTest {
         assertThat(GitHubWebhookController.readCapped(request(exact, "application/json"), 1024)).hasSize(1024);
     }
 
-    // ------------------------------------------------------------------ signature
-
     @Test
     void aMissingSignatureIsRefusedWith401() {
         ApiException e = apiError(() -> controller.receive(request(BODY, "application/json"), "push", DELIVERY, null));
@@ -198,8 +192,6 @@ class GitHubWebhookControllerTest {
 
         assertThat(e.getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
-
-    // ------------------------------------------------------------------ headers and content type
 
     @Test
     void missingOrMalformedGitHubHeadersAreRefusedWith400() {

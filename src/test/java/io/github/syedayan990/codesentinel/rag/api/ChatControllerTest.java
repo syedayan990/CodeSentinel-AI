@@ -98,8 +98,6 @@ class ChatControllerTest {
         return r;
     }
 
-    // ---- validation -------------------------------------------------------------
-
     @Test
     void missingRepoIdIs400() throws Exception {
         expectValidationError("{\"question\":\"How are refunds handled?\"}", "repoId");
@@ -146,8 +144,6 @@ class ChatControllerTest {
         verifyNoInteractions(ragService);
     }
 
-    // ---- happy path / identity ----------------------------------------------------
-
     @Test
     void validRequestIs200AndUsesAuthenticatedSubjectAsUserId() throws Exception {
         when(ragService.ask(42L, 1L, "How are refunds handled?", List.of())).thenReturn(answer());
@@ -169,8 +165,6 @@ class ChatControllerTest {
         postChat("{\"repoId\":1,\"question\":\"abc\"}").andExpect(status().isOk());
         postChat("{\"repoId\":1,\"question\":\"" + "x".repeat(2000) + "\"}").andExpect(status().isOk());
     }
-
-    // ---- error mapping ------------------------------------------------------------
 
     @Test
     void repoNotFoundMapsTo404() throws Exception {

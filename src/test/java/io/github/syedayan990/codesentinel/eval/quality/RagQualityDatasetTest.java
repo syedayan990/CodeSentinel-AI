@@ -53,8 +53,6 @@ class RagQualityDatasetTest {
         commit = MiniJson.requireStr(root, "commitSha");
     }
 
-    // ------------------------------------------------------------------ structure and coverage
-
     @Test
     void pinnedRepositoryAndCommit() {
         assertThat(MiniJson.requireStr(root, "sourceRepository")).matches("[\\w.-]+/[\\w.-]+");
@@ -130,7 +128,7 @@ class RagQualityDatasetTest {
         }
     }
 
-    // ------------------------------------------------------------------ source verification at the pinned commit
+    // source verification at the pinned commit
 
     @Test
     @SuppressWarnings("unchecked")
@@ -194,8 +192,6 @@ class RagQualityDatasetTest {
             }
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static <T> List<T> concat(List<T> a, List<T> b) {
         List<T> out = new ArrayList<>(a == null ? List.of() : a);

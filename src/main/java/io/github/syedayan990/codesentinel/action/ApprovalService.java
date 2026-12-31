@@ -60,9 +60,7 @@ public class ApprovalService {
     private static final int MAX_WORKER_ID_LENGTH = 100;
     private static final int MAX_REPOSITORY_NAME_LENGTH = 500;
 
-    // ------------------------------------------------------------------
     // API response records
-    // ------------------------------------------------------------------
 
     public record ExecutionView(
             String status,
@@ -120,9 +118,7 @@ public class ApprovalService {
         RISK_ACKNOWLEDGEMENT_REQUIRED
     }
 
-    // ------------------------------------------------------------------
     // Dependencies
-    // ------------------------------------------------------------------
 
     private final ApprovalRepository approvals;
     private final OutboxRepository outbox;
@@ -165,9 +161,7 @@ public class ApprovalService {
         this.tx.setTimeout(30);
     }
 
-    // ------------------------------------------------------------------
     // Worker side: open approval
-    // ------------------------------------------------------------------
 
     /**
      * Atomically performs:
@@ -275,9 +269,7 @@ public class ApprovalService {
         return Boolean.TRUE.equals(opened);
     }
 
-    // ------------------------------------------------------------------
     // Human decision
-    // ------------------------------------------------------------------
 
     /**
      * Processes an APPROVE or REJECT decision.
@@ -468,9 +460,7 @@ public class ApprovalService {
         );
     }
 
-    // ------------------------------------------------------------------
     // Transactional decision application
-    // ------------------------------------------------------------------
 
     /**
      * Executes the decision transaction.
@@ -567,9 +557,7 @@ public class ApprovalService {
             return TxResult.CONFLICT;
         }
 
-        // ----------------------------------------------------------
         // APPROVE
-        // ----------------------------------------------------------
 
         if (approve) {
 
@@ -612,9 +600,7 @@ public class ApprovalService {
 
         } else {
 
-            // ------------------------------------------------------
             // REJECT
-            // ------------------------------------------------------
 
             boolean transitioned = approvals.transitionRun(
                     approval.runId(),
@@ -630,9 +616,7 @@ public class ApprovalService {
             }
         }
 
-        // ----------------------------------------------------------
         // Audit
-        // ----------------------------------------------------------
 
         audit.record(
                 ActorType.USER,
@@ -657,9 +641,7 @@ public class ApprovalService {
         return TxResult.APPLIED;
     }
 
-    // ------------------------------------------------------------------
     // GitHub write scope verification
-    // ------------------------------------------------------------------
 
     /**
      * Checks whether the user's currently stored GitHub token has the
@@ -736,9 +718,7 @@ public class ApprovalService {
         }
     }
 
-    // ------------------------------------------------------------------
     // Expiry sweep
-    // ------------------------------------------------------------------
 
     /**
      * Expires due PENDING approvals and cancels their WAITING_APPROVAL
@@ -776,9 +756,7 @@ public class ApprovalService {
                 : expiredCount;
     }
 
-    // ------------------------------------------------------------------
     // Reads
-    // ------------------------------------------------------------------
 
     /**
      * Retrieves one approval belonging to the specified user.
@@ -863,9 +841,7 @@ public class ApprovalService {
         return values.stream().map(Enum::name).sorted().toList();
     }
 
-    // ------------------------------------------------------------------
     // API errors
-    // ------------------------------------------------------------------
 
     static ApiException notFound() {
 
@@ -904,9 +880,7 @@ public class ApprovalService {
         );
     }
 
-    // ------------------------------------------------------------------
     // Validation helpers
-    // ------------------------------------------------------------------
 
     private static void requirePositive(long value, String field) {
 

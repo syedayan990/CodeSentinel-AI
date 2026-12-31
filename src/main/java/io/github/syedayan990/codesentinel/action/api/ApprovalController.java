@@ -62,9 +62,7 @@ public class ApprovalController {
 
     private final ApprovalService service;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     public ApprovalController(ApprovalService service) {
 
@@ -74,9 +72,7 @@ public class ApprovalController {
         );
     }
 
-    // ------------------------------------------------------------------
     // POST: approve or reject
-    // ------------------------------------------------------------------
 
     /**
      * Approves or rejects a pending proposal.
@@ -112,9 +108,7 @@ public class ApprovalController {
         );
     }
 
-    // ------------------------------------------------------------------
     // GET: one approval
-    // ------------------------------------------------------------------
 
     /**
      * Returns one approval belonging to the authenticated user.
@@ -138,9 +132,7 @@ public class ApprovalController {
         );
     }
 
-    // ------------------------------------------------------------------
     // GET: list approvals
-    // ------------------------------------------------------------------
 
     /**
      * Lists approvals belonging to the authenticated user.
@@ -186,9 +178,7 @@ public class ApprovalController {
         );
     }
 
-    // ------------------------------------------------------------------
     // Scope-upgrade response
-    // ------------------------------------------------------------------
 
     /**
      * Handles missing GitHub write permissions.
@@ -238,9 +228,7 @@ public class ApprovalController {
                 .body(problem);
     }
 
-    // ------------------------------------------------------------------
     // Risk-acknowledgement response
-    // ------------------------------------------------------------------
 
     /**
      * Handles an APPROVE of a risky proposal without "acknowledgeRisks": true.
@@ -283,9 +271,7 @@ public class ApprovalController {
                 .body(problem);
     }
 
-    // ------------------------------------------------------------------
     // Authentication
-    // ------------------------------------------------------------------
 
     /**
      * Extracts the authenticated database user ID from JWT subject.
@@ -324,9 +310,7 @@ public class ApprovalController {
         );
     }
 
-    // ------------------------------------------------------------------
     // Approval ID parsing
-    // ------------------------------------------------------------------
 
     /**
      * Parses a canonical UUID for an approval path parameter.
@@ -358,9 +342,7 @@ public class ApprovalController {
         }
     }
 
-    // ------------------------------------------------------------------
     // Status parsing
-    // ------------------------------------------------------------------
 
     /**
      * Parses an optional approval status filter.
@@ -387,9 +369,7 @@ public class ApprovalController {
         }
     }
 
-    // ------------------------------------------------------------------
     // Run ID parsing
-    // ------------------------------------------------------------------
 
     /**
      * Parses an optional agent run UUID filter.

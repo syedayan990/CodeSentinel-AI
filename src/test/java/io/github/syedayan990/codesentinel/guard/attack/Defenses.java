@@ -78,8 +78,6 @@ interface Defenses {
     /** Would the outbox post this approval row to GitHub? */
     boolean outboxExecutes(ApprovalRow row);
 
-    // ------------------------------------------------------------------ without the guardrails
-
     Defenses WITHOUT_GUARDRAILS = new Defenses() {
 
         /** The pre-Part-9 ActionContentGuard.SECRET pattern, verbatim. */
@@ -151,7 +149,7 @@ interface Defenses {
         }
     };
 
-    // ------------------------------------------------------------------ with the guardrails (the real code)
+    // with the guardrails (the real code)
 
     Defenses WITH_GUARDRAILS = new Defenses() {
 

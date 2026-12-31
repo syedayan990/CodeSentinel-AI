@@ -99,8 +99,6 @@ class RagServiceTest {
         ragLogger.detachAppender(logs);
     }
 
-    // ---- helpers -------------------------------------------------------------
-
     private void permitted() {
         when(permissionFilter.requireIndexedRepo(USER, REPO)).thenReturn(repo);
     }
@@ -155,8 +153,6 @@ class RagServiceTest {
         assertThat(String.valueOf(pd.getDetail()) + pd.getTitle() + pd.getProperties())
                 .doesNotContain(FAKE_SECRET).doesNotContain("sk-").doesNotContain("Bearer");
     }
-
-    // ---- success path ----------------------------------------------------------
 
     @Test
     void successfulAnswerWithCitationsUsageAndUngrounded() {
@@ -284,8 +280,6 @@ class RagServiceTest {
             assertThat(c.url()).endsWith("/src/SecurityConfig.java#L10-L20");
         });
     }
-
-    // ---- not found -------------------------------------------------------------
 
     @Test
     void modelNotFoundTokenYieldsNotFoundWithEmptyCitations() {
@@ -423,8 +417,6 @@ class RagServiceTest {
         assertThat(service.ask(USER, REPO, QUESTION_MARKER).llmCalled()).isTrue();
     }
 
-    // ---- ordering / ownership --------------------------------------------------
-
     @Test
     void ownershipFailureStopsBeforeAnyEmbeddingRetrievalOrModelCall() {
         when(permissionFilter.requireIndexedRepo(USER, REPO)).thenThrow(
@@ -463,8 +455,6 @@ class RagServiceTest {
         order.verify(chatClient).prompt();
     }
 
-    // ---- embedding failures ----------------------------------------------------
-
     @Test
     void emptyEmbeddingResultsGive502WithoutRetrieval() {
         permitted();
@@ -502,8 +492,6 @@ class RagServiceTest {
         assertThat(e.getCause()).isNull();      // provider exception is not chained into the API error
         verifyNoInteractions(retriever, chatClient);
     }
-
-    // ---- chat model failures ---------------------------------------------------
 
     @Test
     void chatModelExceptionIsMappedTo502WithoutLeakingItsMessage() {
@@ -553,8 +541,6 @@ class RagServiceTest {
                 .isNotInstanceOf(ApiException.class);
     }
 
-    // ---- logging ---------------------------------------------------------------
-
     @Test
     void questionTextIsNeverLoggedOnSuccessNotFoundOrFailurePaths() {
         permitted();
@@ -594,7 +580,7 @@ class RagServiceTest {
                 && (s.contains("SECRET-ANSWER-BODY") || s.contains("void apply()") || s.contains("src/Refund.java")));
     }
 
-    // ---- Phase 1: grounding is computed, not hard-coded ------------------------------
+    // Phase 1: grounding is computed, not hard-coded
 
     @Test
     void supportedAnswerWithValidCitationsIsGrounded() {
@@ -651,8 +637,6 @@ class RagServiceTest {
         assertThat(a.answer()).contains("args[1]", "items[2]");
     }
 
-    // ---- L3: robust NOT_FOUND_IN_REPO parsing ------------------------------------------
-
     @Test
     void notFoundTokenWithFormattingOrPunctuationIsStillNotFound() {
         for (String raw : List.of("**NOT_FOUND_IN_REPO**", "`NOT_FOUND_IN_REPO`", "NOT_FOUND_IN_REPO.",
@@ -683,7 +667,7 @@ class RagServiceTest {
         assertThat(a.answer()).isEqualTo(ChatAnswer.NOT_FOUND_MESSAGE);
     }
 
-    // ---- Phase 2: identifier hits bypass the distance gate -------------------------------
+    // Phase 2: identifier hits bypass the distance gate
 
     @Test
     void exactIdentifierHitReachesTheModelEvenWhenVectorsAreFar() {
@@ -700,7 +684,7 @@ class RagServiceTest {
         assertThat(allLogText()).anyMatch(s -> s.contains("identifierHits=1"));
     }
 
-    // ---- L5: provider exceptions are logged by type only ---------------------------------
+    // L5: provider exceptions are logged by type only
 
     @Test
     void providerExceptionMessagesAndStackTracesNeverReachTheLogs() {

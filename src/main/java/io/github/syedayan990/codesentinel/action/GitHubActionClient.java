@@ -82,9 +82,7 @@ public class GitHubActionClient {
     private final GitHubTokenSource tokens;
     private final String baseUrl;
 
-    // ------------------------------------------------------------------
     // Construction
-    // ------------------------------------------------------------------
 
     @Autowired
     public GitHubActionClient(
@@ -150,9 +148,7 @@ public class GitHubActionClient {
         return factory;
     }
 
-    // ------------------------------------------------------------------
     // OAuth scopes (read-only)
-    // ------------------------------------------------------------------
 
     /**
      * Reads the OAuth scopes GitHub reports for the stored token.
@@ -225,9 +221,7 @@ public class GitHubActionClient {
                 || (!privateRepo && granted.contains("public_repo"));
     }
 
-    // ------------------------------------------------------------------
     // GitHub writes
-    // ------------------------------------------------------------------
 
     /**
      * Creates a GitHub issue.
@@ -328,9 +322,7 @@ public class GitHubActionClient {
         );
     }
 
-    // ------------------------------------------------------------------
     // Retry-time duplicate reconciliation
-    // ------------------------------------------------------------------
 
     /**
      * Searches for an issue (not a pull request) containing the approval marker.
@@ -477,9 +469,7 @@ public class GitHubActionClient {
         throw incompleteMarkerSearch();
     }
 
-    // ------------------------------------------------------------------
     // HTTP list helper
-    // ------------------------------------------------------------------
 
     private List<ItemDto> list(
             long userId,
@@ -504,9 +494,7 @@ public class GitHubActionClient {
                 : items;
     }
 
-    // ------------------------------------------------------------------
     // URI construction
-    // ------------------------------------------------------------------
 
     private URI uri(
             String fullName,
@@ -556,9 +544,7 @@ public class GitHubActionClient {
                 .toUri();
     }
 
-    // ------------------------------------------------------------------
     // Response validation
-    // ------------------------------------------------------------------
 
     /**
      * Validates the GitHub response identifier and HTML URL before
@@ -609,9 +595,7 @@ public class GitHubActionClient {
         return new Created(id, url);
     }
 
-    // ------------------------------------------------------------------
     // Input validation
-    // ------------------------------------------------------------------
 
     private static void requireUserId(long userId) {
 
@@ -684,9 +668,7 @@ public class GitHubActionClient {
         );
     }
 
-    // ------------------------------------------------------------------
     // Exception mapping
-    // ------------------------------------------------------------------
 
     /**
      * Executes a request while converting failures to stable error codes.

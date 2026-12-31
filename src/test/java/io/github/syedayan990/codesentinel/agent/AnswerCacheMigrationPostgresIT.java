@@ -164,8 +164,6 @@ class AnswerCacheMigrationPostgresIT {
         repo = newRepo(user);
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private long newUser() {
         long n = ids.incrementAndGet();
         return jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
@@ -252,8 +250,6 @@ class AnswerCacheMigrationPostgresIT {
         return id;
     }
 
-    // ------------------------------------------------------------------ migration
-
     @Test
     void cleanMigrationSucceeds() {
         assertThat(migration.success).isTrue();
@@ -299,8 +295,6 @@ class AnswerCacheMigrationPostgresIT {
         }
     }
 
-    // ------------------------------------------------------------------ agent_runs.token_budget
-
     @Test
     void insertsWithoutTokenBudgetStillWork() {
         UUID review = insertRun(null);
@@ -333,8 +327,6 @@ class AnswerCacheMigrationPostgresIT {
         rejects(CHECK, () -> jdbc.update("UPDATE agent_runs SET token_budget = 1 WHERE id = ?", id));
         assertThat(jdbc.update("UPDATE agent_runs SET token_budget = NULL WHERE id = ?", id)).isEqualTo(1);
     }
-
-    // ------------------------------------------------------------------ answer_cache
 
     @Test
     void cacheInsertLookupUpdateAndExpiration() throws Exception {

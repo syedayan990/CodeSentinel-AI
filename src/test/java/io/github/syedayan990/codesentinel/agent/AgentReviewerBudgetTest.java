@@ -265,8 +265,6 @@ class AgentReviewerBudgetTest {
         assertThat(ledger.reservations).isEmpty();
     }
 
-    // ------------------------------------------------------------------ unaccounted request features
-
     @Test
     void everyReviewRequestDisablesReasoningReplayEvenAfterAReplyCarryingReasoning() {
         AssistantMessage withReasoning = AssistantMessage.builder().content("")

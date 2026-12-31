@@ -119,8 +119,6 @@ class RagAnswerPolicyTest {
         return sink;
     }
 
-    // ------------------------------------------------------------------ partial answers
-
     @Test
     void aPartialAnswerWithTheGapLineIsFoundAndGroundedWhenItsOtherSentencesAreCited() {
         retrieves(0.3, refundChunk(0.3));
@@ -180,7 +178,7 @@ class RagAnswerPolicyTest {
         assertThat(sanitized).contains("Not shown in the indexed code:").doesNotContain("evil.example");
     }
 
-    // ------------------------------------------------------------------ overview and refusals (issues 1, 4)
+    // overview and refusals (issues 1, 4)
 
     @Test
     void anOverviewQuestionGetsTheRepositoryMapAsExcerptOneAndIsNeverGated() {
@@ -227,8 +225,6 @@ class RagAnswerPolicyTest {
                 .isEqualTo("This question is not about this repository, or the indexed code has nothing on it. "
                         + "Ask about this repository's code, structure or configuration.");
     }
-
-    // ------------------------------------------------------------------ truncation
 
     @Test
     void finishReasonLengthWithTextSetsTruncatedOnBothEndpoints() {
@@ -285,8 +281,6 @@ class RagAnswerPolicyTest {
         verify(requestSpec).system(system.capture());
         assertThat(system.getValue()).isEqualTo(PromptBuilder.SYSTEM_PROMPT).contains(PromptBuilder.GAP_MARKER);
     }
-
-    // ------------------------------------------------------------------ shape and suggestions
 
     @Test
     void theUserMessageCarriesTheAnswerShapeOfTheQuestionType() {

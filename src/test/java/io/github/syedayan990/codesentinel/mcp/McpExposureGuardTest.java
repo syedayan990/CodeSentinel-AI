@@ -47,8 +47,6 @@ class McpExposureGuardTest {
                 .build();
     }
 
-    // ------------------------------------------------------------------ test tool classes
-
     static class PrivateExtraTool {
         @McpTool(name = "deleteEverything", description = "must never be exposed")
         private CallToolResult deleteEverything() {
@@ -72,8 +70,6 @@ class McpExposureGuardTest {
             return null;
         }
     }
-
-    // ------------------------------------------------------------------ name rules
 
     @Test
     void exactlyTheFourApprovedNamesPass() {
@@ -112,8 +108,6 @@ class McpExposureGuardTest {
         assertThat(McpExposureGuard.exactlyAllowed("x", names))
                 .anyMatch(p -> p.contains("duplicate tool names") && p.contains(RepositoryMcpTools.SEARCH_CODE));
     }
-
-    // ------------------------------------------------------------------ the final server
 
     @Test
     void aServerWithExactlyTheFourToolsPasses() {
@@ -156,8 +150,6 @@ class McpExposureGuardTest {
             assertThat(guard(ctx).problems()).isEmpty();
         }
     }
-
-    // ------------------------------------------------------------------ ToolCallback sources
 
     @Configuration
     static class ListOfCallbacks {

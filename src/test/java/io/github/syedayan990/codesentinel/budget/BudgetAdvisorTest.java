@@ -101,8 +101,6 @@ class BudgetAdvisorTest {
         return owner == null ? spec : spec.advisors(a -> a.param(BudgetAdvisor.USER_ID, owner));
     }
 
-    // ------------------------------------------------------------------ call
-
     @Test
     void aCallReservesBeforeTheModelAndSettlesAtTheReportedUsage() {
         FakeModel model = new FakeModel();
@@ -195,8 +193,6 @@ class BudgetAdvisorTest {
         assertThat(new BudgetAdvisor(DailyTokenLedger.DISABLED, 1000).getName()).isEqualTo("CodeSentinelBudget");
     }
 
-    // ------------------------------------------------------------------ stream
-
     @Test
     void aStreamIsSettledOnceAtTheReportedUsage() {
         FakeModel model = new FakeModel();
@@ -228,8 +224,6 @@ class BudgetAdvisorTest {
                     .isEqualTo(ledger.settlements.get(i).reservation().tokens());
         }
     }
-
-    // ------------------------------------------------------------------ unaccounted request features
 
     /** Model defaults (as application.yml or env would set them) that the reservation does not count. */
     private static List<OpenAiChatOptions> billableDefaults() {

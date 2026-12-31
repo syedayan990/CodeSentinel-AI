@@ -130,8 +130,6 @@ class AgentReviewerTest {
         });
     }
 
-    // ------------------------------------------------------------------ lifecycle
-
     @Test
     void toolRoundThenValidatedReportCompletes() {
         respond(toolCalls(new DefaultUsage(900, 40), call("c1", "readFile", "{\"path\":\"src/A.java\"}")),
@@ -199,8 +197,6 @@ class AgentReviewerTest {
                 .isEqualTo(AgentRunStatus.COMPLETED);
     }
 
-    // ------------------------------------------------------------------ step budget
-
     @Test
     void aRoundLargerThanTheRemainingStepsRunsNoToolAndFinalizesWithoutTools() {
         respond(toolCalls(new DefaultUsage(100, 10), call("c1", "readFile", "{\"path\":\"src/A.java\"}"),
@@ -245,8 +241,6 @@ class AgentReviewerTest {
                 .reduce("", String::concat);
         assertThat(responses).contains("UNKNOWN_TOOL", "INVALID_TOOL_ARGUMENTS");
     }
-
-    // ------------------------------------------------------------------ token budget
 
     @Test
     void noModelCallWhenTheFirstReservationIsUnavailable() {
@@ -306,8 +300,6 @@ class AgentReviewerTest {
                 .map(ToolResponseMessage.ToolResponse::responseData).reduce("", String::concat);
         assertThat(toolData).contains("OMITTED");   // older tool outputs were replaced, not resent in full
     }
-
-    // ------------------------------------------------------------------ failures
 
     @Test
     void modelFailureIsSafeAndCharged() {

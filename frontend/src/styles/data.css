@@ -141,8 +141,6 @@
   color: var(--danger);
 }
 
-/* ---------------------------------------------------------------- tables */
-
 .table-wrap {
   overflow-x: auto;
 }
@@ -291,8 +289,6 @@
   }
 }
 
-/* ---------------------------------------------------------------- activity feed */
-
 .feed {
   list-style: none;
   margin: 0;
@@ -334,8 +330,6 @@
   white-space: nowrap;
   padding-top: 2px;
 }
-
-/* ---------------------------------------------------------------- charts */
 
 .chart {
   position: relative;
@@ -467,8 +461,6 @@
   stroke-width: 1.5;
 }
 
-/* ---------------------------------------------------------------- welcome */
-
 .welcome {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
@@ -567,8 +559,6 @@
     font-size: 30px;
   }
 }
-
-/* ---------------------------------------------------------------- overview */
 
 /* The one thing that needs you: a card, because it is an object you act on */
 .decision-card {

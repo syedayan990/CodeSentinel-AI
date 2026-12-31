@@ -140,8 +140,6 @@ public final class BudgetGuard {
         }
     }
 
-    // ------------------------------------------------------------------ worst cases
-
     /** Worst case of ONE HTTP attempt of a call with this input bound. */
     public BigDecimal attemptWorst(CallKind kind, long inputTokenBound) {
         if (kind == CallKind.CHAT) {
@@ -176,8 +174,6 @@ public final class BudgetGuard {
     public Decision stopDecision() {
         return stop;
     }
-
-    // ------------------------------------------------------------------ resume
 
     /** Rebuild spending from the whole checkpoint history. Exactly once, before any reservation. */
     public void restoreFrom(List<Map<String, Object>> events) {
@@ -217,8 +213,6 @@ public final class BudgetGuard {
             chargeWorstUnit();   // dangling STARTED: may have been billed
         }
     }
-
-    // ------------------------------------------------------------------ before a unit
 
     /** Must pass before every unit. */
     public Decision checkUnit() {
@@ -270,8 +264,6 @@ public final class BudgetGuard {
             }
         };
     }
-
-    // ------------------------------------------------------------------ settling
 
     public synchronized void settle(Reservation r, RunResult result) {
         close(r);

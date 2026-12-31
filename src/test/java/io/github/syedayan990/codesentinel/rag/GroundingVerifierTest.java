@@ -32,8 +32,6 @@ class GroundingVerifierTest {
                         return total;
                     }""")));
 
-    // ---- supported answers ---------------------------------------------------------------
-
     @Test
     void supportedAnswerWithCitationsIsGrounded() {
         String answer = "`requireIndexedRepo` loads the repo with `findById` and filters it by `getUserId` [1]. "
@@ -75,7 +73,7 @@ class GroundingVerifierTest {
         assertThat(verifier.verify(answer, EXCERPTS)).isEqualTo(Outcome.GROUNDED);
     }
 
-    // ---- markdown-emphasised lead-ins (regression: trailing ** / * / __ / _ hid the colon) ----
+    // markdown-emphasised lead-ins (regression: trailing ** / * / __ / _ hid the colon)
 
     private static final String CITED_BODY =
             "\n`requireIndexedRepo` loads the repo with `findById` and filters it by `getUserId` [1].";
@@ -126,8 +124,6 @@ class GroundingVerifierTest {
                 + "`requireIndexedRepo` calls `auditLog` for every request [1].", EXCERPTS))
                 .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
     }
-
-    // ---- not grounded ----------------------------------------------------------------------
 
     @Test
     void answerWithoutAnyCitationIsNotGrounded() {
@@ -184,8 +180,6 @@ class GroundingVerifierTest {
         assertThat(verifier.verify("Something cited here [1].", List.of())).isEqualTo(Outcome.NO_CITATIONS);
     }
 
-    // ---- identifier helpers ------------------------------------------------------------------
-
     @Test
     void identifierExtractionAndWholeWordMatching() {
         assertThat(GroundingVerifier.identifiersIn("Call `repo.findById(id)` then getUserId and snake_case_name()"))
@@ -197,8 +191,6 @@ class GroundingVerifierTest {
         assertThat(GroundingVerifier.mentions("void apply() {}", "apply()")).isTrue();
         assertThat(GroundingVerifier.mentions("class Refund { void apply() {} }", "Refund.apply")).isTrue();
     }
-
-    // ---- the one gap line -----------------------------------------
 
     private static final String CITED = "`requireIndexedRepo` throws `REPO_NOT_INDEXED` when nothing is indexed [1].";
 
@@ -257,8 +249,6 @@ class GroundingVerifierTest {
                 .isFalse();
         assertThat(RagService.isNotFound("", false)).as("unchanged: empty output is not the gap rule").isFalse();
     }
-
-    // ---- Markdown structure --------------------------------------------------------
 
     @Test
     void shapeHeadingsAndShortHeadingsAreLabels() {

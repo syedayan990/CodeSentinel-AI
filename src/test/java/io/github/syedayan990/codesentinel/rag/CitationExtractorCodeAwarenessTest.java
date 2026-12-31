@@ -12,8 +12,6 @@ class CitationExtractorCodeAwarenessTest {
 
     private final CitationExtractor extractor = new CitationExtractor();
 
-    // ---- array indexes / subscripts -------------------------------------------------
-
     @Test
     void arrayIndexesInProseAreNotCitations() {
         String answer = "It reads arr[0], then args[1] and items[2].";
@@ -42,8 +40,6 @@ class CitationExtractorCodeAwarenessTest {
         assertThat(extractor.extract("Value of größe[1] is used.", 3)).isEmpty();
     }
 
-    // ---- inline code -----------------------------------------------------------------
-
     @Test
     void inlineCodeIsNeverParsedOrChanged() {
         String answer = "Call `args[1]` and `x[9]` and `[2]` here [1].";
@@ -58,8 +54,6 @@ class CitationExtractorCodeAwarenessTest {
 
         assertThat(extractor.extract(answer, 2)).containsExactly(2, 1);
     }
-
-    // ---- fenced code -----------------------------------------------------------------
 
     @Test
     void fencedCodeIsNeverParsedOrChangedIncludingWhitespace() {
@@ -91,7 +85,7 @@ class CitationExtractorCodeAwarenessTest {
         assertThat(extractor.sanitize(answer, 3)).isEqualTo(answer);
     }
 
-    // ---- L5: CommonMark code spans and fences ------------------------------------------
+    // L5: CommonMark code spans and fences
 
     @Test
     void fourBacktickFenceContainingATripleFenceIsOneCodeBlock() {
@@ -129,8 +123,6 @@ class CitationExtractorCodeAwarenessTest {
         assertThat(extractor.allCitedIds("Real [1] and missing [7]; code `x[9]` and arr[4].")).containsExactly(1, 7);
         assertThat(extractor.allCitedIds(null)).isEmpty();
     }
-
-    // ---- legitimate citations still work ----------------------------------------------
 
     @Test
     void singleAndGroupedCitationsAreExtracted() {

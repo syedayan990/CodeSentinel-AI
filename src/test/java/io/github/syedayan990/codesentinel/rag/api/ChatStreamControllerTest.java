@@ -220,8 +220,6 @@ class ChatStreamControllerTest {
         return parse(r.getResponse().getContentAsString());
     }
 
-    // ---- success ---------------------------------------------------------------------------
-
     @Test
     void streamsMetaTokensAndExactlyOneDoneWithFinalAnswer() throws Exception {
         when(streamSpec.chatResponse()).thenReturn(Flux.just(
@@ -308,8 +306,6 @@ class ChatStreamControllerTest {
         assertThat(body).doesNotContain(FAKE_SECRET).doesNotContain("sk-").doesNotContain("Exception");
     }
 
-    // ---- security ordering -----------------------------------------------------------
-
     @Test
     void foreignRepoIs404BeforeEmbeddingOrModelAndIsNotAnSseResponse() throws Exception {
         when(permissionFilter.requireIndexedRepo(42L, 1L)).thenThrow(
@@ -340,7 +336,7 @@ class ChatStreamControllerTest {
         verify(rateLimiter, times(1)).acquire(42L);
     }
 
-    // ---- pre-stream errors are ordinary HTTP responses ---------------------------------------
+    // pre-stream errors are ordinary HTTP responses
 
     @Test
     void invalidRequestIs400AndStartsNothing() throws Exception {
@@ -396,7 +392,7 @@ class ChatStreamControllerTest {
         verifyNoInteractions(chatClient);
     }
 
-    // ---- transport-level endings of an open stream ---------------------------------
+    // transport-level endings of an open stream
 
     /** Captures what GlobalExceptionHandler logs, to prove transport endings never reach its catch-all. */
     private static ListAppender<ILoggingEvent> captureGlobalHandlerLog() {
@@ -471,7 +467,7 @@ class ChatStreamControllerTest {
         }
     }
 
-    // ---- SseEmitterSink: wire frames and transport lifecycle -------------------------------
+    // SseEmitterSink: wire frames and transport lifecycle
 
     /** Records frames and lifecycle callbacks instead of writing to a servlet response. */
     static final class RecordingEmitter extends SseEmitter {

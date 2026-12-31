@@ -193,8 +193,6 @@ class RagChatOptionsTest {
         return sent(prompt);
     }
 
-    // ------------------------------------------------------------------ options by question type
-
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
             "explain this repo                         | OVERVIEW | 3500 | medium",
@@ -260,8 +258,6 @@ class RagChatOptionsTest {
         verify(chatModel).call(prompt.capture());
         return prompt.getValue();
     }
-
-    // ------------------------------------------------------------------ optional deep model
 
     private static final RagProperties WITH_DEEP_MODEL = new RagProperties(20, 20, 8, 60, 0.6, 24000, null, null, null,
             null, null, null, null, null, null, "gpt-5.4");

@@ -78,7 +78,7 @@ class RagTraceTest {
         assertEquals("A", t.snapshot().failureCode());
     }
 
-    // ---- issue A: logical calls are counted per invocation ----------------------------
+    // issue A: logical calls are counted per invocation
 
     @Test
     void manyUsageUpdatesOfOneStreamingInvocationAreOneCall() {

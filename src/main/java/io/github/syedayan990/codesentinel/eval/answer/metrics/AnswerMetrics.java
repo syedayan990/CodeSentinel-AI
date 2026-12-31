@@ -22,8 +22,6 @@ public final class AnswerMetrics {
     private AnswerMetrics() {
     }
 
-    // ---------------------------------------------------------------- retrieval (fallback)
-
     /** 1.0 if any relevant path is in the first k ranked paths, else 0.0. */
     public static double hitAtK(List<String> rankedPaths, Set<String> relevant, int k) {
         for (String p : topK(rankedPaths, k)) {
@@ -60,8 +58,6 @@ public final class AnswerMetrics {
         }
         return ranked.subList(0, Math.min(k, ranked.size()));
     }
-
-    // ---------------------------------------------------------------- citations
 
     /** Share of distinct cited paths that are expected or acceptable; empty when nothing is cited. */
     public static OptionalDouble citationPrecision(Collection<String> citedPaths, Set<String> expectedOrAcceptable) {
@@ -104,8 +100,6 @@ public final class AnswerMetrics {
         return found && citedPaths.stream().anyMatch(expectedOrAcceptable::contains) && mentionsAll;
     }
 
-    // ---------------------------------------------------------------- per-question aggregation
-
     /** Number of passing runs (k of n). */
     public static int kOfN(List<Boolean> runs) {
         int k = 0;
@@ -129,8 +123,6 @@ public final class AnswerMetrics {
     public static boolean consistent(List<Boolean> runs) {
         return runs.stream().distinct().count() <= 1;
     }
-
-    // ---------------------------------------------------------------- statistics
 
     /** Wilson 95% score interval for k successes out of n; [NaN, NaN] when n == 0. */
     public static double[] wilson95(long k, long n) {

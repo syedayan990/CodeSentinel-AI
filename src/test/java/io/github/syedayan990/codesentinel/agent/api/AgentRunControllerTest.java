@@ -85,8 +85,6 @@ class AgentRunControllerTest {
         return mvc.perform(post("/api/agent/runs").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
-    // ------------------------------------------------------------------ POST
-
     @Test
     void acceptedRunIs202AndIdentityComesFromTheToken() throws Exception {
         when(service.start(42L, 2L, "Review PR #3", null, 5)).thenReturn(row(AgentRunStatus.QUEUED, null));
@@ -132,8 +130,6 @@ class AgentRunControllerTest {
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
         verifyNoInteractions(service);
     }
-
-    // ------------------------------------------------------------------ GET
 
     @Test
     void ownerGetsTheRunWithSafeStepsAndTheValidatedReport() throws Exception {

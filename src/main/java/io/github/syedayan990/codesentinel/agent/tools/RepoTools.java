@@ -176,8 +176,6 @@ public final class RepoTools {
         this.output = new OutputBudget((int) Math.max(0, data));
     }
 
-    // ================================================================== tools
-
     @Tool(name = GET_PR_DIFF, description = "Returns the unified diff of the pull request under review "
             + "(possibly truncated). Only the PR bound to this review can be requested.")
     public String getPrDiff(@ToolParam(description = "Number of the pull request under review") int prNumber) {
@@ -329,8 +327,6 @@ public final class RepoTools {
         return taint.labels();
     }
 
-    // ================================================================== execution
-
     private String execute(String tool, Map<String, Object> input, Body body) {
         if (taintPersistenceFailed()) {
             return error(tool, AgentErrorCode.TOOL_FAILED);   // fail-closed: no step, no GitHub or database work
@@ -445,8 +441,6 @@ public final class RepoTools {
         f.put("error", code.name());
         return json.writeValueAsString(f);
     }
-
-    // ================================================================== helpers
 
     private static boolean isSafePath(String path) {
         try {

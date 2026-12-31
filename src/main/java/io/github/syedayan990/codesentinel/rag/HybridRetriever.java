@@ -194,8 +194,6 @@ public class HybridRetriever {
         return new CandidateFusion.Channels(vectorHits, keywordHits, identifierHits);
     }
 
-    // ---- safe parallel retrieval ----
-
     /**
      * The keyword and identifier queries of one question, started before the embedding call (they need only the
      * question text). Each runs on a bounded slot of {@link ParallelRetrieval}; a query that gets no slot runs on the
@@ -330,8 +328,6 @@ public class HybridRetriever {
         return new RetrievalResult(selected, fused.vectorHits(), fused.keywordHits(), fused.bestDistance(),
                 fused.identifierHits(), fused.channels());
     }
-
-    // ---- overview questions ----
 
     /**
      * Overview candidates, by priority: README, the {@code @SpringBootApplication} type, the build file, the
@@ -470,7 +466,7 @@ public class HybridRetriever {
         return 3;
     }
 
-    // ---- single-signal paths (production SQL; used by retrieve and by the benchmark) ----
+    // single-signal paths (production SQL; used by retrieve and by the benchmark)
 
     private static void requireValidVector(float[] questionVector) {
         // Same constant the indexer enforces for stored embeddings (vector(1536) in V3).
@@ -557,7 +553,7 @@ public class HybridRetriever {
         return out;
     }
 
-    // ---- repository-scoped evidence for the not-found gate ----------------------
+    // repository-scoped evidence for the not-found gate
 
     static final String EVIDENCE_TOTAL_SQL = """
             SELECT count(*)

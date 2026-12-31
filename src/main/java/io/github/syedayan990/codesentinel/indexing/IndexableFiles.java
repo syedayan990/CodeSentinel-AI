@@ -229,8 +229,6 @@ public final class IndexableFiles {
         }
     }
 
-    // ------------------------------------------------------------------ rules
-
     private static boolean excludedDirectory(String[] segments) {
         boolean insideSrc = false;
         for (int i = 0; i < segments.length - 1; i++) {

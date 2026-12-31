@@ -85,8 +85,6 @@ public class GitHubPrClient {
         return f;
     }
 
-    // ------------------------------------------------------------------ records
-
     /** A PR snapshot. Reviews bind to {@code headSha} and {@code baseSha}. */
     public record PullRequest(int number, String state, String headSha, String baseSha, String baseRef,
                               Integer changedFiles) {
@@ -121,8 +119,6 @@ public class GitHubPrClient {
     @JsonIgnoreProperties(ignoreUnknown = true)
     record FileDto(String filename, String status) {
     }
-
-    // ------------------------------------------------------------------ operations
 
     public PullRequest getPullRequest(long userId, String fullName, int number) {
         URI uri = uri(fullName, "pulls", String.valueOf(positive(number)));
@@ -247,8 +243,6 @@ public class GitHubPrClient {
         }
         return now;
     }
-
-    // ------------------------------------------------------------------ helpers
 
     static boolean validSha(String sha) {
         return sha != null && SHA.matcher(sha).matches();

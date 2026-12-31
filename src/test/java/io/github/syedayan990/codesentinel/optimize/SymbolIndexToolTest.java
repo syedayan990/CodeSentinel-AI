@@ -114,8 +114,6 @@ class SymbolIndexToolTest {
                 null)))).startsWith("`Owner` is an interface");
     }
 
-    // ------------------------------------------------------------------ lookup limits (fail closed)
-
     private static final String SHA = "0123456789abcdef0123456789abcdef01234567";
     private static final long USER = 7L;
 
@@ -227,8 +225,6 @@ class SymbolIndexToolTest {
         assertThat(answer.citations()).allMatch(c -> c.url().contains("/blob/" + SHA + "/"));
         assertThat(answer.text()).contains("[1]").contains("[2]");
     }
-
-    // ------------------------------------------------------------------ Markdown-safe paths
 
     @Test
     void aPathWithBackticksAndLineBreaksStaysInsideOneCodeSpanOnOneLine() {
