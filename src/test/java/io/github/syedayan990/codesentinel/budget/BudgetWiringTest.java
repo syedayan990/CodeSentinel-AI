@@ -9,6 +9,7 @@ import io.github.syedayan990.codesentinel.agent.AgentRunService;
 import io.github.syedayan990.codesentinel.agent.TokenBudget;
 import io.github.syedayan990.codesentinel.indexing.ChunkEmbedder;
 import io.github.syedayan990.codesentinel.rag.RagService;
+import io.github.syedayan990.codesentinel.rag.image.ImageReader;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.metadata.DefaultUsage;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +49,9 @@ class BudgetWiringTest {
                 AgentRunService.class, ActionRunService.class)) {
             assertThat(autowired(type).getParameterTypes()).as(type.getSimpleName()).contains(DailyTokenLedger.class);
         }
+        // ImageReader has a single constructor, which Spring uses without @Autowired
+        assertThat(ImageReader.class.getConstructors()).as("ImageReader").singleElement()
+                .satisfies(c -> assertThat(c.getParameterTypes()).contains(DailyTokenLedger.class));
     }
 
     @Test
@@ -81,6 +85,7 @@ class BudgetWiringTest {
                 "AgentReviewer.java",              // metered: run budget + daily reservation per call
                 "AgentActionDrafter.java",         // metered: run budget + daily reservation per call
                 "RagService.java",                 // embedding metered here; chat via BudgetAdvisor (fail closed)
+                "ImageReader.java",                // metered: daily reservation before the call, settled in finally
                 "ChunkEmbedder.java",              // EXCLUDED: repository indexing (bounded by app.indexing.*)
                 "EmbeddingStartupCheck.java");     // EXCLUDED: opt-in operator startup check, off by default
     }
