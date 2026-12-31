@@ -43,6 +43,15 @@ class ChatRequestValidationTest {
     }
 
     @Test
+    void imageTextIsOptionalAtMost2000CharactersAndBlankMeansNone() {
+        assertThat(new ChatRequest(1L, "Why does this fail?").imageText()).isNull();
+        assertThat(new ChatRequest(1L, "Why does this fail?", null, "  \n").imageText()).isNull();
+        assertThat(invalidFields(new ChatRequest(1L, "Why does this fail?", null, "x".repeat(2000)))).isEmpty();
+        assertThat(invalidFields(new ChatRequest(1L, "Why does this fail?", null, "x".repeat(2001))))
+                .containsExactly("imageText");
+    }
+
+    @Test
     void missingRepoId() {
         assertThat(invalidFields(new ChatRequest(null, "How are refunds handled?"))).containsExactly("repoId");
     }

@@ -23,7 +23,9 @@ import { sendWithSession } from './authSession';
  * Resolves with {terminal: 'done' | 'error' | null}; null means the stream ended without either,
  * which the caller must treat as an interrupted answer.
  */
-export async function streamChat({ repoId, question, history, signal, onStatus, onMeta, onToken, onDone, onError }) {
+export async function streamChat({
+  repoId, question, history, imageText, signal, onStatus, onMeta, onToken, onDone, onError,
+}) {
   if (!getAccessToken()) throw noSessionError();
 
   // An expired access token gets one silent refresh and the request is sent once more (a 401 is answered
@@ -39,8 +41,13 @@ export async function streamChat({ repoId, question, history, signal, onStatus, 
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        // history (earlier turns of a follow-up) only when there is any: a first question sends none
-        body: JSON.stringify(Array.isArray(history) && history.length ? { repoId, question, history } : { repoId, question }),
+        // history (earlier turns of a follow-up) and imageText (read from an attached image) only when present
+        body: JSON.stringify({
+          repoId,
+          question,
+          ...(Array.isArray(history) && history.length ? { history } : {}),
+          ...(imageText ? { imageText } : {}),
+        }),
       }),
     );
   } catch (error) {

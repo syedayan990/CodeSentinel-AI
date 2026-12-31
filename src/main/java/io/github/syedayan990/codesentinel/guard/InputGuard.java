@@ -161,6 +161,26 @@ public final class InputGuard {
         }
     }
 
+    public static final String IMAGE_TEXT_MESSAGE =
+            "The image contains text that tries to give the assistant instructions, so it wasn't used.";
+
+    /**
+     * For text read from an image the user attached: when it is read, and again when it is sent with a question.
+     * Null or blank passes.
+     */
+    public static void checkImageText(String imageText) {
+        if (imageText == null || imageText.isBlank()) {
+            return;
+        }
+        Verdict v = evaluate(imageText, false);
+        if (v.blocked()) {
+            log.warn("Blocked image text: categories={} hiddenText={} layer={}",
+                    v.categories(), v.hiddenText(), v.layerTag());
+            listener.blocked(v.layerTag(), "image");
+            throw new ApiException(HttpStatus.BAD_REQUEST, CODE, IMAGE_TEXT_MESSAGE);
+        }
+    }
+
     /**
      * For agent goals; {@code writeContext} for runs that may propose a GitHub write.
      */

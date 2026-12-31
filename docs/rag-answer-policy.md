@@ -21,7 +21,7 @@ settings control it, and what an operator can do by hand.
 4. **Answers are shaped by question type**: Markdown headings, numbered steps, lists and tables, depending
    on what was asked (section 1a). Headings and bold labels are labels; every fact still carries its citation.
 
-The prompt version is `answer-policy-v5` (`PromptBuilder.PROMPT_VERSION`). It is part of every
+The prompt version is `answer-policy-v6` (`PromptBuilder.PROMPT_VERSION`). It is part of every
 answer-cache key and of the retrieval benchmark fingerprint, so answers produced under an older prompt are never
 served.
 
@@ -136,7 +136,7 @@ its chip once it is complete, so chips never flicker. Settings → "Show citatio
 numbered pills, placed after the sentence's final punctuation. The Sources row adds the folder when two cited files
 share a name (`Analytics-Service/pom.xml`). Copy answer, the gap note and the evidence panel are unchanged.
 
-**Prompt `answer-policy-v5`** (part of every cache key). Each shape lists its exact headings
+**Prompt `answer-policy-v6`** (part of every cache key). Each shape lists its exact headings
 separately and literally (`### Purpose`, `### Architecture`, … with no trailing period) and keeps the content
 guidance apart, marked "do not copy any of it into a heading"; the page also drops a trailing period from a heading.
 The gap-line marker `Not shown in the indexed code:` must always be written in English, even in a Hinglish answer;
@@ -198,7 +198,7 @@ Every key can also be set with Spring's relaxed environment binding (for example
 | `app.rag.query-rewrite.enabled` | `true` | `APP_RAG_QUERY_REWRITE_ENABLED` | Search-query rewrite for Hinglish / term-less / follow-up questions. |
 | `app.rag.query-rewrite.model` | `gpt-5.4-nano` | – | Model of the rewrite only. |
 | `app.rag.query-rewrite.max-completion-tokens` | `150` | – | 1..1000. Reserved per rewrite. |
-| `app.rag.query-rewrite.reasoning-effort` | `minimal` | – | Empty = not sent (for a model that rejects it). |
+| `app.rag.query-rewrite.reasoning-effort` | `low` | – | Empty = not sent (for a model that rejects it). |
 | `app.rag.query-rewrite.timeout` | `5s` | – | 100ms..30s; on timeout the original question is used. |
 | `app.budget.daily-tokens-per-user` | `600000` | `APP_DAILY_TOKENS_PER_USER` | Daily token budget per user. |
 | `app.optimization.enabled` | `true` | `APP_OPTIMIZATION_ENABLED` | Master switch of all cost / latency optimizations. |
@@ -317,6 +317,10 @@ It is one layer. The protections that actually bound the damage are:
 Nothing is stored server-side. Earlier questions pass the input guard; earlier answers lose their `[n]` markers and
 have credentials masked; the prompt shows them inside `<conversation>` as context only (never evidence, never
 citable).
+
+`ChatRequest.imageText` (optional, ≤ 2000): text read from an attached image. It passes the input guard, joins the
+retrieval text, and appears in an `<image_text>` block just before the question (rule 11: context only, never
+evidence, untrusted). Image questions skip the answer caches and the symbol index, and follow-ups do not carry it.
 
 ## 7. Operations
 

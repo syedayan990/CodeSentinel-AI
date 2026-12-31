@@ -184,7 +184,15 @@ export const Turn = memo(function Turn({
     <article className="turn" aria-busy={live}>
       <div className="turn-question">
         <Avatar src={identity?.avatarUrl} name={identity?.name} login={identity?.login} demo={isDemo} size={30} />
-        <p className="turn-question-text">{turn.question}</p>
+        <div className="turn-question-body">
+          {turn.image?.preview ? (
+            <img className="turn-image" src={turn.image.preview} alt={`Attached image: ${turn.image.name}`} />
+          ) : (
+            // after a reload only the name is known
+            turn.image?.name && <span className="turn-image-name">Image: {turn.image.name}</span>
+          )}
+          <p className="turn-question-text">{turn.question}</p>
+        </div>
       </div>
 
       <div className={`turn-answer${groundClass}`}>

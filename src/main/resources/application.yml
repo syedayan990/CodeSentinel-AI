@@ -26,6 +26,13 @@ spring:
     async:
       request-timeout: 130s
 
+  # The only upload is an image for the question box (ImageValidator also refuses more than 4 MB).
+  # The reverse proxy allows 10 MB, so these limits are the ones that apply.
+  servlet:
+    multipart:
+      max-file-size: 4MB
+      max-request-size: 5MB
+
   security:
     oauth2:
       client:
@@ -207,7 +214,8 @@ app:
       enabled: ${APP_RAG_QUERY_REWRITE_ENABLED:true}
       model: gpt-5.4-nano
       max-completion-tokens: 150
-      reasoning-effort: minimal
+      # the live check got HTTP 400 for "minimal"; low is accepted
+      reasoning-effort: low
       timeout: 5s
 
     # Streaming chat
@@ -343,7 +351,22 @@ codesentinel:
       model: gpt-5.4-nano
       timeout: 1500ms
       max-completion-tokens: 64
-      reasoning-effort: minimal
+      # the live check got HTTP 400 for "minimal"; low is accepted
+      reasoning-effort: low
+  # Reading an image (screenshot, UI, diagram) into the question box. OFF by default. The image is sent to the model
+  # provider once to read its text and is never stored; that text goes with the user's question as untrusted context.
+  # Metered on the daily budget (operation image_read) and limited by the chat rate limit.
+  multimodal:
+    image:
+      enabled: ${CODESENTINEL_IMAGE_INPUT_ENABLED:false}
+      model: ${CODESENTINEL_IMAGE_MODEL:gpt-5.4-mini}
+      # Tokens reserved for the image itself, settled at the provider-reported usage afterwards. Images are sent at
+      # most 2048 px on a side: about 1,450 tokens on tile-priced models, up to about 3,800 on patch-priced ones.
+      # gpt-4o-mini bills about 48,000 tokens per image; raise this before using it.
+      max-image-tokens: 4000
+      max-completion-tokens: 1500
+      # gpt-5.4-mini rejects "minimal" for image input
+      reasoning-effort: low
   # How repository access works. oauth (default) = the signed-in user OAuth token, exactly as before.
   # app = the CodeSentinel GitHub App: per-repository, per-permission installation tokens of at most one hour
   # (docs/github-app.md). Sign-in is GitHub OAuth in both modes. The private key comes only from the environment.

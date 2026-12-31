@@ -295,7 +295,7 @@ class OptimizationHttpIT {
         assertThat(openAi.embeddingCalls.get()).isEqualTo(embeds + 1);
         assertThat(usedToday()).as("a cache hit charges nothing").isEqualTo(usedAfterFirst);
         // Keys carry the prompt version
-        assertThat(redis.keys("codesentinel:cache:answer:v2:answer-policy-v5:" + repoId + ":*")).hasSize(1);
+        assertThat(redis.keys("codesentinel:cache:answer:v2:answer-policy-v6:" + repoId + ":*")).hasSize(1);
         evidence.add("Exact cache: first ask answeredBy=llm (routed to " + CHEAP_MODEL + "), repeat answeredBy=cache, "
                 + "model calls +0, embeddings +0, budget used +0");
     }

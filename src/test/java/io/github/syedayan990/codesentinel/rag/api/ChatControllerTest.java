@@ -159,6 +159,22 @@ class ChatControllerTest {
     }
 
     @Test
+    void imageTextIsPassedOnSeparatelyFromTheQuestion() throws Exception {
+        when(ragService.ask(42L, 1L, "Why does this fail?", List.of(), "Text in image:\nNPE")).thenReturn(answer());
+
+        postChat("{\"repoId\":1,\"question\":\"Why does this fail?\",\"imageText\":\"Text in image:\\nNPE\"}")
+                .andExpect(status().isOk());
+
+        verify(ragService).ask(42L, 1L, "Why does this fail?", List.of(), "Text in image:\nNPE");
+    }
+
+    @Test
+    void tooLongImageTextIs400() throws Exception {
+        expectValidationError("{\"repoId\":1,\"question\":\"Why?\",\"imageText\":\"" + "x".repeat(2001) + "\"}",
+                "imageText");
+    }
+
+    @Test
     void boundaryLengthsAreAccepted() throws Exception {
         when(ragService.ask(anyLong(), anyLong(), anyString(), anyList())).thenReturn(answer());
 

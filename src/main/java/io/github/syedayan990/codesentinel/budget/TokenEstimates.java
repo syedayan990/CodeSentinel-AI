@@ -72,6 +72,16 @@ public final class TokenEstimates {
         return total;
     }
 
+    /**
+     * Upper bound for a request that also carries images. Image bytes say nothing about what the provider bills
+     * for an image, so each one is counted at {@code perImageTokens}, a configured bound.
+     */
+    public static long upperBoundWithImages(List<Message> messages, int images, long perImageTokens,
+                                            long maxOutputTokens) {
+        return upperBound(messages, List.of(), maxOutputTokens)
+                + (long) Math.max(0, images) * Math.max(0, perImageTokens);
+    }
+
     /** Upper bound for a request whose tools are given as callbacks (the agent loops). */
     public static long upperBoundForCallbacks(List<Message> messages, Collection<? extends ToolCallback> tools,
                                               long maxOutputTokens) {

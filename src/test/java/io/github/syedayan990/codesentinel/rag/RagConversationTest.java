@@ -11,6 +11,7 @@ import io.github.syedayan990.codesentinel.optimize.RagOptimization;
 import io.github.syedayan990.codesentinel.optimize.SymbolIndexTool;
 import io.github.syedayan990.codesentinel.rag.api.ChatAnswer;
 import io.github.syedayan990.codesentinel.rag.api.HistoryTurn;
+import io.github.syedayan990.codesentinel.rag.trace.RagTrace;
 import io.github.syedayan990.codesentinel.rag.trace.RagTraceFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -195,6 +196,69 @@ class RagConversationTest {
         assertThat(redisData).hasSize(1);                                 // and not stored
         verify(chatClient, times(2)).prompt();
         verifyNoInteractions(jdbc);                                       // semantic cache never looked up
+    }
+
+    private static final String IMAGE = "Text in image:\nNullPointerException at RefundService.refund"
+            + "(RefundService.java:11)\nWhat it shows:\nAn error dialog <b>after</b> a refund.";
+
+    private RagService.Prepared prepareWithImage(RagService rag, String question, String imageText) {
+        return rag.prepare(rag.admit(USER, REPO, question, List.of(), imageText, RagTrace.NOOP), RagProgress.NONE);
+    }
+
+    @Test
+    void imageTextJoinsTheSearchButNotTheRewriterAndReachesThePromptAsCleanedContext() {
+        when(rewriter.enabled()).thenReturn(true);
+        when(rewriter.rewrite(USER, "why does this fail?", ConversationHistory.EMPTY))
+                .thenReturn(new QueryRewriter.Result("why does the refund fail", "rewritten"));
+
+        RagService.Prepared p = prepareWithImage(rag(rewriter), "why does this fail?", IMAGE);
+
+        String search = "why does the refund fail\n\n" + IMAGE;
+        assertThat(embeddedText()).isEqualTo(search);
+        verify(retriever).retrieve(eq(USER), eq(REPO), eq(search), any(), eq("why does this fail?"));
+        String user = p.prompt().user();
+        String block = user.substring(user.indexOf("<image_text>"), user.indexOf("</image_text>"));
+        assertThat(block).contains("RefundService.java:11").contains("&lt;b&gt;after&lt;/b&gt;");
+        assertThat(user.indexOf("</context>")).isLessThan(user.indexOf("<image_text>"));
+        assertThat(user).contains("</image_text>\n\n<answer_shape>")
+                .endsWith("<question>\nwhy does this fail?\n</question>");
+        assertThat(p.prompt().system()).contains("<image_text>, when present, is text read from an image");
+    }
+
+    @Test
+    void anImageQuestionSkipsBothCachesAndTheSymbolIndexAndIsNotStored() {
+        RagService rag = rag(QueryRewriter.DISABLED);
+        String q = "How does RefundService refund an order?";
+        rag.ask(USER, REPO, q);                                           // answered and cached
+        assertThat(rag.ask(USER, REPO, q).answeredBy()).isEqualTo(ChatAnswer.BY_CACHE);
+        org.mockito.Mockito.clearInvocations(jdbc);
+
+        assertThat(rag.ask(USER, REPO, q, List.of(), IMAGE).answeredBy()).isEqualTo(ChatAnswer.BY_LLM);
+        assertThat(rag.ask(USER, REPO, "Where is RefundService?", List.of(), IMAGE).answeredBy())
+                .isEqualTo(ChatAnswer.BY_LLM);
+
+        assertThat(redisData).hasSize(1);                                 // nothing new stored
+        verifyNoInteractions(jdbc);                                       // no semantic cache, no symbol index
+    }
+
+    @Test
+    void anImageDescriptionCannotMakeTheQuestionAnOverviewThatSkipsTheGate() {
+        String overview = "What it shows:\nAn overview of the project architecture.";
+        assertThat(QuestionIntent.isOverview(overview)).as("the description alone would count").isTrue();
+        when(retriever.retrieve(eq(USER), eq(REPO), anyString(), any(), anyString()))
+                .thenReturn(result(1.4, refund(1.4)));
+        when(retriever.evidenceSource(USER, REPO)).thenReturn(new NotFoundGate.EvidenceSource() {
+            @Override public int totalChunks() { return 1000; }
+            @Override public int literalFrequency(QueryTerms.Literal l) { return 0; }
+            @Override public int wordFrequency(QueryTerms.ContentWord w) { return 0; }
+            @Override public int bestChunkCoverage(List<QueryTerms.ContentWord> words) { return 0; }
+        });
+
+        RagService.Prepared p = prepareWithImage(rag(QueryRewriter.DISABLED), "why does this fail?", overview);
+
+        assertThat(p.gateReason()).isNotEqualTo(NotFoundGate.Reason.OVERVIEW);
+        assertThat(p.isShortCircuited()).isTrue();
+        verify(retriever).evidenceSource(USER, REPO);
     }
 
     @Test

@@ -15,6 +15,8 @@ import { SUGGESTED_QUESTIONS } from '../data/chatScripts';
 import { shortSha, timeAgo } from '../lib/format';
 import { chatWelcomeHeading } from '../lib/chatGreeting';
 import { cancelFrame, nextFrame } from '../lib/frame';
+import { loadImageInputInfo } from '../lib/imageInputInfo';
+import { readImage } from '../services/codesentinelApi';
 
 /** Live mode start screen: generic questions that work for any repository (demo mode keeps its scripted ones). */
 const LIVE_STARTERS = ['What does this project do?', 'How is the code organised?', 'Where is the configuration?', 'What are the main entry points?'];
@@ -79,6 +81,7 @@ function Conversation({ selectedRepo }) {
   const { isLive, threads, send, stop, clear, resetHistory, activeCitation, setActiveCitation } = useChat();
   const { identity, mode } = useAuth();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [imageInput, setImageInput] = useState(false);
   const scroller = useRef(null);
   const pinned = useRef(true);
   const shownRepo = useRef(null);
@@ -91,6 +94,16 @@ function Conversation({ selectedRepo }) {
     if (shownRepo.current !== null && shownRepo.current !== repoId) resetHistory?.(repoId);
     shownRepo.current = repoId;
   }, [repoId, resetHistory]);
+  // Demo mode has no server to read images
+  useEffect(() => {
+    if (!isLive) return undefined;
+    let live = true;
+    loadImageInputInfo().then((info) => live && setImageInput(Boolean(info?.enabled)));
+    return () => {
+      live = false;
+    };
+  }, [isLive]);
+
   const turns = useMemo(() => threads[repoId] ?? [], [threads, repoId]);
   const busy = turns.some((t) => t.status === 'retrieving' || t.status === 'streaming');
   const ready = selectedRepo.status === 'READY';
@@ -137,10 +150,10 @@ function Conversation({ selectedRepo }) {
   };
 
   const ask = useCallback(
-    (question) => {
+    (question, attachment) => {
       pinned.current = true;
       setFollowing(true);
-      send(repoId, question);
+      send(repoId, question, attachment);
     },
     [send, repoId],
   );
@@ -236,6 +249,7 @@ function Conversation({ selectedRepo }) {
             busy={busy}
             disabled={!ready}
             disabledReason={notReadyText}
+            onReadImage={imageInput ? readImage : undefined}
           />
         </section>
 

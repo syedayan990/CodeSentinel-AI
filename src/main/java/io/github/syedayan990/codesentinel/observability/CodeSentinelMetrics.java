@@ -64,7 +64,7 @@ public class CodeSentinelMetrics {
     public static final String GUARD_BLOCKED = "codesentinel.guard.blocked";
     public static final String GUARD_CLASSIFIER = "codesentinel.guard.classifier";
     static final Set<String> GUARD_LAYERS = Set.of("regex", "normalized", "decoded", "classifier", "hidden_text");
-    static final Set<String> GUARD_SURFACES = Set.of("question", "thread", "goal");
+    static final Set<String> GUARD_SURFACES = Set.of("question", "thread", "goal", "image");
     static final Set<String> CLASSIFIER_OUTCOMES = Set.of("injection", "safe", "error", "timeout", "budget", "busy");
 
     public static final String OUTCOME_OK = "ok";
@@ -74,8 +74,13 @@ public class CodeSentinelMetrics {
     static final Set<String> ANSWERED_BY = Set.of(ChatAnswer.BY_LLM, ChatAnswer.BY_NOT_FOUND_GATE,
             ChatAnswer.BY_CACHE, ChatAnswer.BY_SEMANTIC_CACHE, ChatAnswer.BY_SYMBOL_INDEX);
     static final Set<String> CHANNELS = Set.of(CHANNEL_SYNC, CHANNEL_STREAM);
+    /** Reading an image into the question box (its own budget operation). */
+    public static final String OP_IMAGE_READ = "image_read";
+    public static final String IMAGE_READS = "codesentinel.image.reads";
+    static final Set<String> IMAGE_READ_OUTCOMES = Set.of("read", "no_content", "blocked", "invalid_image",
+            "too_large", "budget", "rate_limited", "provider_error");
     static final Set<String> OPERATIONS = Set.of(OP_CHAT, OP_REVIEW, OP_ACTION_DRAFT, OP_EMBEDDING, OP_QUERY_REWRITE,
-            OP_GUARD_CLASSIFIER);
+            OP_GUARD_CLASSIFIER, OP_IMAGE_READ);
     static final Set<String> MCP_TOOLS = Set.of("listRepos", "searchCode", "findSymbol", "readFileLines");
     static final Set<String> OUTCOMES = Set.of(OUTCOME_OK, OUTCOME_DENIED, OUTCOME_ERROR);
 
@@ -164,6 +169,19 @@ public class CodeSentinelMetrics {
                     .increment();
         } catch (RuntimeException e) {
             log.debug("guard classifier metric not recorded: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    /** One image read by outcome. Fixed values only; never the image or its text. */
+    public void imageRead(String outcome) {
+        try {
+            Counter.builder(IMAGE_READS)
+                    .description("Images read into the question box by outcome")
+                    .tag("outcome", known(outcome, IMAGE_READ_OUTCOMES))
+                    .register(registry)
+                    .increment();
+        } catch (RuntimeException e) {
+            log.debug("image read metric not recorded: {}", e.getClass().getSimpleName());
         }
     }
 

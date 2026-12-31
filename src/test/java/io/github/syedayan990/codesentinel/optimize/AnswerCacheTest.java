@@ -130,7 +130,7 @@ class AnswerCacheTest {
         assertThat(cache.exact(repo, "What does OwnerController.processFindForm render?")).isEmpty();
         assertThat(store.keySet()).singleElement().satisfies(k -> {
             // The prompt version is part of the key
-            assertThat(k).startsWith("codesentinel:cache:answer:v2:answer-policy-v5:10:" + SHA + ":");   // Payload v2, prompt v3
+            assertThat(k).startsWith("codesentinel:cache:answer:v2:answer-policy-v6:10:" + SHA + ":");   // Payload v2, prompt v3
             assertThat(k).doesNotContainIgnoringCase("processfindform");          // never the question text
         });
     }
@@ -216,7 +216,7 @@ class AnswerCacheTest {
                 .contains("ac.expires_at > now()");
         verify(redis, never()).delete(anyString());
         // and the exact key carries the prompt version too, so answers of the old prompt are unreachable
-        assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v5:");   // cache format v2
+        assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v6:");   // cache format v2
     }
 
     @Test

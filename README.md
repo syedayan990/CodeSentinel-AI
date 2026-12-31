@@ -60,6 +60,8 @@ CodeSentinel is built around the opposite defaults:
 - Grounded answers with file and line citations, streamed over Server-Sent Events with live progress steps
 - Follow-up questions with conversation context; Hinglish questions are rewritten into English search queries
 - Voice input in English (India) or Hindi: speech becomes editable text in the question box, never sent on its own
+- Attach an image (screenshot, UI, diagram) and ask about it: the image is read once, and its text and description
+  guide the search and the answer
 - Repository overview answers built from a generated repository map
 - Evidence panel showing what was retrieved and why the answer was (or was not) produced
 
@@ -159,6 +161,9 @@ sequenceDiagram
   limits on chat and indexing.
 - **Deployment.** The backend and its management port are reachable only through the reverse proxy
   ([docs/deployment.md](docs/deployment.md)).
+- **Image input.** Off unless enabled. The image goes to the model provider once, only to read its text, and is
+  never stored or logged. The read text is sent with the question as separate, untrusted context: it is never shown
+  as or merged into the question, and the input guard checks it when it is read and again when it is sent.
 - **Voice input.** Speech recognition runs in the browser. Chrome and Edge send the audio to the browser vendor's
   speech service; CodeSentinel never receives or stores audio. The text appears in the question box, where the user
   can read and edit it before sending.
@@ -250,6 +255,9 @@ Every key is listed with a comment in [.env.example](.env.example). The most use
 | `JWT_EXPIRY` / `AUTH_REFRESH_TTL` | 15m / 7d | Access token / refresh token lifetime |
 | `CODESENTINEL_GITHUB_AUTH_MODE` | `oauth` | `app` switches repository access to the GitHub App |
 | `CODESENTINEL_GUARD_CLASSIFIER_ENABLED` | `false` | Optional model classifier for suspicious input |
+| `CODESENTINEL_IMAGE_INPUT_ENABLED` | `false` | Image input in chat (attach, paste or drop a PNG or JPEG) |
+| `CODESENTINEL_IMAGE_MODEL` | `gpt-5.4-mini` | Model that reads images; it must accept image input |
+| `codesentinel.multimodal.image.max-image-tokens` | 4000 | Tokens reserved per image before the call, settled at the reported usage (raise it for models that bill images higher, such as gpt-4o-mini) |
 
 Models used by default: `gpt-5.4-mini` for answers, `gpt-5.4-nano` for query rewriting, `text-embedding-3-small` for
 embeddings.
@@ -333,7 +341,7 @@ eval/                              evaluation datasets, pricing tables and repor
 - Voice input is not available in Firefox, which does not support the Web Speech API.
 
 **Roadmap**
-- Ask questions by voice (done) or with a screenshot of an error (planned)
+- Ask questions by voice or with an image (done)
 - Measure the semantic cache and the model router on a real workload
 - GitHub App installations on organisations
 - A hosted demo

@@ -313,12 +313,17 @@ public class RagService {
      * checked and cleaned ({@link ConversationHistory#of}); nothing is stored.
      */
     public ChatAnswer ask(Long userId, Long repoId, String question, List<HistoryTurn> history) {
+        return ask(userId, repoId, question, history, (String) null);
+    }
+
+    /** With text read from an image the user attached: untrusted context that also guides retrieval. */
+    public ChatAnswer ask(Long userId, Long repoId, String question, List<HistoryTurn> history, String imageText) {
         RagTrace trace = traces.start(Endpoint.CHAT);
         if (!trace.enabled()) {
-            return ask(userId, repoId, question, history, trace);
+            return ask(userId, repoId, question, history, imageText, trace);
         }
         try {
-            return ask(userId, repoId, question, history, trace);
+            return ask(userId, repoId, question, history, imageText, trace);
         } catch (RuntimeException e) {
             RagTraceFactory.recordEscaped(trace, e);
             throw e;
@@ -336,8 +341,13 @@ public class RagService {
     }
 
     ChatAnswer ask(Long userId, Long repoId, String question, List<HistoryTurn> history, RagTrace trace) {
+        return ask(userId, repoId, question, history, null, trace);
+    }
 
-        Prepared prepared = prepare(userId, repoId, question, history, trace);
+    private ChatAnswer ask(Long userId, Long repoId, String question, List<HistoryTurn> history, String imageText,
+                           RagTrace trace) {
+
+        Prepared prepared = prepare(admit(userId, repoId, question, history, imageText, trace), RagProgress.NONE);
 
         if (prepared.isShortCircuited()) {
             return answered(prepared.notFoundAnswer());
@@ -482,9 +492,15 @@ public class RagService {
      * the stream starts, so their HTTP status codes are unchanged. Starts the stream's trace.
      */
     public Admission admitStream(Long userId, Long repoId, String question, List<HistoryTurn> history) {
+        return admitStream(userId, repoId, question, history, null);
+    }
+
+    /** {@link #admitStream(Long, Long, String, List)} with text read from an attached image. */
+    public Admission admitStream(Long userId, Long repoId, String question, List<HistoryTurn> history,
+                                 String imageText) {
         RagTrace trace = traces.start(Endpoint.CHAT_STREAM);
         try {
-            return admit(userId, repoId, question, history, trace);
+            return admit(userId, repoId, question, history, imageText, trace);
         } catch (RuntimeException e) {
             if (trace.enabled()) {
                 RagTraceFactory.recordEscaped(trace, e);
@@ -519,17 +535,19 @@ public class RagService {
         final Long repoId;
         final String question;
         final ConversationHistory history;
+        final String imageText;
         final Repo repo;
         final long startNanos;
         final long mark;
         final RagTrace trace;
 
-        Admission(Long userId, Long repoId, String question, ConversationHistory history, Repo repo, long startNanos,
-                  long mark, RagTrace trace) {
+        Admission(Long userId, Long repoId, String question, ConversationHistory history, String imageText, Repo repo,
+                  long startNanos, long mark, RagTrace trace) {
             this.userId = userId;
             this.repoId = repoId;
             this.question = question;
             this.history = history;
+            this.imageText = imageText == null || imageText.isBlank() ? null : imageText;
             this.repo = repo;
             this.startNanos = startNanos;
             this.mark = mark;
@@ -559,6 +577,11 @@ public class RagService {
      * and every earlier question) and repository ownership / indexed state. Fast, no paid call.
      */
     Admission admit(Long userId, Long repoId, String question, List<HistoryTurn> rawHistory, RagTrace trace) {
+        return admit(userId, repoId, question, rawHistory, null, trace);
+    }
+
+    Admission admit(Long userId, Long repoId, String question, List<HistoryTurn> rawHistory, String imageText,
+                    RagTrace trace) {
 
         long startNanos = System.nanoTime();
 
@@ -581,6 +604,7 @@ public class RagService {
             if (guardClassifier != null) {
                 guardClassifier.check(question, userId, earlier.isEmpty() ? "question" : "thread");
             }
+            InputGuard.checkImageText(imageText);
         } catch (ApiException e) {
             if (tracing) {
                 traceFailure(trace, e.getCode(), Outcome.FAILED);
@@ -603,7 +627,7 @@ public class RagService {
             mark = stage(trace, Stage.PERMISSION, mark);
             trace.repository(repo.getId(), repo.getLastIndexedSha());
         }
-        return new Admission(userId, repoId, question, history, repo, startNanos, mark, trace);
+        return new Admission(userId, repoId, question, history, imageText, repo, startNanos, mark, trace);
     }
 
     /**
@@ -617,6 +641,8 @@ public class RagService {
         final Long repoId = admission.repoId;
         final String question = admission.question;
         final ConversationHistory history = admission.history;
+        final String imageText = admission.imageText;
+        final boolean image = imageText != null;
         final Repo repo = admission.repo;
         final long startNanos = admission.startNanos;
         final RagTrace trace = admission.trace;
@@ -628,9 +654,13 @@ public class RagService {
         // "where is X?" question. Neither reserves budget: no provider call is made.
         // A follow-up depends on the earlier turns, so neither answer cache is used for it (no lookup,
         // and finalizeAnswer does not store it).
-        Optional<ChatAnswer> early = exactCacheOrSymbolIndex(userId, repo, question, startNanos, history.isEmpty());
-        if (early.isPresent()) {
-            return shortCircuit(userId, repoId, question, repo, early.get(), startNanos, trace);
+        // Neither route sees the image: an answer cached or looked up for the words alone could ignore it.
+        if (!image) {
+            Optional<ChatAnswer> early =
+                    exactCacheOrSymbolIndex(userId, repo, question, startNanos, history.isEmpty());
+            if (early.isPresent()) {
+                return shortCircuit(userId, repoId, question, repo, early.get(), startNanos, trace);
+            }
         }
 
         // Issues 8 and 9: the text used for retrieval (embedding, keyword / identifier queries, overview intent and
@@ -646,18 +676,22 @@ public class RagService {
         }
         progress.searching();
 
+        // The image's text goes into the search unchanged, so class names, file names and stack frames in it find
+        // their code. The rewriter never sees it; the overview decision, answer shape and routing stay question-only.
+        String searchText = image ? retrievalQuestion + "\n\n" + imageText : retrievalQuestion;
+
         // Keyword + identifier SQL on bounded background slots while the question is embedded.
         // When the retrieval text differs from the question, both are passed: overview intent is decided on either.
-        boolean rewrittenOrFollowUp = !retrievalQuestion.equals(question);
+        boolean rewrittenOrFollowUp = !searchText.equals(question);
         HybridRetriever.LexicalPrefetch lexical = !optimization.parallelRetrievalOn() ? null
                 : rewrittenOrFollowUp
-                ? retriever.startLexical(optimization.parallel(), userId, repo.getId(), retrievalQuestion, question)
+                ? retriever.startLexical(optimization.parallel(), userId, repo.getId(), searchText, question)
                 : retriever.startLexical(optimization.parallel(), userId, repo.getId(), question);
 
         // Generate the question embedding outside the retrieval transaction.
         float[] questionVector;
         try {
-            questionVector = embedQuestion(userId, retrievalQuestion, trace);
+            questionVector = embedQuestion(userId, searchText, trace);
         } catch (ApiException e) {
             if (lexical != null) {
                 lexical.cancel();
@@ -680,7 +714,7 @@ public class RagService {
         // A cached answer to a question with the same guard and nearly the same meaning (the embedding
         // was paid and accounted; retrieval and the model are not).
         // Not for a follow-up, and not when the vector is of a rewritten query (it would not match the question's).
-        if (optimization.semanticCacheOn() && history.isEmpty() && retrievalQuestion.equals(question)) {
+        if (optimization.semanticCacheOn() && history.isEmpty() && !image && retrievalQuestion.equals(question)) {
             Optional<AnswerCache.Hit> similar = optimization.cache().semantic(userId, repo, question, questionVector);
             if (similar.isPresent()) {
                 if (lexical != null) {
@@ -695,7 +729,7 @@ public class RagService {
         // are awaited BEFORE the read-only transaction starts (no connection is held while waiting).
         RetrievalResult rr = lexical == null
                 ? (rewrittenOrFollowUp
-                        ? retriever.retrieve(userId, repo.getId(), retrievalQuestion, questionVector, question)
+                        ? retriever.retrieve(userId, repo.getId(), searchText, questionVector, question)
                         : retriever.retrieve(userId, repo.getId(), question, questionVector))
                 : retriever.retrieveWithLexical(userId, repo.getId(), questionVector, retriever.awaitLexical(lexical));
         if (tracing) {
@@ -711,9 +745,10 @@ public class RagService {
         NotFoundGate.Decision gate = NotFoundGate.decide(
                 rr,
                 props.maxDistance(),
-                QueryTerms.of(retrievalQuestion),
+                QueryTerms.of(searchText),
                 () -> retriever.evidenceSource(userId, repo.getId()),
-                // the same decision HybridRetriever made: the user's question OR the retrieval text is an overview
+                // the user's question OR the retrieval text is an overview; never the image text, which could
+                // otherwise turn the gate off with a description such as "an architecture diagram"
                 HybridRetriever.isOverview(question, retrievalQuestion)
         );
         if (tracing) {
@@ -758,7 +793,7 @@ public class RagService {
         PromptBuilder.BuiltPrompt prompt =
                 promptBuilder.build(question, rr.chunks(), history, shape,
                         // An overview question gets the larger excerpt budget
-                        props.maxContextCharsFor(HybridRetriever.isOverview(question, retrievalQuestion)));
+                        props.maxContextCharsFor(HybridRetriever.isOverview(question, retrievalQuestion)), imageText);
         progress.reading(prompt.included().size(), distinctFiles(prompt.included()));
         if (tracing) {
             stage(trace, Stage.PROMPT_BUILD, mark);
@@ -775,6 +810,7 @@ public class RagService {
                 trace, questionVector, choice.model());
         prepared.history = history;
         prepared.shape = shape;
+        prepared.withImage = image;
         return prepared;
     }
 
@@ -1078,8 +1114,9 @@ public class RagService {
         // Later identical / similar questions about this commit may be answered from the cache. Only a
         // found, grounded, cited answer that passes the output guard is stored (AnswerCache.acceptable); the
         // cache never fails the request.
-        // A follow-up's answer depends on its earlier turns; it is never stored.
-        if (optimization.exactCacheOn() && !chatAnswer.truncated() && prepared.history().isEmpty()) {
+        // A follow-up's answer depends on its earlier turns, and an image question's on the image; neither is stored.
+        if (optimization.exactCacheOn() && !chatAnswer.truncated() && prepared.history().isEmpty()
+                && !prepared.withImage) {
             optimization.cache().store(repo, prepared.question(), prepared.questionVector(), chatAnswer);
         }
 
@@ -1209,7 +1246,7 @@ public class RagService {
      * A provider failure as the caller sees it: a rejected API key (OpenAI 401/403) is a configuration problem that
      * retrying can't fix, so it gets its own code; everything else stays LLM_UNAVAILABLE.
      */
-    static ApiException providerFailure(Throwable e) {
+    public static ApiException providerFailure(Throwable e) {
         return isProviderAuthFailure(e) ? aiNotConfigured() : llmUnavailable();
     }
 
@@ -1313,6 +1350,8 @@ public class RagService {
         private final String routedModel;
         /** The cleaned earlier turns (EMPTY for a first question); set only on a prompt-carrying Prepared. */
         private ConversationHistory history = ConversationHistory.EMPTY;
+        /** The question came with text read from an image; its answer is never cached. */
+        private boolean withImage;
         /** The answer-shape type (options and suggestions); set only on a prompt-carrying Prepared. */
         private QuestionIntent.Type shape = QuestionIntent.Type.GENERAL;
 
