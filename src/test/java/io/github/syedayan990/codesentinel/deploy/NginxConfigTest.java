@@ -167,6 +167,7 @@ class NginxConfigTest {
         String headers = stripComments(Files.readString(DIR.resolve("snippets/codesentinel-security-headers.conf")));
         assertThat(headers).contains("frame-ancestors 'none'").contains("default-src 'self'").contains("script-src 'self'")
                 .contains("connect-src 'self'").contains("X-Content-Type-Options \"nosniff\"").contains("Referrer-Policy")
+                .contains("Permissions-Policy \"camera=(), microphone=(self), geolocation=()\"")   // for voice input
                 .doesNotContain("unsafe-inline").doesNotContain("unsafe-eval");
         String proxy = stripComments(Files.readString(DIR.resolve("snippets/codesentinel-proxy.conf")));
         assertThat(proxy).contains("X-Forwarded-Proto $scheme;").contains("X-Forwarded-Host $host;")

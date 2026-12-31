@@ -59,6 +59,7 @@ CodeSentinel is built around the opposite defaults:
 **Code chat**
 - Grounded answers with file and line citations, streamed over Server-Sent Events with live progress steps
 - Follow-up questions with conversation context; Hinglish questions are rewritten into English search queries
+- Voice input in English (India) or Hindi: speech becomes editable text in the question box, never sent on its own
 - Repository overview answers built from a generated repository map
 - Evidence panel showing what was retrieved and why the answer was (or was not) produced
 
@@ -158,6 +159,9 @@ sequenceDiagram
   limits on chat and indexing.
 - **Deployment.** The backend and its management port are reachable only through the reverse proxy
   ([docs/deployment.md](docs/deployment.md)).
+- **Voice input.** Speech recognition runs in the browser. Chrome and Edge send the audio to the browser vendor's
+  speech service; CodeSentinel never receives or stores audio. The text appears in the question box, where the user
+  can read and edit it before sending.
 
 ---
 
@@ -326,9 +330,10 @@ eval/                              evaluation datasets, pricing tables and repor
 - GitHub App mode uses installations on the user's own account only; organisation installations are not supported yet.
 - The semantic answer cache and the model router are implemented but off by default and not yet measured.
 - Chat history lives in the browser tab and is not stored on the server.
+- Voice input is not available in Firefox, which does not support the Web Speech API.
 
 **Roadmap**
-- Ask questions by voice or with a screenshot of an error
+- Ask questions by voice (done) or with a screenshot of an error (planned)
 - Measure the semantic cache and the model router on a real workload
 - GitHub App installations on organisations
 - A hosted demo
