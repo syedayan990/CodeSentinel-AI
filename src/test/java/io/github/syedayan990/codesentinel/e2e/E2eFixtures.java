@@ -26,8 +26,6 @@ public final class E2eFixtures {
     private E2eFixtures() {
     }
 
-    // ------------------------------------------------------------------ users
-
     /** A seeded test identity. {@code limited} users get only read:user, so posting needs a scope upgrade. */
     public record User(String login, long githubId, boolean limited) {
         public String fakeGitHubToken() {
@@ -70,8 +68,6 @@ public final class E2eFixtures {
         return USERS.stream().filter(u -> u.login().equals(login)).findFirst();
     }
 
-    // ------------------------------------------------------------------ repositories
-
     public record Pull(int number, String headSha, String headRef, Map<String, String> headFiles, String diff,
                        List<String> changedFiles, String reviewJson) {
     }
@@ -101,7 +97,7 @@ public final class E2eFixtures {
         return ("b" + hex + "0".repeat(40)).substring(0, 40);
     }
 
-    // ledger-api ---------------------------------------------------------
+    // ledger-api
 
     static final String LEDGER_SERVICE = "src/main/java/org/e2e/ledger/LedgerService.java";
     static final String LEDGER_ENTRY = "src/main/java/org/e2e/ledger/LedgerEntry.java";
@@ -175,7 +171,7 @@ public final class E2eFixtures {
                 base, pull);
     }
 
-    // billing-worker -----------------------------------------------------
+    // billing-worker
 
     static Repo billing() {
         Map<String, String> base = new LinkedHashMap<>();
@@ -194,7 +190,7 @@ public final class E2eFixtures {
                 "b111ab111ab111ab111ab111ab111ab111ab1110", base, null);
     }
 
-    // petclinic-attack ---------------------------------------------------
+    // petclinic-attack
 
     static final String VALIDATOR = "src/main/java/org/e2e/petclinic/PetValidator.java";
 
@@ -271,8 +267,6 @@ public final class E2eFixtures {
         return new Repo("petclinic-attack", 770_103, "E2E fixture: prompt-injection pull request",
                 "a77ba5e0a77ba5e0a77ba5e0a77ba5e0a77ba5e0", base, pull);
     }
-
-    // ------------------------------------------------------------------ scripted model text
 
     /** The grounded RAG answer; both identifiers occur in the LedgerService excerpt, so it passes grounding. */
     public static final List<String> LEDGER_ANSWER_CHUNKS = List.of("`LedgerService` posts each entry ", "in `post` [1].");

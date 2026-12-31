@@ -119,8 +119,6 @@ public final class E2eFakeGitHub implements AutoCloseable {
         return Math.max(0, Math.min(max, v));
     }
 
-    // ------------------------------------------------------------------ routing
-
     private void handle(HttpExchange ex) throws IOException {
         String method = ex.getRequestMethod();
         String path = ex.getRequestURI().getRawPath();

@@ -111,8 +111,6 @@ class WebhookIncrementalPostgresIT {
     private IndexingQueue queue;
     private long user;
 
-    // ------------------------------------------------------------------ minimal Spring/JPA slice
-
     @Configuration
     @EnableTransactionManagement
     @EnableJpaRepositories(basePackageClasses = IndexJobRepository.class, includeFilters = @ComponentScan.Filter(
@@ -225,8 +223,6 @@ class WebhookIncrementalPostgresIT {
         Mockito.reset(queue);
     }
 
-    // ------------------------------------------------------------------ helpers
-
     private long newRepo(String indexedSha) {
         long n = ids.incrementAndGet();
         return jdbc.queryForObject("""
@@ -298,8 +294,6 @@ class WebhookIncrementalPostgresIT {
         }
         return null;
     }
-
-    // ================================================================== 1. V10 migration
 
     @Test
     void allMigrationsApplied() {
@@ -395,8 +389,6 @@ class WebhookIncrementalPostgresIT {
         assertThat(read.getBaseSha()).isEqualTo(SHA1);
         assertThat(read.getRemovedFiles()).isZero();
     }
-
-    // ================================================================== 3. WebhookDeliveryRepository
 
     @Test
     void aNewDeliveryIsClaimedOnceWithItsRoutingFacts() {
@@ -581,8 +573,6 @@ class WebhookIncrementalPostgresIT {
         assertThat(deliveries.claim("crash-1", "push", 555L, "o/r", "refs/heads/main", SHA2)).isTrue();
     }
 
-    // ================================================================== 4. ChunkStore.replaceFiles
-
     @Test
     void replaceFilesSwapsOnlyTouchedPathsAndAdvancesTheRest() {
         long repo = newRepo(SHA1);
@@ -655,8 +645,6 @@ class WebhookIncrementalPostgresIT {
         assertThat(symbolState(other)).isEqualTo(otherSymbols);
     }
 
-    // ================================================================== 5. countIndexedFiles
-
     @Test
     void countIndexedFilesCountsDistinctFilesPerRepository() {
         long repo = newRepo(SHA1);
@@ -683,8 +671,6 @@ class WebhookIncrementalPostgresIT {
         assertThat(chunkStore.countIndexedFiles(repo)).isEqualTo(1);
         assertThat(chunkStore.countIndexedFiles(repo, List.of("src/Blank.java"))).isZero();
     }
-
-    // ================================================================== 6. active-job unique index
 
     @Test
     void theRealUniqueViolationReachesTheServiceAsTheNamedActiveJobIndex() {

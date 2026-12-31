@@ -55,9 +55,7 @@ public final class ActionTools {
     private static final int ABSOLUTE_MAX_TITLE_CHARS = 256;
     private static final int ABSOLUTE_MAX_BODY_CHARS = 9_000;
 
-    // ------------------------------------------------------------------
     // Run context
-    // ------------------------------------------------------------------
 
     /**
      * Immutable, run-scoped facts.
@@ -111,9 +109,7 @@ public final class ActionTools {
         }
     }
 
-    // ------------------------------------------------------------------
     // Internal functional interface
-    // ------------------------------------------------------------------
 
     @FunctionalInterface
     private interface Body {
@@ -121,9 +117,7 @@ public final class ActionTools {
         ActionDraft run();
     }
 
-    // ------------------------------------------------------------------
     // Dependencies and state
-    // ------------------------------------------------------------------
 
     private final Context ctx;
     private final StepBudget steps;
@@ -140,9 +134,7 @@ public final class ActionTools {
      */
     private ActionDraft draft;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     public ActionTools(
             Context ctx,
@@ -180,9 +172,7 @@ public final class ActionTools {
         this.maxBodyChars = maxBodyChars;
     }
 
-    // ------------------------------------------------------------------
     // CREATE ISSUE
-    // ------------------------------------------------------------------
 
     @Tool(
             name = CREATE_ISSUE,
@@ -275,9 +265,7 @@ public final class ActionTools {
         );
     }
 
-    // ------------------------------------------------------------------
     // COMMENT ON PR
-    // ------------------------------------------------------------------
 
     @Tool(
             name = COMMENT_ON_PR,
@@ -358,9 +346,7 @@ public final class ActionTools {
         );
     }
 
-    // ------------------------------------------------------------------
     // Accepted proposal
-    // ------------------------------------------------------------------
 
     /**
      * Returns the accepted proposal, if a tool call successfully
@@ -371,9 +357,7 @@ public final class ActionTools {
         return Optional.ofNullable(draft);
     }
 
-    // ------------------------------------------------------------------
     // Tool execution
-    // ------------------------------------------------------------------
 
     /**
      * Common execution pipeline.
@@ -401,9 +385,7 @@ public final class ActionTools {
         Objects.requireNonNull(input, "input");
         Objects.requireNonNull(body, "body");
 
-        // --------------------------------------------------------------
         // Step budget
-        // --------------------------------------------------------------
 
         OptionalInt step = steps.tryAcquire();
 
@@ -415,9 +397,7 @@ public final class ActionTools {
             );
         }
 
-        // --------------------------------------------------------------
         // Durable STARTED row
-        // --------------------------------------------------------------
 
         final long stepId;
 
@@ -451,9 +431,7 @@ public final class ActionTools {
             );
         }
 
-        // --------------------------------------------------------------
         // Execute proposal logic
-        // --------------------------------------------------------------
 
         long started = System.nanoTime();
 
@@ -521,9 +499,7 @@ public final class ActionTools {
             );
         }
 
-        // --------------------------------------------------------------
         // Persist final step result
-        // --------------------------------------------------------------
 
         long durationMs =
                 (System.nanoTime() - started) / 1_000_000;
@@ -553,9 +529,7 @@ public final class ActionTools {
             );
         }
 
-        // --------------------------------------------------------------
         // Retain proposal only after successful step completion
-        // --------------------------------------------------------------
 
         if (status == AgentStepStatus.OK && proposed != null) {
 
@@ -565,9 +539,7 @@ public final class ActionTools {
         return output;
     }
 
-    // ------------------------------------------------------------------
     // Body validation
-    // ------------------------------------------------------------------
 
     private void checkBody(String body) {
 
@@ -593,9 +565,7 @@ public final class ActionTools {
         }
     }
 
-    // ------------------------------------------------------------------
     // Success response
-    // ------------------------------------------------------------------
 
     private String ok(String tool) {
 
@@ -624,9 +594,7 @@ public final class ActionTools {
         return json.writeValueAsString(fields);
     }
 
-    // ------------------------------------------------------------------
     // Error response
-    // ------------------------------------------------------------------
 
     private String error(
             String tool,

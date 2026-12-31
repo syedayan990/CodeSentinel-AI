@@ -73,8 +73,6 @@ final class FakeOpenAiServer implements AutoCloseable {
         server.stop(0);
     }
 
-    // ------------------------------------------------------------------ routing
-
     private void handle(HttpExchange ex) throws IOException {
         try (ex) {
             String path = ex.getRequestURI().getPath();
@@ -93,8 +91,6 @@ final class FakeOpenAiServer implements AutoCloseable {
             send(ex, 500, "application/json", "{\"error\":{\"message\":\"fake server error\"}}");
         }
     }
-
-    // ------------------------------------------------------------------ embeddings
 
     private void embeddings(HttpExchange ex, JsonNode req) throws IOException {
         embeddingCalls.incrementAndGet();
@@ -158,8 +154,6 @@ final class FakeOpenAiServer implements AutoCloseable {
         }
         return v;
     }
-
-    // ------------------------------------------------------------------ chat
 
     private void chat(HttpExchange ex, JsonNode req) throws IOException {
         StringBuilder system = new StringBuilder();

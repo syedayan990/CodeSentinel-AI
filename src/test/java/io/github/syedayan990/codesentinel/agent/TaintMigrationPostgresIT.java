@@ -123,8 +123,6 @@ class TaintMigrationPostgresIT {
         sourceC = completedReview(bob, repoC);
     }
 
-    // ------------------------------------------------------------------ fixtures
-
     private long user() {
         long n = ids.incrementAndGet();
         return jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
@@ -276,8 +274,6 @@ class TaintMigrationPostgresIT {
                 : p.getServerErrorMessage().getMessage();
     }
 
-    // ------------------------------------------------------------------ A. migration and catalog
-
     @Test
     void allMigrationsAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
@@ -320,8 +316,6 @@ class TaintMigrationPostgresIT {
                 .containsExactly("chk_agent_runs_taint_labels", "chk_agent_runs_taint_labels_shape",
                         "chk_approvals_risk_flags", "chk_approvals_taint_labels");
     }
-
-    // ------------------------------------------------------------------ B. agent_runs.taint_labels
 
     @Test
     void aNewRunStoresTheEmptyDefault() {
@@ -388,8 +382,6 @@ class TaintMigrationPostgresIT {
         assertThat(runTaint(run)).isEqualTo("{}");
     }
 
-    // ------------------------------------------------------------------ C. approvals arrays (INSERT)
-
     @Test
     void anInsertWithoutTaintColumnsStoresEmptyDefaults() {
         UUID approval = insertWithoutTaintColumns(actionRun(sourceA, "RUNNING"), alice, repoA);
@@ -446,7 +438,7 @@ class TaintMigrationPostgresIT {
         rejects(CHECK, "chk_approvals_risk_flags", null, () -> insertWith("'{}'", "'{FOO}'"));
     }
 
-    // ------------------------------------------------------------------ D. ACTION-run ownership (V7 foreign key)
+    // D. ACTION-run ownership (V7 foreign key)
 
     @Test
     void runningAndWaitingApprovalActionRunsMayPropose() {
@@ -504,7 +496,7 @@ class TaintMigrationPostgresIT {
                 () -> insertWith("'{}'", "'{}'", "clock_timestamp() - interval '1 second'"));
     }
 
-    // ------------------------------------------------------------------ E. V7 decisions, expiry, delete + taint immutability
+    // E. V7 decisions, expiry, delete + taint immutability
 
     @Test
     void pendingApprovalsCanBeApprovedOrRejectedOnce() {
@@ -580,8 +572,6 @@ class TaintMigrationPostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM approvals WHERE id IN (?, ?)", Integer.class,
                 pending, approved)).isEqualTo(2);
     }
-
-    // ------------------------------------------------------------------ F. outbox (V7, untouched)
 
     @Test
     void outboxInsertRulesAreUnchanged() {

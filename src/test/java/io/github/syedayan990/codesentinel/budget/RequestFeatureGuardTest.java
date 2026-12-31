@@ -72,8 +72,6 @@ class RequestFeatureGuardTest {
         }
     }
 
-    // ------------------------------------------------------------------ supported requests
-
     @Test
     void theSupportedTextAndToolCallingRequestsAreAccepted() {
         // RAG: system + user text, the merged defaults (model, output cap), no tools
@@ -112,8 +110,6 @@ class RequestFeatureGuardTest {
                 .as("a cap above the reservation (1000 here) is still refused")
                 .containsExactly("output limit 2500 > reserved 1000");
     }
-
-    // ------------------------------------------------------------------ options
 
     @Test
     void severalCompletionsAreRefused() {
@@ -187,8 +183,6 @@ class RequestFeatureGuardTest {
                 .isInstanceOfSatisfying(UnaccountedRequestFeatureException.class,
                         e -> assertThat(e.features()).containsExactly("default tool callbacks"));
     }
-
-    // ------------------------------------------------------------------ messages
 
     @Test
     void mediaInAUserMessageIsRefused() {

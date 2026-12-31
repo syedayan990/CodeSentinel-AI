@@ -291,8 +291,6 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         await waitFor(() => expect(cancelled).toHaveBeenCalled());
     });
 
-    // ---------------------------------------------------------------- answer policy
-
     function doneFrame(answer, extra = {}) {
         return frame('done', {
             found: true, grounded: true, citations: [CITATION], usage: null, model: 'gpt-test-mini',
@@ -442,8 +440,6 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(within(evidence).queryByText(/no model was called/i)).not.toBeInTheDocument();
     });
 
-    // ---------------------------------------------------------------- answer presentation
-
     const COMPOSE = {...CITATION, id: 2, filePath: 'deploy/compose.yaml', startLine: 1, endLine: 30, symbol: null,
         url: 'https://github.com/octo-org/ledger-api/blob/abc/deploy/compose.yaml#L1-L30'};
     const MAP = {id: 3, filePath: 'repository-map', startLine: 0, endLine: 0, symbol: null, url: null};
@@ -541,8 +537,6 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(await screen.findByRole('group', {name: 'Sources'})).toBeInTheDocument();
         expect(screen.queryByRole('group', {name: /suggested follow-up questions/i})).not.toBeInTheDocument();
     });
-
-    // ---------------------------------------------------------------- live steps and streaming
 
     const status = (stage, elapsedMs, detail = null) => frame('status', {stage, detail, elapsedMs});
 
@@ -677,8 +671,6 @@ describe('Code Chat (authenticated, POST /api/chat/stream)', () => {
         expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({top: 2000}));
         expect(screen.queryByRole('button', {name: /jump to latest/i})).not.toBeInTheDocument();
     });
-
-    // ---------------------------------------------------------------- quiet citations
 
     it('a compact source chip opens the evidence panel on its first source', async () => {
         workspace();

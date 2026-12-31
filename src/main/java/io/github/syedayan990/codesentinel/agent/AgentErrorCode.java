@@ -64,8 +64,6 @@ public enum AgentErrorCode {
      */
     TOKEN_BUDGET_NOT_INHERITED,
 
-    // ---- Action runs ----
-
     /** Proposed issue title is blank, multi-line or too long. */
     INVALID_TITLE,
 
@@ -92,8 +90,6 @@ public enum AgentErrorCode {
 
     /** The approved action could not be posted to GitHub. */
     ACTION_FAILED,
-
-    // ---- Guardrails ----
 
     /** Proposed title or body contains invisible Unicode (tag characters, bidi controls, zero-width). */
     HIDDEN_TEXT_IN_CONTENT

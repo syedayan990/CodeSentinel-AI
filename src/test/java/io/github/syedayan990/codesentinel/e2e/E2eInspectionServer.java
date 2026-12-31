@@ -104,8 +104,6 @@ final class E2eInspectionServer implements AutoCloseable {
         server.stop(0);
     }
 
-    // ------------------------------------------------------------------ request handling
-
     private void handle(HttpExchange ex) throws IOException {
         try (ex) {
             if (!authorized(ex)) {
@@ -180,8 +178,6 @@ final class E2eInspectionServer implements AutoCloseable {
                 "writeDelayCount", gitHub.writeDelayCount.get(), "writeDelayMs", gitHub.writeDelayMs.get());
     }
 
-    // ------------------------------------------------------------------ database (read-only, predefined)
-
     private Map<String, Object> userSnapshot(String login) {
         if (login == null || !login.matches("^e2e-[a-z]{1,20}$") || E2eFixtures.user(login).isEmpty()) {
             throw new IllegalArgumentException("login must be one of the seeded e2e users");
@@ -233,8 +229,6 @@ final class E2eInspectionServer implements AutoCloseable {
         });
     }
 
-    // ------------------------------------------------------------------ Redis (read-only commands only)
-
     private Map<String, Object> redisSnapshot() {
         List<Map<String, Object>> keys = new ArrayList<>();
         try (RedisConnection c = redis.getConnection();
@@ -277,8 +271,6 @@ final class E2eInspectionServer implements AutoCloseable {
         keys.sort((a, b) -> ((String) a.get("key")).compareTo((String) b.get("key")));
         return Map.of("keys", keys);
     }
-
-    // ------------------------------------------------------------------ output
 
     private void send(HttpExchange ex, int status, Object body) throws IOException {
         byte[] bytes = json.writeValueAsString(body).getBytes(StandardCharsets.UTF_8);

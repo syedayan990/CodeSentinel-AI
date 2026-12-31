@@ -48,9 +48,7 @@ public class ActionRunController {
     private final ChatRateLimiter rateLimiter;
     private final JsonMapper json;
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     public ActionRunController(
             ActionRunService service,
@@ -63,9 +61,7 @@ public class ActionRunController {
         this.json = Objects.requireNonNull(json, "json");
     }
 
-    // ------------------------------------------------------------------
     // Create ACTION run
-    // ------------------------------------------------------------------
 
     /**
      * Starts an ACTION run from the supplied source REVIEW run.
@@ -80,21 +76,15 @@ public class ActionRunController {
             @Valid @RequestBody CreateActionRunRequest request
     ) {
 
-        // --------------------------------------------------------------
         // Authenticate
-        // --------------------------------------------------------------
 
         long userId = AgentRunController.userIdFrom(jwt);
 
-        // --------------------------------------------------------------
         // Parse source run ID
-        // --------------------------------------------------------------
 
         UUID sourceRunId = parseSourceRunId(id);
 
-        // --------------------------------------------------------------
         // Rate limit
-        // --------------------------------------------------------------
 
         /*
          * Apply the shared per-user limit before performing database
@@ -102,9 +92,7 @@ public class ActionRunController {
          */
         rateLimiter.acquire(userId);
 
-        // --------------------------------------------------------------
         // Start ACTION run
-        // --------------------------------------------------------------
 
         AgentRunRepository.RunRow run = service.start(
                 userId,
@@ -112,9 +100,7 @@ public class ActionRunController {
                 request.goal()
         );
 
-        // --------------------------------------------------------------
         // Return HTTP 202 Accepted
-        // --------------------------------------------------------------
 
         AgentRunResponse response = AgentRunResponse.of(
                 run,
@@ -127,9 +113,7 @@ public class ActionRunController {
                 .body(response);
     }
 
-    // ------------------------------------------------------------------
     // UUID parsing
-    // ------------------------------------------------------------------
 
     /**
      * Parses the source REVIEW run UUID.

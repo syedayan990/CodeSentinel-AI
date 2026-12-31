@@ -64,8 +64,6 @@ class AgentWorkerTest {
         when(runs.finishOwned(eq(id), eq(W), any(), any(), any(), any())).thenReturn(true);
     }
 
-    // ------------------------------------------------------------------ properties
-
     @Test
     void workerPropertiesHaveSafeDefaultsAndRejectUnsafeValues() {
         AgentWorkerProperties d = AgentWorkerProperties.defaults();
@@ -82,8 +80,6 @@ class AgentWorkerTest {
         assertThat(AgentWorker.defaultWorkerId()).hasSizeLessThanOrEqualTo(100).isNotBlank();
         assertThat(AgentWorker.defaultWorkerId()).isNotEqualTo(AgentWorker.defaultWorkerId());   // unique per instance
     }
-
-    // ------------------------------------------------------------------ execution
 
     @Test
     void claimedRunIsReviewedAndFinishedByItsOwner() {
@@ -189,8 +185,6 @@ class AgentWorkerTest {
         w.renew(id, h);
         assertThat(h.ownershipLost()).isTrue();             // the lease has certainly run out by now
     }
-
-    // ------------------------------------------------------------------ recovery and shutdown
 
     @Test
     void recoveryFinalizesExpiredLeasesExpiresOldQueuedRunsAndOffersOrphans() {

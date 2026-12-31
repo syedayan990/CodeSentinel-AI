@@ -243,8 +243,6 @@ class ChatControllerSecurityTest {
         verifyNoInteractions(ragService);
     }
 
-    // ---- per-user rate limiting -------------------------------------------------
-
     @Test
     void rateLimitedRequestIs429WithSafeBodyAndRetryAfterAndServiceNotCalled() throws Exception {
         doThrow(new RateLimitExceededException(17)).when(rateLimiter).acquire(987654321L);

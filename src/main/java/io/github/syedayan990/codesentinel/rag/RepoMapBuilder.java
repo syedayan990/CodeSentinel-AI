@@ -109,8 +109,6 @@ public class RepoMapBuilder {
         return chunk != null && (chunk.id() == MAP_ID || CHUNK_TYPE.equals(chunk.chunkType()));
     }
 
-    // ------------------------------------------------------------------ rendering (pure)
-
     static String render(List<TypeRow> types, List<String> files) {
         if (types.isEmpty() && files.isEmpty()) {
             return null;

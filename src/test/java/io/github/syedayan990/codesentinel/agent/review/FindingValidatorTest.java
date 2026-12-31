@@ -64,8 +64,6 @@ class FindingValidatorTest {
         return FindingValidator.validate(new ReviewResult("ok", Arrays.asList(findings)), CHANGED, UnifiedDiff.parse(DIFF));
     }
 
-    // ------------------------------------------------------------------ diff parser
-
     @Test
     void parserCollectsOnlyAddedNewSideLines() {
         UnifiedDiff d = UnifiedDiff.parse(DIFF);
@@ -97,8 +95,6 @@ class FindingValidatorTest {
         assertThat(d.addedLines("one")).containsExactly(2);
         assertThat(d.addedLines("two")).containsExactly(6);
     }
-
-    // ------------------------------------------------------------------ validator
 
     @Test
     void lineFindingsOnAddedLinesAndFileLevelFindingsAreAccepted() {

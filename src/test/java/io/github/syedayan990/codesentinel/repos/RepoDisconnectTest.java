@@ -141,8 +141,6 @@ class RepoDisconnectTest {
         verify(repos).save(any());
     }
 
-    // ---------------------------------------------------------------- reconnect, list, history
-
     private final GitHubClient gitHub = mock(GitHubClient.class);
     private final RepoService repoService = new RepoService(repos, gitHub);
 
@@ -224,7 +222,7 @@ class RepoDisconnectTest {
                 .satisfies(e -> assertThat(((ApiException) e).getStatus()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
-    // ---------------------------------------------------------------- every repository-scoped gate is 404
+    // every repository-scoped gate is 404
 
     @Test
     void chatStreamAndMcpGateAnswers404ForADisconnectedRepository() {

@@ -98,8 +98,6 @@ class HybridRetrieverTest {
                 .thenAnswer(rows(r));
     }
 
-    // ---- input validation -------------------------------------------------
-
     @Test
     void rejectsNullAndWrongDimensionVectorsBeforeTouchingTheDatabase() {
         for (float[] bad : new float[][]{null, new float[0], new float[1535], new float[1537], new float[3072]}) {
@@ -128,7 +126,7 @@ class HybridRetrieverTest {
         assertThat(VectorLiteral.of(new float[0])).isEqualTo("[]");
     }
 
-    // ---- SQL parameterisation / tenant filters ----------------------------
+    // SQL parameterisation / tenant filters
 
     @Test
     @SuppressWarnings("unchecked")
@@ -199,8 +197,6 @@ class HybridRetrieverTest {
         assertThat(r.keywordHits()).isZero();
         assertThat(r.bestDistance()).isNull();
     }
-
-    // ---- RRF ---------------------------------------------------------------
 
     @Test
     void reciprocalRankFusionOrdersAndScoresCorrectly() {

@@ -105,8 +105,6 @@ class AnswerQualityEvalIT {
             "src/test/java/io/github/syedayan990/codesentinel/rag/EvalSink.java",
             "src/test/java/io/github/syedayan990/codesentinel/rag/EvalHttpAttemptGuard.java");
 
-    // ------------------------------------------------------------------ isolation
-
     @Test
     void contextIsIsolated() {
         EvalHttpAttemptGuard guard = new EvalHttpAttemptGuard();
@@ -131,8 +129,6 @@ class AnswerQualityEvalIT {
                     .hasMessageContaining("read-only");
         }
     }
-
-    // ------------------------------------------------------------------ live run
 
     @Test
     void runEvaluation() throws Exception {
@@ -165,7 +161,7 @@ class AnswerQualityEvalIT {
                                      EvalHttpAttemptGuard guard, OpenAiChatModel chatModel,
                                      OpenAiEmbeddingModel embeddingModel, EvalContext.ClientProof proof,
                                      JdbcTemplate jdbc) throws Exception {
-        // ---- provider bounds: refuse before any paid request when they cannot be proven
+        // provider bounds: refuse before any paid request when they cannot be proven
         int maxAttempts = proof.maxHttpAttemptsPerLogicalCall().orElseThrow(() -> new IllegalStateException(
                 "HTTP attempt bound UNKNOWN (guard missing, per-request override or differing retries). Live run refused."));
         if (proof.maxCompletionTokens() == null || proof.maxCompletionTokens() < 1) {
@@ -175,7 +171,7 @@ class AnswerQualityEvalIT {
             throw new IllegalStateException("Database path is not read-only. Refused.");
         }
 
-        // ---- actual indexed repository identity (read-only), then the REAL ownership check
+        // actual indexed repository identity (read-only), then the REAL ownership check
         Map<String, Object> row = jdbc.queryForMap(
                 "SELECT user_id, full_name, last_indexed_sha FROM repos WHERE id = ?", s.repoId);
         String actualName = (String) row.get("full_name");
@@ -191,7 +187,7 @@ class AnswerQualityEvalIT {
             throw new IllegalStateException("Dataset/repository validation failed; live run refused: " + errors);
         }
 
-        // ---- planned questions and static per-call bounds
+        // planned questions and static per-call bounds
         List<String> planned = s.plannedQuestionIds(dataset);
         long maxQuestionBytes = 0;
         for (AnswerDataset.Question q : dataset.questions()) {
@@ -204,7 +200,7 @@ class AnswerQualityEvalIT {
                 + ESCAPE_FACTOR * maxQuestionBytes + PromptBounds.CHAT_FRAMING_TOKENS;
         long maxEmbeddingInput = maxQuestionBytes + PromptBounds.EMBEDDING_FRAMING_TOKENS;
 
-        // ---- manifest (every cost / reproducibility setting pinned)
+        // manifest (every cost / reproducibility setting pinned)
         RagStreamProperties streamProps = EvalContext.streamProperties();
         Map<String, String> settings = new TreeMap<>(proof.settings());
         settings.put("rag", ragProps.toString());
@@ -225,7 +221,7 @@ class AnswerQualityEvalIT {
                 new BudgetGuard.CallBounds(manifest.chatModel(), maxChatInput, proof.maxCompletionTokens(),
                         manifest.embeddingModel(), maxEmbeddingInput, maxAttempts), pricing);
 
-        // ---- the real production RAG components, built by hand
+        // the real production RAG components, built by hand
         HybridRetriever retriever = EvalContext.transactionalRetriever(jdbc, ragProps);
         CitationExtractor citations = new CitationExtractor();
         RagService rag = new RagService(permissionFilter, embeddingModel, retriever, new PromptBuilder(ragProps),
@@ -256,8 +252,6 @@ class AnswerQualityEvalIT {
             }
         }
     }
-
-    // ------------------------------------------------------------------ unit execution
 
     private static RunResult blocking(RagService rag, EvalHttpAttemptGuard guard, Settings s, EvalKey key,
                                       AnswerDataset.Question q, PreCallListener veto) {
@@ -352,8 +346,6 @@ class AnswerQualityEvalIT {
                 t.embeddingLogicalCalls() == 0 ? null : embeddingAttempts,
                 t.accountingAnomalies());
     }
-
-    // ------------------------------------------------------------------ settings and helpers
 
     private record Settings(String runId, long userId, long repoId, String repoFullName, Path dataset, Path pricing,
                             String mode, int repetitions, int maxAttemptsPerUnit, int maxLogicalCalls,

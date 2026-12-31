@@ -81,7 +81,7 @@ class BudgetAdvisorRequestCapTest {
         return b;
     }
 
-    // ------------------------------------------------------------------ (c) RAG chat still reserves 2500
+    // (c) RAG chat still reserves 2500
 
     @Test
     void ragChatReservesItsOwn2500() {
@@ -125,7 +125,7 @@ class BudgetAdvisorRequestCapTest {
                 .as("above the maximum never gets here (refused first); if it did, the maximum").isEqualTo(2500);
     }
 
-    // ------------------------------------------------------------------ (d) nothing refused before is now allowed
+    // (d) nothing refused before is now allowed
 
     @Test
     void aCapAboveTheConfiguredMaximumIsStillRefusedBeforeAnyReservationOrCall() {
@@ -162,7 +162,7 @@ class BudgetAdvisorRequestCapTest {
         verify(chatModel, never()).call(any(Prompt.class));
     }
 
-    // ------------------------------------------------------------------ (a) and (b): the agents' own budget
+    // (a) and (b): the agents' own budget
 
     @Test
     void anAgentRunAtTheMinimumBudgetIsStillAdmittedAndReservesItsOwnPerCallCap() {
@@ -178,7 +178,7 @@ class BudgetAdvisorRequestCapTest {
         assertThat(min.maxOutputPerCall()).isEqualTo(1000).isLessThan(CONFIGURED_MAX);
     }
 
-    // ------------------------------------------------------------------ the deep cap (approved widening)
+    // the deep cap (approved widening)
 
     /** The production wiring: the configured maximum is the larger of app.rag.max- and deep-max-completion-tokens. */
     private static final int PHASE_H_MAX = BudgetConfiguration.configuredMaximum(2500, 3500);

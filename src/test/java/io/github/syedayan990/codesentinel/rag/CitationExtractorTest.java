@@ -33,8 +33,6 @@ class CitationExtractorTest {
                 .isEmpty();
     }
 
-    // ---- Markdown answers ---------------------------------------------------------------
-
     @Test
     void citationsInsideTableCellsAreExtracted() {
         String table = "| Method | Path | Handler |\n|---|---|---|\n| GET | /orders | list [3] |\n| POST | /orders | place [1][4] |";

@@ -57,7 +57,7 @@ public class IndexJob {
     @Version
     private Long version;
 
-    // ---- incremental re-index from webhooks (V10) ----
+    // incremental re-index from webhooks (V10)
 
     /** FULL = whole repository; INCREMENTAL = only files changed since {@link #baseSha}. */
     @Column(nullable = false, length = 20)
@@ -73,7 +73,7 @@ public class IndexJob {
     @Column(name = "removed_files", nullable = false)
     private int removedFiles;
 
-    // ---- V11: the max-files cap is reported, never silent ----
+    // V11: the max-files cap is reported, never silent
 
     /** Eligible files not indexed because {@code app.indexing.max-files} was reached. */
     @Column(name = "skipped_files", nullable = false)
@@ -82,7 +82,7 @@ public class IndexJob {
     @Column(name = "limit_reached", nullable = false)
     private boolean limitReached;
 
-    // ---- V12: what was skipped, and what the embeddings cost ----
+    // V12: what was skipped, and what the embeddings cost
 
     /** At most {@link #MAX_SKIPPED_SAMPLE} repository paths (never contents) left out by the max-files cap. */
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.ARRAY)

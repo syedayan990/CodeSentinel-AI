@@ -88,8 +88,6 @@ public final class FollowUpSuggestions {
         return pick(question, type, candidates, hinglish);
     }
 
-    // ------------------------------------------------------------------ templates
-
     static String howDoes(String symbol, boolean hinglish) {
         return hinglish ? "`" + symbol + "` kaise kaam karta hai?" : "How does `" + symbol + "` work?";
     }
@@ -101,8 +99,6 @@ public final class FollowUpSuggestions {
     static String architecture(boolean hinglish) {
         return hinglish ? "Is project ka architecture samjhao" : "Explain the architecture of this project";
     }
-
-    // ------------------------------------------------------------------ selection
 
     /**
      * Distinct candidates, never the current question; after a non-overview answer at most two from the code, then

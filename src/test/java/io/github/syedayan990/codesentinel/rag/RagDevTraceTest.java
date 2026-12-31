@@ -127,8 +127,6 @@ class RagDevTraceTest {
         time.dispose();
     }
 
-    // ------------------------------------------------------------------ fixtures
-
     private RagService service(RagTraceFactory traces) {
         return new RagService(permissionFilter, embeddingModel, retriever, new PromptBuilder(props(24000)),
                 new CitationExtractor(), new GroundingVerifier(new CitationExtractor()), props(24000),
@@ -207,7 +205,7 @@ class RagDevTraceTest {
         return sb.toString();
     }
 
-    // ------------------------------------------------------------------ 1, 12: disabled by default
+    // 1, 12: disabled by default
 
     @Test
     void disabledTracingIsNoopAndEmitsNothing() {
@@ -230,7 +228,7 @@ class RagDevTraceTest {
         assertThat(emitted).hasSize(1);
     }
 
-    // ------------------------------------------------------------------ 3, 5, 6: synchronous capture
+    // 3, 5, 6: synchronous capture
 
     @Test
     void syncAnswerCapturesChannelsFusionSentExcerptsAndMetadata() {
@@ -281,8 +279,6 @@ class RagDevTraceTest {
         assertThat(s.totalMs()).isNotNull();
     }
 
-    // ------------------------------------------------------------------ 7, 8: short circuits
-
     @Test
     void notFoundShortCircuitRecordsTheGateReasonAndFinishes() {
         when(retriever.retrieve(eq(USER), eq(REPO), anyString(), any()))
@@ -299,8 +295,6 @@ class RagDevTraceTest {
             assertThat(s.totalMs()).isNotNull();
         });
     }
-
-    // ------------------------------------------------------------------ 9: failures
 
     @Test
     void providerFailureRecordsOnlyTheSafeCode() {
@@ -345,7 +339,7 @@ class RagDevTraceTest {
         assertThat(emitted).extracting(TraceSnapshot::outcome).containsOnly(Outcome.FAILED);
     }
 
-    // ------------------------------------------------------------------ 4, 7, 9, 12: streaming
+    // 4, 7, 9, 12: streaming
 
     @Test
     void streamingCapturesTheSameDiagnosticsAndEmitsOnceAfterDelivery() {
@@ -463,8 +457,6 @@ class RagDevTraceTest {
         });
     }
 
-    // ------------------------------------------------------------------ 10: concurrency
-
     @Test
     void concurrentRequestsNeverShareTraceState() throws Exception {
         int n = 16;
@@ -511,7 +503,7 @@ class RagDevTraceTest {
         }
     }
 
-    // ------------------------------------------------------------------ 13: what reaches the log
+    // 13: what reaches the log
 
     @Test
     void theLoggedEventIsOneJsonLineWithoutQuestionCodeAnswerOrSecrets() {

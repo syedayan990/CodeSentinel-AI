@@ -439,8 +439,6 @@
   animation-delay: 0.3s;
 }
 
-/* ---------------------------------------------------------------- code blocks */
-
 .code {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -537,8 +535,6 @@
   color: #f0a0a6;
 }
 
-/* ---------------------------------------------------------------- composer */
-
 .composer-wrap {
   padding: 12px 24px 18px;
   border-top: 1px solid var(--line-faint);
@@ -614,8 +610,6 @@
 .suggestion:active {
   background: rgba(255, 255, 255, 0.03);
 }
-
-/* ---------------------------------------------------------------- evidence panel */
 
 .evidence {
   display: flex;
@@ -791,8 +785,6 @@
   color: var(--text-3);
   font-size: 13px;
 }
-
-/* ---------------------------------------------------------------- responsive */
 
 /*
  * Container queries against the main content area (#main), so the layout follows the room left next

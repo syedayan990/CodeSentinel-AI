@@ -17,8 +17,6 @@ public final class MiniJson {
     private MiniJson() {
     }
 
-    // ---------------------------------------------------------------- writing
-
     public static String write(Object value) {
         StringBuilder sb = new StringBuilder();
         writeValue(sb, value);
@@ -100,8 +98,6 @@ public final class MiniJson {
         }
         sb.append('"');
     }
-
-    // ---------------------------------------------------------------- parsing
 
     public static Object parse(String text) {
         Parser p = new Parser(text);
@@ -292,8 +288,6 @@ public final class MiniJson {
             }
         }
     }
-
-    // ---------------------------------------------------------------- typed reads
 
     public static String str(Map<String, Object> m, String key) {
         Object v = m.get(key);

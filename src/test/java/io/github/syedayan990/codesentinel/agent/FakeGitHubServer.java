@@ -162,8 +162,6 @@ final class FakeGitHubServer implements AutoCloseable {
         return String.join("\n", l) + "\n";
     }
 
-    // ------------------------------------------------------------------ routing
-
     private void handle(HttpExchange ex) throws IOException {
         try (ex) {
             String method = ex.getRequestMethod();

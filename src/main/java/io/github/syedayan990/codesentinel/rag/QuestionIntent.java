@@ -78,7 +78,7 @@ public final class QuestionIntent {
 
     private static final Pattern SPACES = Pattern.compile("\\s+");
 
-    // ------------------------------------------------------------------ answer shape by question type
+    // answer shape by question type
 
     /**
      * The shape the answer should take. Decides presentation only: {@link #isOverview} alone still decides

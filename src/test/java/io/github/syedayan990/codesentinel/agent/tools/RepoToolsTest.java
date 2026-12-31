@@ -105,8 +105,6 @@ class RepoToolsTest {
         verify(runs).completeStep(anyLong(), eq(RUN), eq(W), eq(status), any(), eq(code), anyLong());
     }
 
-    // ------------------------------------------------------------------ surface
-
     @Test
     void exactlyThreeReadOnlyToolsAreExposed() {
         List<String> tools = Arrays.stream(RepoTools.class.getDeclaredMethods())
@@ -138,8 +136,6 @@ class RepoToolsTest {
                 .isInstanceOf(RuntimeException.class);
     }
 
-    // ------------------------------------------------------------------ getPrDiff
-
     @Test
     void anotherPrIsRejectedWithoutCallingGitHub() {
         JsonNode out = parse(tools().getPrDiff(4));
@@ -170,8 +166,6 @@ class RepoToolsTest {
         verify(github, never()).getDiff(anyLong(), anyString(), anyInt(), anyInt());
         verifyCompleted(AgentStepStatus.ERROR, AgentErrorCode.PR_CHANGED_DURING_REVIEW);
     }
-
-    // ------------------------------------------------------------------ readFile
 
     @Test
     void startedIsRecordedBeforeTheToolRunsAndTheSameRowIsCompleted() {
@@ -279,8 +273,6 @@ class RepoToolsTest {
         verify(runs, never()).completeStep(anyLong(), any(), any(), any(), any(), any(), anyLong());
     }
 
-    // ------------------------------------------------------------------ step budget
-
     @Test
     void stepBudgetIsEnforcedAndExhaustedCallsCreateNoRows() {
         when(github.getFileAtCommit(7L, "o/r", "src/A.java", HEAD)).thenReturn(FILE);
@@ -295,8 +287,6 @@ class RepoToolsTest {
         verify(runs).startStep(eq(RUN), eq(7L), eq(W), eq(2), anyString(), anyMap());
         verify(github, times(1)).getFileAtCommit(anyLong(), anyString(), anyString(), anyString());
     }
-
-    // ------------------------------------------------------------------ searchCode
 
     @Test
     void searchRefusesStaleOrUnusableIndexes() {
@@ -336,8 +326,6 @@ class RepoToolsTest {
         verify(runs, never()).findOwnedRepo(anyLong(), anyLong());
         verifyNoInteractions(search);
     }
-
-    // ------------------------------------------------------------------ output budget
 
     @Test
     void aggregateOutputBudgetTruncatesThenRefuses() {

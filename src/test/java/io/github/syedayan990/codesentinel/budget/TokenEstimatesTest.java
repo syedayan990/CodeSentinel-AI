@@ -50,8 +50,6 @@ class TokenEstimatesTest {
         };
     }
 
-    // ------------------------------------------------------------------ UTF-8 boundaries
-
     @Test
     void anEmptyRequestIsTheRequestOverheadPlusTheOutputAllowance() {
         assertThat(TokenEstimates.upperBound(List.of(), List.of(), 0)).isEqualTo(REQUEST_OVERHEAD);
@@ -92,8 +90,6 @@ class TokenEstimatesTest {
                     .isEqualTo(REQUEST_OVERHEAD + MESSAGE_OVERHEAD + 1 + b(m.getMessageType().getValue()));
         }
     }
-
-    // ------------------------------------------------------------------ tools
 
     @Test
     void toolCallsAndToolResponsesAreCountedInFull() {
@@ -136,7 +132,7 @@ class TokenEstimatesTest {
         assertThat(TokenEstimates.toolDefinitions(null)).isEmpty();
     }
 
-    // ------------------------------------------------------------------ relation to the run budget
+    // relation to the run budget
 
     @Test
     void theDailyBoundIsNeverBelowTheRunLevelEstimateOfTheSameRequest() {

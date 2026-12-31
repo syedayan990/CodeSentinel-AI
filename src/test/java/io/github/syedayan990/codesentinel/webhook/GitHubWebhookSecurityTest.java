@@ -105,8 +105,6 @@ class GitHubWebhookSecurityTest {
                 .content(BODY);
     }
 
-    // ------------------------------------------------------------------ the one open route
-
     @Test
     void aSignedPostReachesTheWebhookControllerWithoutAJwt() throws Exception {
         when(service.handle(eq("d-1"), eq("ping"), any()))
@@ -139,8 +137,6 @@ class GitHubWebhookSecurityTest {
         // No CSRF token, no session, no cookie: exactly what GitHub sends.
         mvc.perform(signedPing(post("/api/webhooks/github"))).andExpect(status().isOk());
     }
-
-    // ------------------------------------------------------------------ everything else stays protected
 
     @Test
     void otherMethodsOnTheWebhookPathStillNeedAJwt() throws Exception {

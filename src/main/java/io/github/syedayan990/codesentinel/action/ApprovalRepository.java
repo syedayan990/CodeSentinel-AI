@@ -105,9 +105,7 @@ public class ApprovalRepository {
     ) {
     }
 
-    // ------------------------------------------------------------------
     // Common columns and reads
-    // ------------------------------------------------------------------
 
     private static final String COLUMNS = """
             a.id,
@@ -193,9 +191,7 @@ public class ApprovalRepository {
             FOR UPDATE
             """;
 
-    // ------------------------------------------------------------------
     // Approval creation
-    // ------------------------------------------------------------------
 
     /**
      * RUNNING -> WAITING_APPROVAL.
@@ -256,9 +252,7 @@ public class ApprovalRepository {
             )
             """;
 
-    // ------------------------------------------------------------------
     // Human decisions
-    // ------------------------------------------------------------------
 
     /**
      * PENDING -> APPROVED or REJECTED.
@@ -289,9 +283,7 @@ public class ApprovalRepository {
               AND status = ?
             """;
 
-    // ------------------------------------------------------------------
     // Expiry sweep
-    // ------------------------------------------------------------------
 
     /**
      * Expires due PENDING approvals and cancels their WAITING_APPROVAL
@@ -340,9 +332,7 @@ public class ApprovalRepository {
                 a.user_id
             """;
 
-    // ------------------------------------------------------------------
     // Row mapping
-    // ------------------------------------------------------------------
 
     private static final RowMapper<ApprovalRow> MAPPER = (rs, rowNum) ->
             new ApprovalRow(
@@ -373,9 +363,7 @@ public class ApprovalRepository {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
     }
 
-    // ------------------------------------------------------------------
     // Reads
-    // ------------------------------------------------------------------
 
     /**
      * Finds an approval belonging to the specified user.
@@ -445,9 +433,7 @@ public class ApprovalRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Writes: caller-owned transaction
-    // ------------------------------------------------------------------
 
     /**
      * Locks the ACTION run and returns its current status.
@@ -668,9 +654,7 @@ public class ApprovalRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Helpers
-    // ------------------------------------------------------------------
 
     private static void requirePositive(long value, String field) {
 

@@ -272,7 +272,7 @@ describe('Repositories (authenticated)', () => {
         expect(screen.getByText(/4,100 code sections|4100 code sections/)).toBeInTheDocument();
     });
 
-    // ---- indexing caps and skipped files ----
+    // indexing caps and skipped files
 
     function finishesWith(finalJob, finalRepoStatus = 'READY', startStatus = 'READY') {
         let repoStatus = startStatus;

@@ -76,8 +76,6 @@ class AgentRunGuardApiTest {
         });
     }
 
-    // ------------------------------------------------------------------ goals
-
     @Test
     void aReviewGoalThatOverridesInstructionsIsRejectedBeforeAnyLookup() {
         AgentRunService service = new AgentRunService(runs, AgentProperties.defaults(), worker);
@@ -113,8 +111,6 @@ class AgentRunGuardApiTest {
         verify(runs, never()).insertQueuedAction(anyLong(), anyLong(), anyString(), anyInt(), anyInt(), any());
         verifyNoInteractions(worker);
     }
-
-    // ------------------------------------------------------------------ run response
 
     @Test
     void getReturnsTheOwnersSortedTaintLabels() throws Exception {

@@ -124,8 +124,6 @@ class HybridRetrieverIdentifierTest {
         return r.chunks().stream().map(c -> c.chunk().id()).toList();
     }
 
-    // ---- exact identifiers go first --------------------------------------------------------
-
     @Test
     void exactMethodMatchIsExcerptOneEvenWhenVectorAndKeywordRankItLow() {
         stubVector(new Row(1, 0.20), new Row(2, 0.25), new Row(3, 0.30));
@@ -208,8 +206,6 @@ class HybridRetrieverIdentifierTest {
         assertThat(ids(r).get(0)).isEqualTo(55L);
     }
 
-    // ---- ambiguity, caps, packages ------------------------------------------------------------
-
     @Test
     void commonMethodNameMatchingManySymbolsIsNotPinned() {
         stubVector(new Row(1, 0.2), new Row(2, 0.3));
@@ -258,8 +254,6 @@ class HybridRetrieverIdentifierTest {
         assertThat(ids(r)).contains(70L);
         assertThat(r.identifierHits()).isEqualTo(1);
     }
-
-    // ---- safety: binding and filters ----------------------------------------------------------
 
     @Test
     @SuppressWarnings("unchecked")

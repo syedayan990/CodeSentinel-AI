@@ -196,8 +196,6 @@ final class StreamingTextGate {
         return emitted;
     }
 
-    // ---- stable cut ------------------------------------------------------------------
-
     static int stableCut(CharSequence t) {
 
         int n = t.length();

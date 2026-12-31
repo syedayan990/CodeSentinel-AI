@@ -83,8 +83,6 @@ class AnswerCacheTest {
                 new OptimizationProperties.Cache(exact, semantic, null, null, null, null), null, null, null));
     }
 
-    // ------------------------------------------------------------------ what may be cached
-
     @Test
     void onlyFoundGroundedCitedCleanAnswersForThisRepositoryAndCommitAreAcceptable() {
         Repo repo = repo(10, 7, SHA);
@@ -114,8 +112,6 @@ class AnswerCacheTest {
                 .isFalse();
         assertThat(AnswerCache.acceptable(AnswerCache.CachedAnswer.of(good()), repo(10, 7, null))).isFalse();
     }
-
-    // ------------------------------------------------------------------ exact cache
 
     @Test
     void aStoredAnswerIsServedForTheSameWordingAtTheSameCommitOnly() {
@@ -186,8 +182,6 @@ class AnswerCacheTest {
         verifyNoInteractions(redis, jdbc);
     }
 
-    // ------------------------------------------------------------------ semantic cache
-
     @Test
     void questionsWithoutAnIdentifierNeverTouchTheSemanticCache() {
         AnswerCache cache = cache(true, true);
@@ -224,8 +218,6 @@ class AnswerCacheTest {
         // and the exact key carries the prompt version too, so answers of the old prompt are unreachable
         assertThat(AnswerCache.exactKey(10, SHA, QUESTION)).contains(":v2:answer-policy-v5:");   // cache format v2
     }
-
-    // ------------------------------------------------------------------ suggestions in the payload
 
     @Test
     void cachedAnswersKeepTheirSuggestionsAndOlderPayloadsStillRead() {

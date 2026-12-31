@@ -154,8 +154,6 @@ class RepositoryMcpToolsTest {
         when(permissions.requireIndexedRepo(USER, REPO)).thenReturn(repo);
     }
 
-    // ------------------------------------------------------------------ authentication
-
     @Test
     void withoutAnAuthenticatedJwtNothingRuns() {
         SecurityContextHolder.clearContext();
@@ -199,8 +197,6 @@ class RepositoryMcpToolsTest {
         verify(repos).listConnected(42L);
     }
 
-    // ------------------------------------------------------------------ ownership
-
     @Test
     void foreignAndUnknownRepositoriesGetTheSameNotFound() {
         when(permissions.requireIndexedRepo(anyLong(), anyLong()))
@@ -226,8 +222,6 @@ class RepositoryMcpToolsTest {
         assertThat(body(tools.searchCode(REPO, "x", null, null)).get("error").asString()).isEqualTo("REPO_NOT_INDEXED");
     }
 
-    // ------------------------------------------------------------------ listRepos
-
     @Test
     void listReposReturnsOnlyMetadataAndIsCapped() {
         List<Repo> many = new ArrayList<>();
@@ -250,8 +244,6 @@ class RepositoryMcpToolsTest {
         assertThat(first.get("lastIndexedSha").asString()).isEqualTo("bbbbbbb");
         assertThat(text(tools.listRepos())).doesNotContainIgnoringCase("token").doesNotContainIgnoringCase("secret");
     }
-
-    // ------------------------------------------------------------------ searchCode
 
     @Test
     void searchCodeIsLexicalAtTheIndexedCommitAndReturnsOnlyRealFields() {
@@ -319,8 +311,6 @@ class RepositoryMcpToolsTest {
         assertThat(body(tools.searchCode(REPO, "x", null, null)).get("status").asString()).isEqualTo("OK");
     }
 
-    // ------------------------------------------------------------------ findSymbol
-
     @Test
     void findSymbolUsesTheSymbolIndexAndSplitsTheOwner() {
         ownRepo();
@@ -349,8 +339,6 @@ class RepositoryMcpToolsTest {
             assertThat(body(tools.findSymbol(REPO, bad)).get("error").asString()).as(bad).isEqualTo("INVALID_SYMBOL");
         }
     }
-
-    // ------------------------------------------------------------------ readFileLines
 
     @Test
     void onlySafeJavaPathsAreReadAndNothingIsFetchedOtherwise() {
@@ -434,8 +422,6 @@ class RepositoryMcpToolsTest {
         assertThat(text(r)).doesNotContain("secret-host").doesNotContain("password");
         assertThat(calls("listRepos", "error")).isEqualTo(1);
     }
-
-    // ------------------------------------------------------------------ paging (audit fix B2)
 
     /** Pages through a whole file with nextStartLine and returns the line numbers seen, in order. */
     private List<Integer> pageThrough(String file) {
@@ -527,8 +513,6 @@ class RepositoryMcpToolsTest {
         assertThat(b.get("truncated").asBoolean()).isFalse();
     }
 
-    // ------------------------------------------------------------------ line counting
-
     @Test
     void sourceLinesCountsLikeAnEditor() {
         assertThat(RepositoryMcpTools.sourceLines("a\nb\n")).containsExactly("a", "b");
@@ -601,8 +585,6 @@ class RepositoryMcpToolsTest {
         assertThat(second.get("content").asString()).endsWith("300| l300\n");
     }
 
-    // ------------------------------------------------------------------ untrusted content
-
     @Test
     void repositoryTextIsLabelledAndCleanedAsUntrusted() {
         ownRepo();
@@ -633,8 +615,6 @@ class RepositoryMcpToolsTest {
         assertThat(b.get("taint").get(0).asString()).isEqualTo("untrusted_repo_content");
     }
 
-    // ------------------------------------------------------------------ rate limit and metrics
-
     @Test
     void theRateLimitDeniesBeforeAnyWork() {
         RepositoryMcpTools limited = newTools(new McpCallLimiter(() -> 0L, 2, 10));
@@ -659,8 +639,6 @@ class RepositoryMcpToolsTest {
         assertThat(registry.find(CodeSentinelMetrics.MCP_TOOL).timers().stream().mapToLong(t -> t.count()).sum())
                 .isEqualTo(2);
     }
-
-    // ------------------------------------------------------------------ exposure
 
     @Test
     void exactlyTheFourReadOnlyToolsAreExposed() {

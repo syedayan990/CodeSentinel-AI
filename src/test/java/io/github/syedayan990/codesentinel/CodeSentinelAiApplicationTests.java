@@ -62,7 +62,7 @@ class CodeSentinelAiApplicationTests {
         return Base64.getEncoder().encodeToString(b);
     }
 
-    // ------------------------------------------------------------------ guard (always runs, no connection)
+    // guard (always runs, no connection)
 
     @Test
     void onlyALocalDisposableContextTestDatabaseIsAccepted() {
@@ -79,8 +79,6 @@ class CodeSentinelAiApplicationTests {
             assertThatThrownBy(() -> requireDisposableUrl(refused)).isInstanceOf(IllegalStateException.class);
         }
     }
-
-    // ------------------------------------------------------------------ full context (opt-in)
 
     @Nested
     @SpringBootTest

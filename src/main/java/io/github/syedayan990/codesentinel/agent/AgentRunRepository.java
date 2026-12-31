@@ -437,16 +437,12 @@ public class AgentRunRepository {
         this.requiresNew.setTimeout(30);
     }
 
-    // ------------------------------------------------------------------
     // Repositories
-    // ------------------------------------------------------------------
 
     /**
      * The repository only when it belongs to userId.
      */
-    // ------------------------------------------------------------------
     // List and cancel
-    // ------------------------------------------------------------------
 
     /** Summary of a run for lists: numbers, states and times only (no goal, prompt, code or model output). */
     public record RunSummary(UUID id, long repoId, String kind, int prNumber, AgentRunStatus status, int stepsUsed,
@@ -570,9 +566,7 @@ public class AgentRunRepository {
         ).stream().findFirst();
     }
 
-    // ------------------------------------------------------------------
     // Runs: creation and reads
-    // ------------------------------------------------------------------
 
     /**
      * Inserts a QUEUED review run and returns its id.
@@ -763,9 +757,7 @@ public class AgentRunRepository {
                 .findFirst();
     }
 
-    // ------------------------------------------------------------------
     // Taint
-    // ------------------------------------------------------------------
 
     /**
      * Adds {@code labels} to the RUNNING run this worker owns (set union, sorted), in its own short
@@ -856,9 +848,7 @@ public class AgentRunRepository {
         return jdbc.query(FIND_STEPS, STEP_MAPPER, runId, userId);
     }
 
-    // ------------------------------------------------------------------
     // Runs: worker ownership
-    // ------------------------------------------------------------------
 
     /**
      * QUEUED -> RUNNING for workerId with a lease.
@@ -1044,9 +1034,7 @@ public class AgentRunRepository {
         return ids == null ? List.of() : ids;
     }
 
-    // ------------------------------------------------------------------
     // Steps
-    // ------------------------------------------------------------------
 
     /**
      * Durably records a STARTED step and raises steps_used.
@@ -1159,9 +1147,7 @@ public class AgentRunRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Helpers
-    // ------------------------------------------------------------------
 
     static Map<String, Object> checkInput(Map<String, Object> input) {
         Map<String, Object> copy = Map.copyOf(

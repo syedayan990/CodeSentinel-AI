@@ -23,8 +23,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class PromptBuilderTest {
 
-    // ---- the conversation block ---------------------------------
-
     @Test
     void earlierTurnsGoIntoAnEscapedConversationBlockOutsideTheExcerptBudget() {
         ConversationHistory h = ConversationHistory.of(List.of(
@@ -216,7 +214,7 @@ class PromptBuilderTest {
                 .contains(PromptBuilder.NOT_FOUND_TOKEN);
     }
 
-    // ---- citation discipline (prompt-side only; GroundingVerifier stays the final authority) ----
+    // citation discipline (prompt-side only; GroundingVerifier stays the final authority)
 
     @Test
     void systemPromptRequiresACitationOnEveryFactualSentence() {
@@ -253,8 +251,6 @@ class PromptBuilderTest {
         // v4 -> v5 (literal headings, the English gap marker)
         assertThat(PromptBuilder.PROMPT_VERSION).isEqualTo("answer-policy-v5");
     }
-
-    // ---- answer shape ----------------------------------------------------------------
 
     @Test
     void systemPromptHasRule10OnMarkdownShape() {

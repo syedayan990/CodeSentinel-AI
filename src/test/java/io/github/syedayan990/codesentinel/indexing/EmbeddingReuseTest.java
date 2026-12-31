@@ -301,8 +301,6 @@ class EmbeddingReuseTest {
         assertThat(ChunkEmbedder.contentHash(text, 2)).isNotEqualTo(ChunkEmbedder.contentHash(text, 1));
     }
 
-    // ---------------------------------------------------------------- J4: budget
-
     @Test
     void overBudgetBeforeEmbeddingMakesNoCallAndThrowsTheSafeReason() {
         ChunkEmbedder e = embedder(1_000);
@@ -350,8 +348,6 @@ class EmbeddingReuseTest {
         assertThat(estimate).isEqualTo(FILES.stream()
                 .mapToLong(c -> (c.embeddingText().length() + 2) / 3).sum());   // ceil(chars / 3)
     }
-
-    // ---------------------------------------------------------------- whole jobs
 
     private final IndexingService indexingService = mock(IndexingService.class);
     private final RepoRepository repoRepository = mock(RepoRepository.class);

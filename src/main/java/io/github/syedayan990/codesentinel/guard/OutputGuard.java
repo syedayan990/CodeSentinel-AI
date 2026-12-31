@@ -116,7 +116,6 @@ public final class OutputGuard {
     private OutputGuard() {
     }
 
-    // ------------------------------------------------------------------
     // Chat answers
 
     /**
@@ -537,7 +536,6 @@ public final class OutputGuard {
         return false;
     }
 
-    // ------------------------------------------------------------------
     // Review reports
 
     /**
@@ -568,7 +566,6 @@ public final class OutputGuard {
         );
     }
 
-    // ------------------------------------------------------------------
     // Proposed GitHub writes
 
     /**

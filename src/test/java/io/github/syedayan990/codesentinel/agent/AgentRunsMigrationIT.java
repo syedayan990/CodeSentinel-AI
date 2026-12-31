@@ -82,8 +82,6 @@ class AgentRunsMigrationIT {
     private static final Pattern IP_LITERAL =
             Pattern.compile("[0-9]{1,3}(\\.[0-9]{1,3}){3}|[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*");
 
-    // ================================================================== safety guards
-
     /** The validated target: one loopback host, a port and a disposable database name. */
     record TestDatabase(String host, int port, String database) {
     }
@@ -246,8 +244,6 @@ class AgentRunsMigrationIT {
               (SELECT count(*) FROM pg_extension WHERE extname <> 'plpgsql')                          AS extensions
             """;
 
-    // ------------------------------------------------------------------ guard tests (no connection)
-
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
             "remote hostname   | jdbc:postgresql://db.example.com:5432/x_migration_test                | host must be exactly one of",
@@ -358,8 +354,6 @@ class AgentRunsMigrationIT {
                 .hasMessageContaining("port does not match");
     }
 
-    // ================================================================== disposable database tests
-
     @Nested
     // Presence only: an absent property disables these tests, but ANY supplied value (empty, malformed,
     // remote) enables them so that validateUrl() refuses it loudly instead of the tests silently skipping.
@@ -448,8 +442,6 @@ class AgentRunsMigrationIT {
             c.close();
         }
 
-        // -------------------------------------------------------------- helpers
-
         private long id(String sql) throws SQLException {
             try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery(sql)) {
                 rs.next();
@@ -506,8 +498,6 @@ class AgentRunsMigrationIT {
                     + " VALUES ('" + run + "', " + stepNo + ", 'get_pr_files', '{\"pr\": 7}'::jsonb, '" + status + "', "
                     + outputChars + ", now(), " + durationMs + ")";
         }
-
-        // -------------------------------------------------------------- migration
 
         @Test
         void allMigrationsAppliedToTheEmptyDatabase() throws SQLException {
@@ -568,8 +558,6 @@ class AgentRunsMigrationIT {
                     + " WHERE attrelid = 'agent_steps'::regclass AND attname = 'input'"))
                     .singleElement().asString().contains("never contain GitHub tokens");
         }
-
-        // -------------------------------------------------------------- agent_runs
 
         @Test
         void validRunIsAcceptedWithDefaultsAndNullOptionalFields() throws SQLException {
@@ -653,8 +641,6 @@ class AgentRunsMigrationIT {
             rejects(CHECK, "UPDATE agent_runs SET max_steps = 7 WHERE id = '" + id + "'");
         }
 
-        // -------------------------------------------------------------- ownership
-
         @Test
         void userCanCreateARunForTheirOwnRepository() throws SQLException {
             exec(run(UUID.randomUUID(), alice, aliceRepo, "'mine'", 1, "QUEUED", 8, 0, "NULL"));
@@ -678,8 +664,6 @@ class AgentRunsMigrationIT {
             // nor can the repository change owner underneath its runs
             rejects(RESTRICT, "UPDATE repos SET user_id = " + bob + " WHERE id = " + aliceRepo);
         }
-
-        // -------------------------------------------------------------- agent_steps
 
         @Test
         void startedStepWithNullMetricsIsAccepted() throws SQLException {
@@ -724,8 +708,6 @@ class AgentRunsMigrationIT {
             exec(step(run, 2, "STARTED", "NULL", "NULL"));
             exec(step(other, 1, "STARTED", "NULL", "NULL"));   // same number in a different run is fine
         }
-
-        // -------------------------------------------------------------- deletion policy
 
         @Test
         void deletingARunCascadesToItsSteps() throws SQLException {

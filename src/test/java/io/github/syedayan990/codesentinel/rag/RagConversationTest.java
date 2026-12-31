@@ -148,8 +148,6 @@ class RagConversationTest {
         return texts.getValue().get(0);
     }
 
-    // ------------------------------------------------------------------ follow-ups
-
     @Test
     void aFollowUpRetrievesWithThePreviousQuestionAndAnswersTheCurrentOne() {
         RagService.Prepared p = rag(QueryRewriter.DISABLED).prepare(USER, REPO, FOLLOW_UP, HISTORY);
@@ -221,8 +219,6 @@ class RagConversationTest {
         assertThat(a.grounded()).isTrue();
     }
 
-    // ------------------------------------------------------------------ the rewriter
-
     @Test
     void aRewriteIsUsedForRetrievalOnlyTheAnswerKeepsTheUsersQuestion() {
         when(rewriter.enabled()).thenReturn(true);
@@ -278,7 +274,7 @@ class RagConversationTest {
         verify(retriever, never()).retrieve(any(), any(), anyString(), any(), anyString());
     }
 
-    // ------------------------------------------------------------------ progress and the rewrite stage
+    // progress and the rewrite stage
 
     @Test
     void preparationReportsItsStepsAndTheRewriteGetsItsOwnTraceStage() {

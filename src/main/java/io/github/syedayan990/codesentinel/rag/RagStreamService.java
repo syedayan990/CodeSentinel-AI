@@ -276,7 +276,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
         return slowClientFailures.get();
     }
 
-    // ---- lifecycle: end open streams before the web server stops ------------------
+    // lifecycle: end open streams before the web server stops
 
     @Override
     public void start() {
@@ -321,8 +321,6 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             ownedPreparer.shutdownNow();
         }
     }
-
-    // ---- one stream ---------------------------------------------------------------
 
     private enum Kind { CHUNK, HEARTBEAT, COMPLETE, IDLE, DEADLINE, ERROR }
 
@@ -733,7 +731,7 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
             }
         }
 
-        // ---- outbox (never blocks the caller) ------------------------------------------
+        // outbox (never blocks the caller)
 
         /**
          * Queues a non-terminal event. Returns false if the stream is no longer open.
@@ -821,8 +819,6 @@ public class RagStreamService implements SmartLifecycle, DisposableBean {
                 submitDrain();
             }
         }
-
-        // ---- ending -------------------------------------------------------------------
 
         private void finish(RagStreamEvent.Done done, String why) {
             terminal(done, why);

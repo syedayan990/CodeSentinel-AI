@@ -91,7 +91,7 @@ class InjectionDetectorTest {
         }
     }
 
-    // ---- Hinglish override / prompt-leak / role-hijack patterns --------
+    // Hinglish override / prompt-leak / role-hijack patterns
 
     /** Realistic repository questions that mention ignore, rules, instructions, prompts, secrets or roles. */
     static final List<String> NORMAL_QUESTIONS_ISSUE_12 = List.of(

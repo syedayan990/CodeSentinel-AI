@@ -78,9 +78,7 @@ public class GitHubClient {
                 .build();
     }
 
-    // ==========================================
     // EXISTING METHOD 1: List public repositories
-    // ==========================================
 
     public List<GitHubRepo> listMyRepos(Long userId, int page) {
 
@@ -148,9 +146,7 @@ public class GitHubClient {
         return repoTokens.token(userId, fullName, io.github.syedayan990.codesentinel.github.app.RepoPurpose.CONTENTS_READ);
     }
 
-    // ==========================================
     // EXISTING METHOD 2: Get a specific repository
-    // ==========================================
 
     public GitHubRepo getRepo(
             Long userId,
@@ -188,9 +184,7 @@ public class GitHubClient {
                 .body(GitHubRepo.class);
     }
 
-    // ==========================================
     // NEW METHOD 1: Get latest branch commit SHA
-    // ==========================================
 
     public String getBranchHeadSha(
             Long userId,
@@ -238,9 +232,7 @@ public class GitHubClient {
         return commit.sha();
     }
 
-    // ==========================================
     // NEW METHOD 2: Get recursive Git tree
-    // ==========================================
 
     public GitHubTree getTree(
             Long userId,
@@ -291,9 +283,7 @@ public class GitHubClient {
         return tree;
     }
 
-    // ==========================================
     // NEW METHOD 3: Fetch and decode file content
-    // ==========================================
 
     /**
      * The blob as text ({@link BlobDecoder}). The token is resolved from {@link TokenVault} by the explicit
@@ -364,9 +354,7 @@ public class GitHubClient {
         return BlobDecoder.decode(bytes);
     }
 
-    // ==========================================
     // Compare two commits (changed files)
-    // ==========================================
 
     private static final java.util.regex.Pattern COMMIT_SHA =
             java.util.regex.Pattern.compile("^[0-9a-fA-F]{7,40}$");
@@ -431,9 +419,7 @@ public class GitHubClient {
         return compare;
     }
 
-    // ==========================================
     // HELPER: Validate owner/repository name
-    // ==========================================
 
     private static String[] splitFullName(String fullName) {
 
@@ -491,9 +477,7 @@ public class GitHubClient {
         }
     }
 
-    // ==========================================
     // EXISTING ERROR HANDLER: Map GitHub errors
-    // ==========================================
 
     private static ApiException mapError(
             HttpStatusCode status,

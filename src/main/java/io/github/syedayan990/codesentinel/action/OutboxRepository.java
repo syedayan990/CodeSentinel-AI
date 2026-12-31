@@ -87,9 +87,7 @@ public class OutboxRepository {
     ) {
     }
 
-    // ------------------------------------------------------------------
     // Insert
-    // ------------------------------------------------------------------
 
     /**
      * Creates an outbox row only for an APPROVED approval.
@@ -114,9 +112,7 @@ public class OutboxRepository {
             ON CONFLICT (approval_id) DO NOTHING
             """;
 
-    // ------------------------------------------------------------------
     // Claim
-    // ------------------------------------------------------------------
 
     /**
      * Claims due rows or reclaims expired leases.
@@ -166,9 +162,7 @@ public class OutboxRepository {
                 o.worker_id
             """;
 
-    // ------------------------------------------------------------------
     // Owner-fenced mutations
-    // ------------------------------------------------------------------
 
     /**
      * A worker may mutate an IN_PROGRESS row only while:
@@ -229,9 +223,7 @@ public class OutboxRepository {
                 completed_at = clock_timestamp()
             """ + OWNED;
 
-    // ------------------------------------------------------------------
     // Exhausted lease recovery
-    // ------------------------------------------------------------------
 
     /**
      * An expired final attempt cannot be reclaimed because V7 requires
@@ -274,9 +266,7 @@ public class OutboxRepository {
                 o.created_at
             """;
 
-    // ------------------------------------------------------------------
     // Reads
-    // ------------------------------------------------------------------
 
     private static final String FIND_BY_APPROVAL = """
             SELECT
@@ -295,9 +285,7 @@ public class OutboxRepository {
         this.jdbc = Objects.requireNonNull(jdbc, "jdbc");
     }
 
-    // ------------------------------------------------------------------
     // Insert
-    // ------------------------------------------------------------------
 
     /**
      * Returns:
@@ -321,9 +309,7 @@ public class OutboxRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Claim
-    // ------------------------------------------------------------------
 
     /**
      * Claims due work or expired leases.
@@ -356,9 +342,7 @@ public class OutboxRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Complete
-    // ------------------------------------------------------------------
 
     /**
      * Marks the row DONE only if {@code leaseToken} is the row's current, unexpired lease token.
@@ -386,9 +370,7 @@ public class OutboxRepository {
         ) == 1;
     }
 
-    // ------------------------------------------------------------------
     // Retry
-    // ------------------------------------------------------------------
 
     /**
      * Returns an owned row to PENDING for a later retry.
@@ -416,9 +398,7 @@ public class OutboxRepository {
         ) == 1;
     }
 
-    // ------------------------------------------------------------------
     // Fail
-    // ------------------------------------------------------------------
 
     /**
      * Marks an owned row FAILED.
@@ -443,9 +423,7 @@ public class OutboxRepository {
         ) == 1;
     }
 
-    // ------------------------------------------------------------------
     // Final-attempt recovery
-    // ------------------------------------------------------------------
 
     /**
      * Finalizes expired leases whose retry budget is exhausted.
@@ -474,9 +452,7 @@ public class OutboxRepository {
         );
     }
 
-    // ------------------------------------------------------------------
     // Read status
-    // ------------------------------------------------------------------
 
     public Optional<OutboxView> findByApproval(UUID approvalId) {
 
@@ -495,9 +471,7 @@ public class OutboxRepository {
         ).stream().findFirst();
     }
 
-    // ------------------------------------------------------------------
     // Validation helpers
-    // ------------------------------------------------------------------
 
     private static int safeLimit(int limit) {
         return Math.max(1, Math.min(limit, MAX_BATCH_SIZE));

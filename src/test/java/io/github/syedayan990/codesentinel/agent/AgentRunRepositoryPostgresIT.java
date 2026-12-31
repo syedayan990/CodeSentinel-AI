@@ -140,8 +140,6 @@ class AgentRunRepositoryPostgresIT {
         search = (IndexedCodeSearch) pf.getProxy();
     }
 
-    // ------------------------------------------------------------------ fixtures
-
     private long user() {
         long n = ids.incrementAndGet();
         return jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
@@ -212,8 +210,6 @@ class AgentRunRepositoryPostgresIT {
         return json.readTree(s);
     }
 
-    // ------------------------------------------------------------------ setup sanity
-
     @Test
     void allMigrationsWereAppliedToTheDisposableDatabase() {
         assertThat(migration.success).isTrue();
@@ -221,8 +217,6 @@ class AgentRunRepositoryPostgresIT {
                 .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
-
-    // ------------------------------------------------------------------ runs
 
     @Test
     void runLifecycleWithReviewReportJsonbRoundTrip() {
@@ -332,7 +326,6 @@ class AgentRunRepositoryPostgresIT {
         assertThat(runs.findRun(run, alice).orElseThrow().status()).isEqualTo(AgentRunStatus.COMPLETED);
         assertThat(runs.findRun(run, bob)).isEmpty();
     }
-    // ------------------------------------------------------------------ steps
 
     @Test
     void stepsStartWithNullMetricsAndCompleteInTheSameRow() {
@@ -418,8 +411,6 @@ class AgentRunRepositoryPostgresIT {
         assertThat(stepRow(first).get("status")).isEqualTo("OK");
     }
 
-    // ------------------------------------------------------------------ transaction boundaries
-
     @Test
     void startedStepSurvivesAnOuterRollback() {
         long alice = user();
@@ -475,8 +466,6 @@ class AgentRunRepositoryPostgresIT {
         assertThat(after.get("duration_ms")).isNotNull();
         assertThat(stepCount(run)).isEqualTo(1);
     }
-
-    // ------------------------------------------------------------------ IndexedCodeSearch
 
     @Test
     void searchReturnsOnlyTheOwnersChunksAtTheBaseCommitInRankOrder() {
@@ -549,7 +538,7 @@ class AgentRunRepositoryPostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM repos WHERE id = ?", Integer.class, repo)).isEqualTo(1);
     }
 
-    // ------------------------------------------------------------------ searchCode through RepoTools (production checks)
+    // searchCode through RepoTools (production checks)
 
     @Test
     void searchCodeEnforcesOwnershipReadinessAndBaseCommit() {
@@ -600,7 +589,7 @@ class AgentRunRepositoryPostgresIT {
         assertThat(Optional.ofNullable(out.get("content")).map(JsonNode::asString).orElse("")).contains("src/A.java");
     }
 
-    // ------------------------------------------------------------------ V6: worker leases and recovery
+    // V6: worker leases and recovery
 
     private void expireLease(UUID run) {
         jdbc.update("UPDATE agent_runs SET lease_expires_at = now() - interval '1 second' WHERE id = ?", run);
@@ -830,7 +819,7 @@ class AgentRunRepositoryPostgresIT {
         }
     }
 
-    // ------------------------------------------------------------------ lease fencing (expired, not yet recovered)
+    // lease fencing (expired, not yet recovered)
 
     @Test
     void expiredWorkerIsFencedBeforeRecoveryRuns() {

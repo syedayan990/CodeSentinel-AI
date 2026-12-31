@@ -47,8 +47,6 @@ class E2eEgressGuardTest {
         E2eEgressGuard.disarm();
     }
 
-    // ------------------------------------------------------------------ pure
-
     @Test
     void thePolicyAllowsOnlyRegisteredPortsOn127001AndIpv6Loopback() throws Exception {
         E2eEgressPolicy policy = new E2eEgressPolicy().allowPort(15432).allowPort(16379).allowPort(50001);
@@ -124,8 +122,6 @@ class E2eEgressGuardTest {
         assertThatThrownBy(() -> E2eEgressGuard.requireSelfTestPassed(Map.of("DNS: OkHttp to a host name", "NOT BLOCKED at resolution")))
                 .hasMessageContaining("refusing to continue").hasMessageContaining("OkHttp");
     }
-
-    // ------------------------------------------------------------------ live (explicit opt-in)
 
     @Test
     @EnabledIfSystemProperty(named = LIVE, matches = "true")

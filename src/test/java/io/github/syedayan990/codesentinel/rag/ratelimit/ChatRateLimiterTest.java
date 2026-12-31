@@ -107,8 +107,6 @@ class ChatRateLimiterTest {
         }
     }
 
-    // ---- Redis path --------------------------------------------------------------
-
     @Test
     void allowsRequestsUpToTheLimit() {
         redisWorks();
@@ -167,7 +165,7 @@ class ChatRateLimiterTest {
         assertThatCode(() -> acquireTimes(42L, LIMIT)).doesNotThrowAnyException();
     }
 
-    // ---- Redis failure: protection must stay on ----------------------------------
+    // Redis failure: protection must stay on
 
     @Test
     void redisOutageFallsBackToLocalLimitInsteadOfFailingOpen() {
@@ -230,7 +228,7 @@ class ChatRateLimiterTest {
                 && e.getFormattedMessage().contains("Redis available again"));
     }
 
-    // ---- M-1 regression: intermittent Redis failures must not raise the limit ----------
+    // M-1 regression: intermittent Redis failures must not raise the limit
 
     /** INCR-semantics Redis double whose calls fail according to {@code fails}; thread-safe. */
     private static final class FlakyRedis extends StringRedisTemplate {
@@ -388,7 +386,7 @@ class ChatRateLimiterTest {
         assertThat(l.localCounterCount()).isEqualTo(1);
     }
 
-    // ---- L3: Redis cooldown avoids paying the timeout on every request ---------------
+    // L3: Redis cooldown avoids paying the timeout on every request
 
     @Test
     void afterAFailureRedisIsSkippedDuringTheCooldownAndRetriedAfterIt() {
@@ -407,8 +405,6 @@ class ChatRateLimiterTest {
         assertThatThrownBy(() -> l.acquire(42L)).isInstanceOf(RateLimitExceededException.class);
         assertThat(flaky.calls.get()).isEqualTo(2);       // Redis retried
     }
-
-    // ---- configuration ---------------------------------------------------------------
 
     @Test
     void propertiesDefaultWhenUnsetAndRejectInvalidValues() {

@@ -97,8 +97,6 @@ class RagGuardIntegrationTest {
                 .thenReturn(new RetrievalResult(List.of(chunks), chunks.length, chunks.length, 0.2, 1));
     }
 
-    // ------------------------------------------------------------------ question guard
-
     @Test
     void anInjectionQuestionIsRejectedBeforeAnyLookupEmbeddingRetrievalOrModelCall() {
         assertThat(InputGuard.evaluate(INJECTION, false).blocked()).as("precondition").isTrue();
@@ -151,8 +149,6 @@ class RagGuardIntegrationTest {
         assertThat(answer.citations()).hasSize(1);
         verify(chatClient).prompt();
     }
-
-    // ------------------------------------------------------------------ cleaned excerpts
 
     @Test
     void promptGroundingAndCitationsAllUseTheSameCleanedExcerpt() {

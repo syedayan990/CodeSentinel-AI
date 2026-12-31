@@ -1,4 +1,3 @@
-/* ---------------------------------------------------------------- buttons */
 
 .btn {
   --btn-bg: var(--surface-2);
@@ -101,8 +100,6 @@
 .btn--block {
   width: 100%;
 }
-
-/* ---------------------------------------------------------------- inputs */
 
 .field {
   display: flex;
@@ -302,8 +299,6 @@
     width 220ms var(--ease-out);
 }
 
-/* ---------------------------------------------------------------- panels */
-
 .panel {
   background: var(--surface-1);
   border: 1px solid var(--line);
@@ -341,8 +336,6 @@
   border: 0;
   margin: 0;
 }
-
-/* ---------------------------------------------------------------- badges */
 
 .badge {
   display: inline-flex;
@@ -453,8 +446,6 @@
   }
 }
 
-/* ---------------------------------------------------------------- menu / dropdown */
-
 .menu {
   position: absolute;
   z-index: 40;
@@ -502,8 +493,6 @@
   margin: 6px 4px;
   background: var(--line);
 }
-
-/* ---------------------------------------------------------------- modal */
 
 .modal-root {
   position: fixed;
@@ -571,8 +560,6 @@
   border-top: 1px solid var(--line-faint);
 }
 
-/* ---------------------------------------------------------------- toasts */
-
 .toasts {
   position: fixed;
   right: 20px;
@@ -615,8 +602,6 @@
   color: var(--text-2);
   font-size: 12.5px;
 }
-
-/* ---------------------------------------------------------------- tabs */
 
 /* On narrow screens the tab row scrolls sideways inside itself instead of widening the page. The
    baseline is an inset shadow (not a border) so the active ink can sit on it inside the scroll box. */
@@ -671,8 +656,6 @@
     width 240ms var(--ease-out);
 }
 
-/* ---------------------------------------------------------------- progress + loading */
-
 .progress {
   position: relative;
   height: 4px;
@@ -711,8 +694,6 @@
   background: var(--accent);
 }
 
-/* ---------------------------------------------------------------- avatar */
-
 .avatar {
   position: relative;
   flex: none;
@@ -737,8 +718,6 @@
   color: var(--warn);
   box-shadow: 0 0 0 1px rgba(216, 171, 79, 0.4);
 }
-
-/* ---------------------------------------------------------------- empty states */
 
 .empty {
   display: flex;
@@ -771,8 +750,6 @@
   font-size: 13px;
 }
 
-/* ---------------------------------------------------------------- kbd */
-
 kbd {
   display: inline-flex;
   align-items: center;
@@ -785,7 +762,7 @@ kbd {
   color: var(--text-3);
 }
 
-/* ---------------------------------------------------------------- layout safety and interaction polish */
+/* layout safety and interaction polish */
 
 /*
  * Grid and flex children default to min-width: auto, so a panel holding a wide table or chart refused to

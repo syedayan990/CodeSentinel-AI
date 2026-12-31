@@ -65,9 +65,7 @@ public class AuditLog {
         this.json = json;
     }
 
-    // ----------------------------------------------------------
     // Record audit event
-    // ----------------------------------------------------------
 
     /**
      * Inserts one audit event.
@@ -141,9 +139,7 @@ public class AuditLog {
         );
     }
 
-    // ----------------------------------------------------------
     // Details helper
-    // ----------------------------------------------------------
 
     /**
      * Builds metadata from key/value pairs.
@@ -203,9 +199,7 @@ public class AuditLog {
         return check(result);
     }
 
-    // ----------------------------------------------------------
     // Detail validation
-    // ----------------------------------------------------------
 
     /**
      * Copies and validates the details map.
@@ -256,9 +250,7 @@ public class AuditLog {
         return copy;
     }
 
-    // ----------------------------------------------------------
     // Helpers
-    // ----------------------------------------------------------
 
     private static String validateText(
             String field,

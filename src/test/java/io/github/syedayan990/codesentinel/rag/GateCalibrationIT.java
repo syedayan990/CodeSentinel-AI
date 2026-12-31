@@ -103,8 +103,6 @@ class GateCalibrationIT {
                int callsSaved, int questions) {
     }
 
-    // ------------------------------------------------------------------ pure calibration math (unit-tested)
-
     static double[] thresholds(double from, double to, double step) {
         int n = (int) Math.round((to - from) / step) + 1;
         double[] out = new double[n];
@@ -305,7 +303,7 @@ class GateCalibrationIT {
         }
     }
 
-    // ------------------------------------------------------------------ live measurement (opt-in, never in CI)
+    // live measurement (opt-in, never in CI)
 
     /** dataset-v1 only (50 questions), with split and expected files. */
     static List<Question> dataset() throws IOException {

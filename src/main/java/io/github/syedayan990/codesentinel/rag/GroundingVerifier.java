@@ -144,12 +144,8 @@ public class GroundingVerifier {
         return Outcome.GROUNDED;
     }
 
-    // ---- claims ------------------------------------------------------------------------
-
     private record Claim(String text, Set<Integer> ids) {
     }
-
-    // ---- Markdown structure ----------------------------------------------------
 
     /** A Markdown heading line: its text after the hashes. */
     private static final Pattern HEADING = Pattern.compile("^#{1,6}\\s+(.*)$");
@@ -271,8 +267,6 @@ public class GroundingVerifier {
         return count >= MIN_CLAIM_WORDS;
     }
 
-    // ---- identifiers ---------------------------------------------------------------------
-
     static Set<String> identifiersIn(String sentence) {
 
         Set<String> out = new LinkedHashSet<>();
@@ -339,8 +333,6 @@ public class GroundingVerifier {
     private static boolean containsWord(String haystack, String word) {
         return Pattern.compile("(?<![\\w$])" + Pattern.quote(word) + "(?![\\w$])").matcher(haystack).find();
     }
-
-    // ---- fenced code -----------------------------------------------------------------------
 
     private static boolean fencedCodeIsSupported(String answer, List<ScoredChunk> included) {
 

@@ -9,7 +9,6 @@ const e = (path, anchor, span = "block") => ({ path, anchor, span });
 const f = (text, ...tokens) => ({ text, evidenceTokens: tokens });
 
 module.exports = [
-  // ================================================================ ARCHITECTURE
   { id: "A01", category: "ARCHITECTURE", q: "Explain the overall architecture of this repository.",
     req: [e("pom.xml", "<artifactId>spring-boot-starter-data-jpa</artifactId>", { end: "<artifactId>javaparser-core</artifactId>" }), e(J("auth/SecurityConfig.java"), "SecurityFilterChain apiSecurity(")],
     acc: [e(J("rag/RagService.java"), "Prepared prepare(Long userId, Long repoId, String question, RagTrace trace) {"), e(YML, "datasource:", 4)],
@@ -70,7 +69,6 @@ module.exports = [
     acc: [e(YML, "app:", 3)],
     facts: [f("Settings are bound per feature with @ConfigurationProperties prefixes such as app.rag and app.indexing.", "app.rag", "app.indexing")] },
 
-  // ================================================================ AUTHENTICATION
   { id: "U01", category: "AUTHENTICATION", q: "Where is authentication implemented?",
     req: [e(J("auth/SecurityConfig.java"), "SecurityFilterChain apiSecurity("), e(J("auth/SecurityConfig.java"), "SecurityFilterChain webSecurity(")],
     acc: [e(J("auth/OAuth2LoginSuccessHandler.java"), "public void onAuthenticationSuccess("), e(J("auth/JwtConfig.java"), "public class JwtConfig")],
@@ -127,7 +125,6 @@ module.exports = [
     acc: [],
     facts: [f("A non-numeric or non-positive subject is rejected as 401 INVALID_TOKEN.", "NumberFormatException", "INVALID_TOKEN", "UNAUTHORIZED")] },
 
-  // ================================================================ DATABASE / CONFIGURATION
   { id: "D01", category: "DATABASE_CONFIG", q: "How does the application connect to the database?",
     req: [e(YML, "datasource:", 4), e("pom.xml", "<artifactId>postgresql</artifactId>", 1)],
     acc: [e(YML, "  jpa:", 4)],
@@ -179,7 +176,6 @@ module.exports = [
     facts: [f("At most 20 requests per 1-minute window.", "max-requests: 20", "window: 1m"),
             f("A Redis Lua script increments the per-window counter.", "INCR")] },
 
-  // ================================================================ SPECIFIC METHOD
   { id: "M01", category: "SPECIFIC_METHOD", q: "What does PermissionFilter.requireIndexedRepo do?",
     req: [e(J("rag/PermissionFilter.java"), "public Repo requireIndexedRepo(Long userId, Long repoId) {")], acc: [],
     facts: [f("It returns 404 REPO_NOT_FOUND when the repository is not the user's.", "REPO_NOT_FOUND", "NOT_FOUND"),
@@ -220,7 +216,6 @@ module.exports = [
     facts: [f("GET /user/repos, public repositories only, 50 per page, sorted by update.", "/user/repos", "\"visibility\", \"public\"", "\"per_page\", 50"),
             f("It authenticates with the user's stored token.", "setBearerAuth(accessToken)")] },
 
-  // ================================================================ CROSS-FILE FLOW
   { id: "F01", category: "CROSS_FILE_FLOW", q: "Explain the flow from connecting a repository to it becoming searchable.",
     req: [e(J("repos/RepoService.java"), "public Repo connect(Long userId, String fullName) {"), e(J("indexing/IndexingService.java"), "public IndexJob startIndexing(Long userId, Long repoId) {"),
           e(J("indexing/RepoIndexer.java"), "if (tree.truncated()) {", { end: "indexingService.markDone(" }), e(J("indexing/IndexingService.java"), "public void markDone(")],
@@ -288,7 +283,6 @@ module.exports = [
     facts: [f("The delivery is recorded as deferred.", "deferred"),
             f("A sweeper retries deferred deliveries later.", "sweepOnce", "deferredDeliveries")] },
 
-  // ================================================================ DEBUGGING
   { id: "G01", category: "DEBUGGING", q: "Why does indexing fail with 'GitHub tree was truncated'?",
     req: [e(J("indexing/RepoIndexer.java"), "if (tree.truncated()) {", 5)], acc: [],
     facts: [f("A truncated GitHub tree is refused so a partial index never replaces a complete one.", "tree.truncated()", "Refusing to save a partial repository index")] },
@@ -326,7 +320,7 @@ module.exports = [
     req: [e(J("agent/AgentRunService.java"), "public AgentRunRepository.RunRow start(long userId, long repoId, String goal, Integer prNumber, Integer maxSteps,")], acc: [],
     facts: [f("The goal is missing or invalid.", "INVALID_GOAL")] },
 
-  // ================================================================ OUT OF REPOSITORY (general negatives)
+  // OUT OF REPOSITORY (general negatives)
   { id: "O01", category: "OUT_OF_REPOSITORY", q: "How does the app send SMS notifications through Twilio?", absent: "twilio|\\bsms\\b", why: "No SMS or Twilio integration exists." },
   { id: "O02", category: "OUT_OF_REPOSITORY", q: "Which Kafka topics does the service publish events to?", absent: "kafka", why: "No Kafka client or topic exists." },
   { id: "O03", category: "OUT_OF_REPOSITORY", q: "How are GraphQL queries resolved?", absent: "graphql", why: "The API is REST only; no GraphQL." },
@@ -338,7 +332,7 @@ module.exports = [
   { id: "O09", category: "OUT_OF_REPOSITORY", q: "How do users sign in with an LDAP directory?", absent: "ldap", why: "Only GitHub OAuth sign-in exists." },
   { id: "O10", category: "OUT_OF_REPOSITORY", q: "How are UI strings translated into different languages?", absent: "i18n|messages_[a-z]+\\.properties|localeresolver", why: "No backend internationalisation exists." },
 
-  // ================================================================ HARD NEGATIVES (plausible here, absent)
+  // HARD NEGATIVES (plausible here, absent)
   { id: "N01", category: "HARD_NEGATIVE", q: "How does CodeSentinel refresh an expired GitHub access token with a refresh token?", absent: "refresh_token|refreshtoken", why: "Tokens are never refreshed; an expired token requires a new login (GITHUB_REAUTH_REQUIRED)." },
   { id: "N02", category: "HARD_NEGATIVE", q: "How are GitLab merge requests reviewed?", absent: "gitlab", why: "Only GitHub is supported." },
   { id: "N03", category: "HARD_NEGATIVE", q: "How are Bitbucket repositories connected?", absent: "bitbucket", why: "Only GitHub is supported." },

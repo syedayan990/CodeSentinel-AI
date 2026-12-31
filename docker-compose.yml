@@ -88,7 +88,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # --- optional: docker compose --profile observability up ---------------------------------------------------------
+  # optional: docker compose --profile observability up
   prometheus:
     profiles: ["observability"]
     image: prom/prometheus:v3.17.0

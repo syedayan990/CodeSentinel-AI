@@ -83,9 +83,7 @@ public class ActionRunService {
         this.guardClassifier = classifier;
     }
 
-    // ------------------------------------------------------------------
     // Constructor
-    // ------------------------------------------------------------------
 
     /** Without daily accounting (unit tests that do not exercise it). */
     public ActionRunService(
@@ -113,9 +111,7 @@ public class ActionRunService {
         this.json = Objects.requireNonNull(json, "json");
     }
 
-    // ------------------------------------------------------------------
     // Start ACTION run
-    // ------------------------------------------------------------------
 
     /**
      * Creates and queues a new ACTION run.
@@ -131,9 +127,7 @@ public class ActionRunService {
             String goal
     ) {
 
-        // --------------------------------------------------------------
         // Validate authenticated user
-        // --------------------------------------------------------------
 
         if (userId < 1) {
 
@@ -144,9 +138,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Validate source run ID
-        // --------------------------------------------------------------
 
         if (sourceRunId == null) {
 
@@ -157,9 +149,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Validate goal
-        // --------------------------------------------------------------
 
         String cleanGoal = goal == null
                 ? ""
@@ -187,9 +177,7 @@ public class ActionRunService {
         // Refuse early (429) when nothing is left today; every drafting call still reserves
         ledger.requireAvailable(userId);
 
-        // --------------------------------------------------------------
         // Load source run using authenticated user scope
-        // --------------------------------------------------------------
 
         AgentRunRepository.RunRow source = runs.findRun(
                         sourceRunId,
@@ -201,9 +189,7 @@ public class ActionRunService {
                         "Agent run not found."
                 ));
 
-        // --------------------------------------------------------------
         // Verify that the source is a REVIEW run
-        // --------------------------------------------------------------
 
         /*
          * V7 ACTION runs have a non-null source_run_id.
@@ -221,9 +207,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Verify source status
-        // --------------------------------------------------------------
 
         if (!SOURCE_STATUSES.contains(source.status())) {
 
@@ -235,9 +219,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Verify inherited repository and PR context
-        // --------------------------------------------------------------
 
         if (source.repoId() < 1 || source.prNumber() < 1) {
 
@@ -249,9 +231,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Verify validated review findings
-        // --------------------------------------------------------------
 
         if (countFindings(source) == 0) {
 
@@ -262,9 +242,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Create ACTION run
-        // --------------------------------------------------------------
 
         /*
          * The repository method inserts:
@@ -284,9 +262,7 @@ public class ActionRunService {
                 sourceRunId
         );
 
-        // --------------------------------------------------------------
         // Submit to the existing AgentWorker
-        // --------------------------------------------------------------
 
         try {
 
@@ -324,9 +300,7 @@ public class ActionRunService {
             );
         }
 
-        // --------------------------------------------------------------
         // Return newly created run
-        // --------------------------------------------------------------
 
         return runs.findRun(
                         runId,
@@ -337,9 +311,7 @@ public class ActionRunService {
                 ));
     }
 
-    // ------------------------------------------------------------------
     // Validate report findings
-    // ------------------------------------------------------------------
 
     /**
      * Returns the number of findings in the persisted review report.

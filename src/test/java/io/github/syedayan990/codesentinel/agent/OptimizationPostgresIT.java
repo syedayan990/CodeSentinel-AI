@@ -90,8 +90,6 @@ class OptimizationPostgresIT {
     private AnnotationConfigApplicationContext spring;
     private HybridRetriever retriever;
 
-    // ------------------------------------------------------------------ setup
-
     @BeforeAll
     void verifyTargetMigrateAndSeed() throws Exception {
         String url = System.getProperty(AgentRunsMigrationIT.URL_PROPERTY);
@@ -270,8 +268,6 @@ class OptimizationPostgresIT {
         return r;
     }
 
-    // ------------------------------------------------------------------ V9 verification
-
     @Test
     void allMigrationsAreAppliedAndV9HasEverythingTheCacheNeeds() {
         assertThat(migration.migrationsExecuted)
@@ -333,8 +329,6 @@ class OptimizationPostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM answer_cache WHERE question_hash = ?", Integer.class, hash))
                 .isZero();
     }
-
-    // ------------------------------------------------------------------ semantic cache
 
     private AnswerCache cache(int maxEntries) {
         @SuppressWarnings("unchecked")
@@ -436,8 +430,6 @@ class OptimizationPostgresIT {
         assertThat(rows(throwaway)).isZero();
     }
 
-    // ------------------------------------------------------------------ symbol index
-
     @Test
     void theSymbolIndexAnswersOnlyFromTheOwnersRepositoryAndOnlyWhenUnambiguous() {
         SymbolIndexTool tool = new SymbolIndexTool(jdbc);
@@ -460,8 +452,6 @@ class OptimizationPostgresIT {
         assertThat(tool.answer(userA, a, SymbolIndexTool.target("Where is save?").orElseThrow())).isEmpty();
         assertThat(tool.answer(userA, a, SymbolIndexTool.target("Where is NoSuchThing?").orElseThrow())).isEmpty();
     }
-
-    // ------------------------------------------------------------------ parallel retrieval
 
     private static final List<String> QUESTIONS = List.of(
             "What does OwnerController.processFindForm return?", "What is MAX_NAME_LENGTH in PetValidator?",

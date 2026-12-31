@@ -57,8 +57,6 @@ class GitHubWebhookServiceTest {
         service = new GitHubWebhookService(deliveries, repos, indexing, JsonMapper.builder().build());
     }
 
-    // ---------------------------------------------------------------- helpers
-
     private static byte[] push(String ref, String after) {
         return ("{\"ref\":\"" + ref + "\",\"after\":\"" + after + "\",\"repository\":{\"id\":" + GITHUB_ID
                 + ",\"full_name\":\"" + FULL_NAME + "\"}}").getBytes(StandardCharsets.UTF_8);
@@ -86,8 +84,6 @@ class GitHubWebhookServiceTest {
     private void claimed() {
         when(deliveries.claim(eq(DELIVERY), anyString(), any(), any(), any(), any())).thenReturn(true);
     }
-
-    // ---------------------------------------------------------------- payload and claim
 
     @Test
     void invalidJsonIs400AndNothingIsClaimed() {
@@ -132,8 +128,6 @@ class GitHubWebhookServiceTest {
         verifyNoInteractions(repos, indexing);
     }
 
-    // ---------------------------------------------------------------- events
-
     @Test
     void pingIsIgnoredAndRecorded() {
         claimed();
@@ -158,8 +152,6 @@ class GitHubWebhookServiceTest {
         verify(deliveries).finish(DELIVERY, Status.IGNORED, "event not handled", List.of(), List.of());
         verifyNoInteractions(repos, indexing);
     }
-
-    // ---------------------------------------------------------------- pushes that start nothing
 
     @Test
     void branchDeletionAndTagPushesAreIgnored() {
@@ -249,8 +241,6 @@ class GitHubWebhookServiceTest {
         verifyNoInteractions(indexing);
     }
 
-    // ---------------------------------------------------------------- pushes that start jobs
-
     @Test
     void aPushToTheDefaultBranchOfAnIndexedRepositoryQueuesAnIncrementalJob() {
         claimed();
@@ -321,8 +311,6 @@ class GitHubWebhookServiceTest {
         assertThat(r.status()).isEqualTo("deferred");
         verify(deliveries).finish(eq(DELIVERY), eq(Status.DEFERRED), anyString(), eq(List.of()), eq(List.of(1L)));
     }
-
-    // ---------------------------------------------------------------- failures
 
     @Test
     void aProcessingFailureIsRecordedAsFailedAndRethrown() {

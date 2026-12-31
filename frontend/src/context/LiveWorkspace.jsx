@@ -95,8 +95,6 @@ export function LiveWorkspaceProvider({ children }) {
     }
   }, []);
 
-  // ---------------------------------------------------------------- repositories
-
   const reloadRepos = useCallback(async () => {
     if (!hasRepos.current) setReposStatus('loading');
     try {
@@ -211,8 +209,6 @@ export function LiveWorkspaceProvider({ children }) {
   );
 
   const selectedRepo = repos.find((r) => r.id === selectedRepoId) ?? repos.find((r) => r.status === 'READY') ?? repos[0] ?? null;
-
-  // ---------------------------------------------------------------- approvals
 
   const refreshPending = useCallback(async () => {
     try {

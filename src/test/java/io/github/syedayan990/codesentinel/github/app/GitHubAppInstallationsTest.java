@@ -156,8 +156,6 @@ class GitHubAppInstallationsTest {
         return requests.stream().filter(r -> r.path().endsWith("/access_tokens")).toList();
     }
 
-    // ------------------------------------------------------------------ the App JWT
-
     @Test
     void theAppJwtIsRs256WithBackdatedIatShortExpAndTheAppIdAsIssuer() throws Exception {
         String jwt = new GitHubAppJwt(keys.getPrivate(), APP_ID, clock).create();
@@ -198,8 +196,6 @@ class GitHubAppInstallationsTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    // ------------------------------------------------------------------ narrowing per purpose
-
     @Test
     void eachTokenIsNarrowedToOneRepositoryAndExactlyThePurposesPermissions() {
         app.token(OWNER + "/ledger-api", OWNER, RepoPurpose.CONTENTS_READ);
@@ -224,8 +220,6 @@ class GitHubAppInstallationsTest {
         }
         assertThat(union).containsExactly("contents:read", "issues:read", "issues:write", "metadata:read", "pull_requests:read");
     }
-
-    // ------------------------------------------------------------------ caching and expiry
 
     @Test
     void readTokensAreReusedUntilShortlyBeforeTheyExpireAndInstallationsForTenMinutes() {
@@ -265,7 +259,7 @@ class GitHubAppInstallationsTest {
         verify(vault, never()).getAccessToken(1L, TokenVault.GITHUB);           // App mode never reads the OAuth token
     }
 
-    // ------------------------------------------------------------------ the own-account rule and missing installations
+    // the own-account rule and missing installations
 
     @Test
     void onlyAnInstallationOnTheUsersOwnAccountCanBeUsed() {
@@ -311,8 +305,6 @@ class GitHubAppInstallationsTest {
                         e -> assertThat(e.code()).isEqualTo(AgentErrorCode.GITHUB_APP_NOT_INSTALLED));
     }
 
-    // ------------------------------------------------------------------ the connect dialog's list
-
     @Test
     void repoListUsesOwnInstallationAndARevokedMetadataOnlyToken() {
         List<GitHubRepo> repos = app.repositories(OWNER, 1);
@@ -325,8 +317,6 @@ class GitHubAppInstallationsTest {
         statusFor.put("/users/" + OWNER + "/installation", 404);
         assertThat(app.repositories(OWNER, 1)).isEmpty();                        // not installed: empty, not an error
     }
-
-    // ------------------------------------------------------------------ OAuth mode is unchanged
 
     @Test
     void oauthModeUsesTheStoredOAuthTokenExactlyAsBefore() {
@@ -364,8 +354,6 @@ class GitHubAppInstallationsTest {
             logger.detachAppender(logs);
         }
     }
-
-    // ------------------------------------------------------------------ helpers
 
     private static UserRepository users() {
         UserRepository users = mock(UserRepository.class);

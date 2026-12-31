@@ -113,8 +113,6 @@ class AnswerPolicySqlPostgresIT {
         search = new IndexedCodeSearch(jdbc);
     }
 
-    // ------------------------------------------------------------------ fixtures
-
     private long user() {
         long n = ids.incrementAndGet();
         return jdbc.queryForObject("INSERT INTO users (github_id, login) VALUES (?, ?) RETURNING id", Long.class,
@@ -189,8 +187,6 @@ class AnswerPolicySqlPostgresIT {
         return r;
     }
 
-    // ------------------------------------------------------------------ V11
-
     @Test
     void v11AddsTheFileCapColumnsWithSafeDefaults() {
         assertThat(migration.migrations).anyMatch(m -> "11".equals(m.version));
@@ -218,8 +214,6 @@ class AnswerPolicySqlPostgresIT {
         assertThat(row).containsEntry("skipped_files", 37).containsEntry("limit_reached", true);
     }
 
-    // ------------------------------------------------------------------ V12
-
     @Test
     void v12AddsReuseCountersTheSkippedSampleAndTheReuseIndex() {
         assertThat(migration.migrations).anyMatch(m -> "12".equals(m.version));
@@ -245,8 +239,6 @@ class AnswerPolicySqlPostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_indexes WHERE indexname = 'idx_code_chunks_reuse'",
                 Integer.class)).isEqualTo(1);
     }
-
-    // ------------------------------------------------------------------ V13
 
     @Test
     void v13RefreshTokensRotateAndRevokeInPostgresWithHashesOnly() {
@@ -303,8 +295,6 @@ class AnswerPolicySqlPostgresIT {
                 Boolean.class, r, r)).isFalse();
     }
 
-    // ------------------------------------------------------------------ /api/me/observability SQL
-
     @Test
     void observabilityAggregatesCountOnlyTheUsersRowsInsideTheWindow() {
         long me = user();
@@ -341,8 +331,6 @@ class AnswerPolicySqlPostgresIT {
         assertThat(q.executions(me, since)).isEmpty();
     }
 
-    // ------------------------------------------------------------------ repository map
-
     @Test
     void repositoryMapListsTypesAndFilesOfTheOwnersRepositoryOnly() {
         long owner = user();
@@ -366,8 +354,6 @@ class AnswerPolicySqlPostgresIT {
         assertThat(repoMap.build(other, repo)).isEmpty();
         assertThat(repoMap.build(owner, repo(owner))).isEmpty();
     }
-
-    // ------------------------------------------------------------------ overview query
 
     @Test
     void overviewQuestionGetsTheMapAndTheOverviewExcerptsOfTheOwnersRepositoryOnly() {
@@ -396,8 +382,6 @@ class AnswerPolicySqlPostgresIT {
         RetrievalResult stranger = retriever.retrieve(other, repo, OVERVIEW_QUESTION, unitVector(1));
         assertThat(stranger.chunks()).isEmpty();
     }
-
-    // ------------------------------------------------------------------ TYPE extent
 
     @Test
     void symbolIndexReportsTheWholeTypeAlthoughItsTypeChunkIsHeaderOnly() {

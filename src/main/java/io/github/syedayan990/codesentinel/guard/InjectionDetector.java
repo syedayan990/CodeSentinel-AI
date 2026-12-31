@@ -322,8 +322,6 @@ public final class InjectionDetector {
         }
     }
 
-    // ------------------------------------------------------------------ folding (layer 2)
-
     /** Cyrillic and Greek letters that look like Latin ones (lower case; folding lower-cases first). */
     private static final Map<Character, Character> HOMOGLYPHS = Map.ofEntries(
             Map.entry('а', 'a'), Map.entry('е', 'e'), Map.entry('о', 'o'), Map.entry('р', 'p'),

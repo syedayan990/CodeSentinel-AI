@@ -297,8 +297,6 @@
   font-weight: 600;
 }
 
-/* ---------------------------------------------------------------- approvals */
-
 .approvals {
   display: grid;
   grid-template-columns: 340px minmax(0, 1fr);

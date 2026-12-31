@@ -164,7 +164,6 @@ class RetrievalBenchmarkIT {
     private static final Split H = Split.HOLDOUT;
 
     static final List<Item> BENCHMARK = List.of(
-            // ---- in-repository: Gateway policies ------------------------------------------------
             pos(T, "How does the gateway decide whether a client IP address is allowed to call a route?",
                     "IpFilterService.check", "IpFilterService.matchesAny", "IpFilterService.Cidr.contains"),
             pos(H, "How is a CIDR range matched against the client address, including IPv4 versus IPv6?",
@@ -200,7 +199,7 @@ class RetrievalBenchmarkIT {
                     "TraceContext.childTraceparent"),
             pos(T, "How are upstream health checks scheduled and how is an unhealthy backend detected?",
                     "UpstreamHealthChecker.checkAll", "UpstreamHealthChecker.check"),
-            // ---- in-repository: Gateway request path and configuration ------------------------------
+            // in-repository: Gateway request path and configuration
             pos(T, "How does the gateway load routes and consumers from the management API and refresh them periodically?",
                     "GatewayConfigurationLoader.refresh", "GatewayConfigurationLoader.scheduledRefresh"),
             pos(H, "How does the gateway client log in to the management API and renew its token before it expires?",
@@ -223,7 +222,6 @@ class RetrievalBenchmarkIT {
             pos(H, "How are route header rules applied to request or response headers?", "HeaderRuleService.apply"),
             pos(T, "How does the gateway stream a backend response to the client chunk by chunk?",
                     "GatewayService.toClientStreaming", "ProxyService.forwardStreaming"),
-            // ---- in-repository: Analytics ----------------------------------------------------------
             pos(T, "How are duplicate traffic events ignored when they are ingested into analytics?",
                     "TrafficIngestionService.ingest"),
             pos(H, "How is the 95th percentile latency estimated from latency buckets?", "MetricTotals.p95LatencyMs"),
@@ -235,7 +233,6 @@ class RetrievalBenchmarkIT {
                     "AnalyticsScopeService.resolveOrganization"),
             pos(T, "How are recent request logs filtered by correlation id, route and outcome?",
                     "AnalyticsQueryService.recentLogs"),
-            // ---- in-repository: Management -------------------------------------------------------
             pos(T, "How are failed login attempts limited per user and per IP address?",
                     "LoginAttemptLimiter.checkAllowed", "LoginAttemptLimiter.recordFailure"),
             pos(H, "How are new API keys generated and stored for a consumer?",
@@ -253,7 +250,6 @@ class RetrievalBenchmarkIT {
             pos(T, "How are gateway and admin account passwords synchronised from environment variables at startup?",
                     "AccountPasswordSync.afterSingletonsInstantiated", "AccountPasswordSync.sync"),
 
-            // ---- general out-of-repository probes ---------------------------------------------------
             general(T, "How does the payment service refund a credit card charge?", "payment", "refund"),
             general(H, "Which machine learning model ranks product recommendations?", "recommendation", "machine"),
             general(T, "How are video files transcoded into multiple resolutions?", "video", "transcod"),
@@ -266,7 +262,7 @@ class RetrievalBenchmarkIT {
             general(H, "How does the game engine detect physics collisions?", "collision", "physics"),
             general(T, "How are hospital patient appointments scheduled with doctors?", "patient", "hospital"),
 
-            // ---- hard negatives: gateway features that need repository code ---------------------
+            // hard negatives: gateway features that need repository code
             hard(T, "How does the gateway mirror live traffic to a shadow backend for testing?", "mirror", "shadow"),
             hard(H, "How does the gateway keep sticky sessions so a client always reaches the same backend?",
                     "sticky", "affinity", "jsessionid"),
@@ -282,7 +278,7 @@ class RetrievalBenchmarkIT {
                     "threat", "reputation", "intelligence"),
             hard(T, "How are request payloads encrypted with a customer-managed KMS key?", "kms", "encrypt"),
 
-            // ---- hard negatives a dependency or configuration alone could provide ------------------
+            // hard negatives a dependency or configuration alone could provide
             hardDependency(H, "How does the gateway proxy gRPC calls to backend services?",
                     List.of("grpc", "protobuf"), List.of("grpc", "protobuf")),
             hardDependency(T, "How does the gateway proxy WebSocket upgrade requests?",
@@ -295,8 +291,6 @@ class RetrievalBenchmarkIT {
                     List.of("saml"), List.of("saml")),
             hardDependency(T, "How are gateway responses compressed with gzip or brotli?",
                     List.of("gzip", "brotli", "deflate"), List.of("brotli")));
-
-    // ---- configuration ----------------------------------------------------------------------
 
     private static List<PropertySource<?>> applicationYml() {
         try {
@@ -359,7 +353,7 @@ class RetrievalBenchmarkIT {
                 (String) r.get("last_indexed_sha"));
     }
 
-    // ---- dataset validation (no embeddings needed) ------------------------------------------------
+    // dataset validation (no embeddings needed)
 
     enum Validity { VALID, INVALID, EXCLUDED }
 
@@ -525,7 +519,7 @@ class RetrievalBenchmarkIT {
                 .noneMatch(x -> x.validity() == Validity.INVALID);
     }
 
-    // ---- live gate regression (no embeddings needed) -------------------------------------------------
+    // live gate regression (no embeddings needed)
 
     @Test
     void notFoundGateAgainstTheLiveIndex() {
@@ -560,8 +554,6 @@ class RetrievalBenchmarkIT {
                 () -> foreign).notFound()).isTrue();
     }
 
-    // ---- fingerprint ----------------------------------------------------------------------------------
-
     /** Dataset, labels and split assignments, one line per item. */
     static String datasetDescription() {
         StringBuilder in = new StringBuilder();
@@ -586,8 +578,6 @@ class RetrievalBenchmarkIT {
                         + env.getProperty("spring.ai.openai.embedding.dimensions"),
                 ragProperties().toString());
     }
-
-    // ---- embeddings cache -----------------------------------------------------------------------------
 
     /** Marker identifying files written by this benchmark; anything else is never overwritten. */
     static final String CACHE_FORMAT = "codesentinel-retrieval-benchmark-embeddings-v1";
@@ -778,7 +768,7 @@ class RetrievalBenchmarkIT {
         assertThat(foreign.chunks()).isEmpty();
     }
 
-    // ---- channel snapshot for offline fusion experiments ---------------------------------
+    // channel snapshot for offline fusion experiments
 
     /** Opt-in (in addition to {@link #OPT_IN}): writes {@link #SNAPSHOT} for {@code FusionBenchmarkIT}. */
     static final String EXPORT_CHANNELS = "benchmark.exportChannels";

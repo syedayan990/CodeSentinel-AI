@@ -53,8 +53,6 @@ public final class TokenEstimates {
     private TokenEstimates() {
     }
 
-    // ------------------------------------------------------------------ upper bounds (daily admission)
-
     /**
      * Upper bound for one chat request: every message (role, text, tool calls, tool responses), every tool
      * definition, the per-request overhead and {@code maxOutputTokens}.
@@ -134,7 +132,7 @@ public final class TokenEstimates {
         return out;
     }
 
-    // ------------------------------------------------------------------ settlement (what was actually used)
+    // settlement (what was actually used)
 
     /**
      * The provider-reported total when it is reliable (prompt and completion present, prompt positive), else

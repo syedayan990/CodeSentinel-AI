@@ -237,7 +237,6 @@ export function citedSources(citations) {
   return [...seen.values()];
 }
 
-// ---------------------------------------------------------------------------------------------------------------
 // What a still-streaming answer may show. Incomplete syntax is hidden until it completes, so raw "###",
 // "**", "`", table pipes or an open "[1" never flash on screen.
 
@@ -321,7 +320,6 @@ export function streamingView(text) {
   return { text: lines.join('\n'), pendingTable };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
 // Quiet citations.
 
 /** A run of citation markers outside code: "[1]", "[1][4]", "[1, 4]" (not a subscript such as arr[0]). */

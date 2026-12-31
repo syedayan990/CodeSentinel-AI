@@ -14,8 +14,6 @@ class QuestionKeyTest {
 
     private static final String HEX64 = "^[0-9a-f]{64}$";
 
-    // ------------------------------------------------------------------ exact hash
-
     @Test
     void theExactHashIsTheSha256OfTheNormalizedQuestion() {
         // SHA-256("abc"), the FIPS 180-2 test vector: "ABC?" normalizes to "abc"
@@ -60,8 +58,6 @@ class QuestionKeyTest {
         assertThat(QuestionKey.normalize(null)).isEmpty();
     }
 
-    // ------------------------------------------------------------------ guard hash
-
     @Test
     void paraphrasesShareTheGuardWhilePolarityNumbersAndIdentifiersDoNot() {
         assertThat(QuestionKey.guardHash("Where is OwnerController defined?"))
@@ -100,8 +96,6 @@ class QuestionKeyTest {
         assertThat(tokens).allMatch(t -> t.startsWith("id:") || t.startsWith("n:") || t.startsWith("w:")
                 || t.startsWith("r:") || t.startsWith("rel:") || t.startsWith("dir:"));
     }
-
-    // ------------------------------------------------------------------ false-hit protection
 
     @Test
     void callerAndCalleeDirectionAreDifferentGuards() {
@@ -143,8 +137,6 @@ class QuestionKeyTest {
         assertThat(QuestionKey.semanticEligible(null)).isFalse();
         assertThat(QuestionKey.semanticEligible("  ")).isFalse();
     }
-
-    // ------------------------------------------------------------------ one anchor, free qualifiers
 
     private static final String Q1 = "What is the maximum length of a pet name according to PetValidator?";
     private static final String Q2 = "According to PetValidator, how long can a pet name be at most?";

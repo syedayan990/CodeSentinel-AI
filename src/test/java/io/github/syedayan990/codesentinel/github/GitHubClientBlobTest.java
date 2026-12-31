@@ -78,7 +78,7 @@ class GitHubClientBlobTest {
         return client.getBlobText(7L, "octo/hello", "b1");
     }
 
-    // ---------------------------------------------------------------- J3: retry or fail fast
+    // J3: retry or fail fast
 
     @Test
     void a429WithRetryAfterThenSuccessReturnsTheTextAfterWaitingAsTold() {
@@ -167,8 +167,6 @@ class GitHubClientBlobTest {
         assertThat(GitHubClient.retryAfter("x")).isNull();
         assertThat(GitHubClient.resetAt("0")).isNull();
     }
-
-    // ---------------------------------------------------------------- J5: charsets
 
     @Test
     void windows1252BytesBecomeTheRightText() {

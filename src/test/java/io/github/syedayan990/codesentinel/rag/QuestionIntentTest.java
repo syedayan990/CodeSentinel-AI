@@ -86,8 +86,6 @@ class QuestionIntentTest {
         assertThat(QuestionIntent.isOverview("  ")).isFalse();
     }
 
-    // ------------------------------------------------------------------ answer-shape type
-
     @ParameterizedTest
     @ValueSource(strings = {
             "what is in this repo",                       // live question 1 (an isOverview phrase)

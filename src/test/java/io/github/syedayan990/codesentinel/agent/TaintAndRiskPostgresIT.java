@@ -178,8 +178,6 @@ class TaintAndRiskPostgresIT {
         return draft.approvalId();
     }
 
-    // ------------------------------------------------------------------ migration
-
     @Test
     void allMigrationsApplied() {
         assertThat(migration.success).isTrue();
@@ -187,8 +185,6 @@ class TaintAndRiskPostgresIT {
                 .isEqualTo(MigrationFiles.count());
         assertThat(jdbc.queryForObject("SELECT current_database()", String.class)).endsWith("_migration_test");
     }
-
-    // ------------------------------------------------------------------ run taint
 
     @Test
     void theOwningWorkerRecordsASortedUnionAndOnlyTheOwnerCanReadIt() {
@@ -226,8 +222,6 @@ class TaintAndRiskPostgresIT {
         }
     }
 
-    // ------------------------------------------------------------------ approval arrays
-
     @Test
     void approvalTaintAndRiskFlagsRoundTripAsCanonicalArrays() {
         UUID risky = open("cc @octocat, see https://evil.example.com/x",
@@ -249,8 +243,6 @@ class TaintAndRiskPostgresIT {
                 + " FROM approvals WHERE id = ?", String.class, risky)).isEqualTo("1:1");
         assertThat(approvals.find(risky, bob)).isEmpty();
     }
-
-    // ------------------------------------------------------------------ acknowledgement flow
 
     @Test
     void withoutAcknowledgementNothingChangesNothingIsQueuedAndGitHubIsNotAsked() {

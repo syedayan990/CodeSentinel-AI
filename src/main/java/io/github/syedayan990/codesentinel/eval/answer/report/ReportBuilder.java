@@ -125,7 +125,6 @@ public final class ReportBuilder {
         json.put("pricing", pricingInfo);
         json.put("environment", environment == null ? Map.of() : new TreeMap<>(environment));
 
-        // ---------------------------------------------------------------- coverage
         List<EvalKey.Unit> planned = manifest.plannedUnits();
         Set<EvalKey.Unit> exhaustedSet = new HashSet<>(plan.exhausted());
         int completedUnits = 0, failedUnits = 0, unattemptedUnits = 0, pendingRetryUnits = 0;
@@ -166,7 +165,6 @@ public final class ReportBuilder {
         coverage.put("questionsNotEvaluated", notEvaluatedQ);
         json.put("coverage", coverage);
 
-        // ---------------------------------------------------------------- question-level
         int ansEval = 0, ansEvalPass = 0, ansPlanned = 0, ansPlannedPass = 0;
         int unEval = 0, unEvalFalseFound = 0, unPlanned = 0, unPlannedCorrect = 0;
         int consistentQ = 0, consistencyQ = 0, holdEval = 0, holdEvalPass = 0;
@@ -226,7 +224,6 @@ public final class ReportBuilder {
         ql.put("byCategoryConservative", byCat);
         json.put("questionLevel", ql);
 
-        // ---------------------------------------------------------------- run-level
         List<RunResult> done = byUnit.values().stream().filter(RunResult::evaluated).toList();
         int ansRuns = 0, strictRuns = 0, falseNotFoundRuns = 0, unRuns = 0, falseFoundRuns = 0;
         int foundRuns = 0, groundedRuns = 0, llmCalledRuns = 0;
@@ -281,7 +278,6 @@ public final class ReportBuilder {
         retrieval.put("citationCoverage", mean(coverageList));
         json.put("retrieval", retrieval);
 
-        // ---------------------------------------------------------------- latency
         Map<String, Object> latency = new LinkedHashMap<>();
         latency.put("totalMs", p50p95(done.stream().map(RunResult::totalMs).toList()));
         Map<String, Object> stages = new TreeMap<>();
@@ -299,7 +295,7 @@ public final class ReportBuilder {
         }
         json.put("latency", latency);
 
-        // ---------------------------------------------------------------- usage and cost (all results)
+        // usage and cost (all results)
         CostCalculator costs = new CostCalculator(pricing);
         List<CostResult> perResult = new ArrayList<>();
         Map<String, Integer> chatStatus = new TreeMap<>(), embStatus = new TreeMap<>();

@@ -115,8 +115,6 @@ class StreamingTextGateTest {
             "Vertical\u000Btab [1]."
     );
 
-    // ---- expected 5A result ------------------------------------------------------------
-
     record Expected(boolean found, String answer) {
     }
 
@@ -126,8 +124,6 @@ class StreamingTextGateTest {
         boolean found = !RagService.isNotFound(full, hasValidCitations);
         return new Expected(found, found ? EXTRACTOR.sanitize(full, maxId) : null);
     }
-
-    // ---- replay ------------------------------------------------------------------------
 
     private static void replay(String raw, int maxId, List<String> chunks, String partition) {
 
@@ -220,8 +216,6 @@ class StreamingTextGateTest {
         return true;
     }
 
-    // ---- partition generators ---------------------------------------------------------
-
     static List<String> split(String s, int... cuts) {
         List<String> out = new ArrayList<>();
         int prev = 0;
@@ -295,7 +289,7 @@ class StreamingTextGateTest {
 
     private static final int[] MAX_IDS = {1, 3};
 
-    // ---- partition tests over the corpus ----------------------------------------------
+    // partition tests over the corpus
 
     @Test
     void wholeInputAsOneChunk() {
@@ -361,8 +355,6 @@ class StreamingTextGateTest {
         });
     }
 
-    // ---- generated inputs ---------------------------------------------------------------
-
     private static final String[] FRAGMENTS = {
             "Refunds", "use", "apply", "the", "order", "x", ".", ",", ":", "!",
             " ", " ", " ", "  ", "\t", "\n", "\n", "\r\n", "\n\n",
@@ -399,8 +391,6 @@ class StreamingTextGateTest {
             }
         }
     }
-
-    // ---- commit-on-certainty ------------------------------------------------------------
 
     // The gate no longer waits for the first valid citation (that delayed every answer by its first
     // sentence); it waits only while the text could still be the not-found token.
@@ -483,7 +473,7 @@ class StreamingTextGateTest {
         assertTrue(gate.consistent(), "a retraction is expected, not an inconsistency");
     }
 
-    // ---- liveness: code is streamed without waiting for the line to end ------------------
+    // liveness: code is streamed without waiting for the line to end
 
     @Test
     void openFenceBodyIsStreamedMidLine() {
@@ -505,7 +495,7 @@ class StreamingTextGateTest {
         replay(raw, 3, oneCharChunks(raw), "one char");
     }
 
-    // ---- not-found semantics (unchanged 5A rules) ----------------------------------------
+    // not-found semantics (unchanged 5A rules)
 
     @Test
     void notFoundShapesEmitNothing() {
@@ -555,8 +545,6 @@ class StreamingTextGateTest {
         replay(raw, 3, oneCharChunks(raw), "one char");
     }
 
-    // ---- trimming ---------------------------------------------------------------------
-
     @Test
     void fourSpaceFenceIsJudgedAfterLeadingTrimLike5A() {
         String raw = "    ```\nx [9]\n```\nok [1]";
@@ -575,8 +563,6 @@ class StreamingTextGateTest {
             replay(raw, 3, oneCharChunks(raw), "one char");
         }
     }
-
-    // ---- robustness -------------------------------------------------------------------
 
     @Test
     void theGapLineIsStreamedAfterACitedAnswer() {

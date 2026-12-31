@@ -124,8 +124,6 @@ public class RepositoryMcpTools {
         this.json = json;
     }
 
-    // ================================================================== tools
-
     @McpTool(name = LIST_REPOS, title = "List my repositories",
             description = "Lists the repositories connected by the authenticated user (id, full name, default branch, "
                     + "indexing status, short indexed commit). At most " + MAX_REPOS + " are returned.",
@@ -438,8 +436,6 @@ public class RepositoryMcpTools {
         return json.writeValueAsString(s).length() - 2;
     }
 
-    // ================================================================== shared invocation
-
     /**
      * Authentication, rate limit, execution, error mapping, ONE metric and ONE log line per call.
      *
@@ -553,8 +549,6 @@ public class RepositoryMcpTools {
     private static String safeCode(AgentErrorCode code) {
         return code == null ? "TOOL_FAILED" : code.name();
     }
-
-    // ================================================================== rendering
 
     private static Map<String, Object> envelope(String tool, Taint taint) {
         Map<String, Object> f = new LinkedHashMap<>();

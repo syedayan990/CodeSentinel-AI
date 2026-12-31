@@ -265,8 +265,6 @@ class CheckpointResumeTest {
         }
     }
 
-    // ------------------------------------------------------------ planner
-
     private static Map<String, Object> ev(String type, String q, int attempt) {
         return Map.of("type", type, "questionId", q, "repetition", new BigDecimal(1),
                 "mode", "BLOCKING", "attempt", new BigDecimal(attempt));

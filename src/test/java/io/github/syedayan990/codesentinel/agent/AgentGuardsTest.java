@@ -24,8 +24,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Run statuses, error codes, input guards and the step budget (pure, offline). */
 class AgentGuardsTest {
 
-    // ------------------------------------------------------------------ statuses
-
     @Test
     void runStatusesMatchV7AndOnlyActiveStatesAreNonTerminal() {
         assertThat(AgentRunStatus.values()).extracting(Enum::name).containsExactly(
@@ -62,8 +60,6 @@ class AgentGuardsTest {
         assertThat(e.getStackTrace()).isEmpty();
     }
 
-    // ------------------------------------------------------------------ PR numbers
-
     @ParameterizedTest
     @ValueSource(strings = {"Review PR #3", "review pr 3", "PR#3", "Please review pull request 3",
             "Review Pull Request #3 for security", "PR 3 and PR #3 again", "(PR 3)", "Please review PR 3.",
@@ -92,8 +88,6 @@ class AgentGuardsTest {
         assertThat(AgentGuards.extractPrNumber(null)).isEmpty();
     }
 
-    // ------------------------------------------------------------------ paths
-
     @ParameterizedTest
     @ValueSource(strings = {"README.md", ".gitignore", "src/main/java/in/App.java", ".github/workflows/ci.yml",
             "docs/my file.md", "a/b/c/d/e.txt", "src/Ünïcode.java", "emoji/\uD83D\uDE00.txt", "a..b/c", "...x"})
@@ -117,8 +111,6 @@ class AgentGuardsTest {
         assertThatThrownBy(() -> AgentGuards.safePath("a".repeat(301))).isInstanceOf(ToolInputException.class);
     }
 
-    // ------------------------------------------------------------------ repository names
-
     @ParameterizedTest
     @ValueSource(strings = {"spring-projects/spring-petclinic", "a/b", "Owner-1/repo.name_x", "o/.github", "o/x.git"})
     void validRepositoryNamesAreAccepted(String name) {
@@ -134,8 +126,6 @@ class AgentGuardsTest {
                 .isInstanceOfSatisfying(ToolInputException.class,
                         e -> assertThat(e.code()).isEqualTo(AgentErrorCode.INVALID_REPOSITORY));
     }
-
-    // ------------------------------------------------------------------ step budget
 
     @Test
     void budgetAllocatesConsecutiveStepsThenRefuses() {

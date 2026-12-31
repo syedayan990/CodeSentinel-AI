@@ -63,7 +63,7 @@ class NotFoundGateTest {
         return NotFoundGate.decide(rr, MAX, QueryTerms.of(question), () -> f);
     }
 
-    // ---- R0 - R2: no evidence lookup ---------------------------------------------------------
+    // R0 - R2: no evidence lookup
 
     @Test
     void noChunksIsNotFound() {
@@ -87,7 +87,7 @@ class NotFoundGateTest {
         assertThat(f.lookups).hasValue(0);
     }
 
-    // ---- R3 - R5: lookup always reached once R1/R2 do not decide ---------------------------------
+    // R3 - R5: lookup always reached once R1/R2 do not decide
 
     @Test
     void keywordHitsAndVectorCandidatesNeverSkipTheLookupOrCountAsEvidence() {
@@ -177,7 +177,7 @@ class NotFoundGateTest {
         assertThat(decide(far, "Where is BLMOVE used?", new Fixture(0).with("blmove", 1)).notFound()).isTrue();
     }
 
-    // ---- fixtures from the real index (2026-12-20, 1020 chunks) -------------------------------------
+    // fixtures from the real index (2026-12-20, 1020 chunks)
 
     private static final String PAYMENT = "How does the payment service refund a credit card charge?";
     private static final String ML = "Which machine learning model ranks product recommendations?";
@@ -256,7 +256,6 @@ class NotFoundGateTest {
      * words, best single chunk holds 2 specific ones, 3 required). Its real distance is 0.455,
      * so production answers it via R2.
      */
-    // ---- overview questions ------------------------------------
 
     @Test
     void anOverviewQuestionIsNeverStoppedWhenSomethingWasRetrievedAndNeedsNoLookup() {

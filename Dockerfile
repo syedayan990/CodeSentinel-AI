@@ -2,7 +2,7 @@
 # CodeSentinel AI backend. Build: docker build -t codesentinel-backend .
 # Tests are not run here (CI runs them); no secret is baked in: every key comes from the environment at run time.
 
-# --- build: Maven wrapper on a full JDK ---------------------------------------------------------------------------
+# build: Maven wrapper on a full JDK
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /workspace
 
@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     && cp target/*.jar app.jar \
     && java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted
 
-# --- run: JRE only, non-root, layered (dependencies change rarely, the application often) -------------------------
+# run: JRE only, non-root, layered (dependencies change rarely, the application often)
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
