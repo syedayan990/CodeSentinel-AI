@@ -180,7 +180,7 @@ public record RagProperties(
      * @param enabled             default true
      * @param model               default {@code gpt-5.4-nano}
      * @param maxCompletionTokens default 150 (1..1000)
-     * @param reasoningEffort     default {@code minimal}; empty = not sent (for a model that rejects it)
+     * @param reasoningEffort     default {@code low}; empty = not sent (for a model that rejects it)
      * @param timeout             default 5s (100ms..30s); on timeout the original question is used
      */
     public record QueryRewrite(Boolean enabled, String model, Integer maxCompletionTokens, String reasoningEffort,
@@ -195,7 +195,7 @@ public record RagProperties(
             if (maxCompletionTokens < 1 || maxCompletionTokens > 1000) {
                 throw new IllegalArgumentException("app.rag.query-rewrite.max-completion-tokens must be 1..1000.");
             }
-            reasoningEffort = reasoningEffort == null ? "minimal"
+            reasoningEffort = reasoningEffort == null ? "low"
                     : reasoningEffort.strip().toLowerCase(java.util.Locale.ROOT);
             if (!reasoningEffort.isEmpty() && !REASONING_EFFORTS.contains(reasoningEffort)) {
                 throw new IllegalArgumentException(

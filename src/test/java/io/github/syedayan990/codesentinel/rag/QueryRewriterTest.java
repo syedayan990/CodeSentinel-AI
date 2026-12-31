@@ -108,7 +108,7 @@ class QueryRewriterTest {
         OpenAiChatOptions o = (OpenAiChatOptions) sent.getOptions();
         assertThat(o.getModel()).isEqualTo("gpt-5.4-nano");                 // not the answer model, not gpt-5-mini
         assertThat(o.getMaxCompletionTokens()).isEqualTo(150);
-        assertThat(o.getReasoningEffort()).isEqualTo("minimal");
+        assertThat(o.getReasoningEffort()).isEqualTo("low");
         // the daily budget reserved the REQUEST's cap (150), not the answer's 2500
         assertThat(ledger.reservations).hasSize(1);
         assertThat(ledger.reservations.get(0).tokens())

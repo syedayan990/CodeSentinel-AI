@@ -76,7 +76,7 @@ public class GuardClassifier implements DisposableBean {
                            @Value("${codesentinel.guard.classifier.model:gpt-5.4-nano}") String modelName,
                            @Value("${codesentinel.guard.classifier.timeout:1500ms}") Duration timeout,
                            @Value("${codesentinel.guard.classifier.max-completion-tokens:64}") int maxCompletionTokens,
-                           @Value("${codesentinel.guard.classifier.reasoning-effort:minimal}") String reasoningEffort) {
+                           @Value("${codesentinel.guard.classifier.reasoning-effort:low}") String reasoningEffort) {
         this(enabled, timeout, enabled ? chatModel(chatClientBuilder, ledger, modelName, maxCompletionTokens,
                 reasoningEffort) : null, metrics);
     }
