@@ -246,10 +246,39 @@ class PromptBuilderTest {
     }
 
     @Test
+    void imageTextIsACleanedEscapedBlockOutsideTheExcerptBudgetAndAbsentWhenBlank() {
+        PromptBuilder pb = new PromptBuilder(props(300));
+        List<ScoredChunk> chunks = List.of(scored(chunk(1, "src/A.java", "A", "a()")));
+        String image = "Text in image:\nat A.a(A.java:3) <b>​failed</b>\napi_key=sk-proj-abcdefghijklmnopqrstuvwx";
+
+        PromptBuilder.BuiltPrompt with = pb.build("Why?", chunks, ConversationHistory.EMPTY, null, 300, image);
+        String block = with.user().substring(with.user().indexOf("<image_text>"));
+
+        assertThat(block).startsWith("<image_text>\nText in image:\nat A.a(A.java:3) &lt;b&gt;failed&lt;/b&gt;")
+                .doesNotContain("​").doesNotContain("abcdefghijklmnop")
+                .endsWith("</image_text>\n\n<question>\nWhy?\n</question>");
+        assertThat(with.included()).isEqualTo(pb.build("Why?", chunks).included());
+        assertThat(pb.build("Why?", chunks, ConversationHistory.EMPTY, null, 300, "  ").user())
+                .doesNotContain("<image_text>");
+    }
+
+    @Test
+    void aPasswordLineInImageTextIsMaskedLikeInAnEarlierChatTurn() {
+        // the same line RagConversationTest checks for an earlier answer
+        String line = "password: hunter2hunter2";
+        PromptBuilder.BuiltPrompt p = new PromptBuilder(props(300)).build("Why?",
+                List.of(scored(chunk(1, "src/A.java", "A", "a()"))), ConversationHistory.EMPTY, null, 300,
+                "Text in image:\n" + line);
+
+        String block = p.user().substring(p.user().indexOf("<image_text>"), p.user().indexOf("</image_text>"));
+        assertThat(block).contains("password: ****").doesNotContain("hunter2");
+    }
+
+    @Test
     void thePromptVersionIsPinnedSoCachedAnswersOfOtherPromptsAreNeverServed() {
         // v2 -> v3 (rule 10 and the <answer_shape> block); v3 -> v4 (richer shapes, missing_lines),
-        // v4 -> v5 (literal headings, the English gap marker)
-        assertThat(PromptBuilder.PROMPT_VERSION).isEqualTo("answer-policy-v5");
+        // v4 -> v5 (literal headings, the English gap marker), v5 -> v6 (rule 11, the <image_text> block)
+        assertThat(PromptBuilder.PROMPT_VERSION).isEqualTo("answer-policy-v6");
     }
 
     @Test

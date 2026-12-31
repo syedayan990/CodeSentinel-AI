@@ -8,6 +8,7 @@ import org.springframework.ai.chat.messages.MessageType;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.messages.part.ToolCallPart;
 import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.content.Media;
 import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
@@ -32,7 +33,8 @@ import java.util.Set;
  * ({@code OpenAiChatModel.createRequest}) would serialize as billable content is refused:
  * <ul>
  *   <li>{@code n > 1} (several completions; the reservation covers one);</li>
- *   <li>media or any non-text user content, and any message type other than the four above;</li>
+ *   <li>media or any non-text user content, and any message type other than the four above (the one exception is
+ *       {@link #requireAccountableImageRead}: one PNG or JPEG image, counted at a configured bound);</li>
  *   <li>a {@code response_format} other than plain text, a structured-output schema ({@code outputSchema});</li>
  *   <li>an extra request body ({@code extraBody}), audio output or non-text output modalities;</li>
  *   <li>assistant reasoning that would be replayed as {@code reasoning_content} (Spring AI replays it unless
@@ -68,6 +70,9 @@ public final class RequestFeatureGuard {
     private static final Set<MessageType> COUNTED_TYPES =
             Set.of(MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.TOOL);
 
+    public static final String IMAGE_READ_PATH = "image-read";
+    private static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg");
+
     private RequestFeatureGuard() {
     }
 
@@ -83,8 +88,22 @@ public final class RequestFeatureGuard {
      */
     public static void requireAccountable(String path, List<Message> messages, ChatOptions options,
                                           long reservedOutput, Collection<? extends ToolCallback> countedTools) {
+        check(path, messages, options, reservedOutput, countedTools, 0);
+    }
+
+    /**
+     * The same checks for the image-read call, which may carry at most one image: PNG or JPEG bytes on a user
+     * message. Its tokens cannot be bounded by bytes, so the reservation counts it at a configured per-image bound
+     * ({@link TokenEstimates#upperBoundWithImages}). No tools are counted on this path.
+     */
+    public static void requireAccountableImageRead(List<Message> messages, ChatOptions options, long reservedOutput) {
+        check(IMAGE_READ_PATH, messages, options, reservedOutput, List.of(), 1);
+    }
+
+    private static void check(String path, List<Message> messages, ChatOptions options, long reservedOutput,
+                              Collection<? extends ToolCallback> countedTools, int allowedImages) {
         List<String> problems = new ArrayList<>();
-        problems.addAll(messageProblems(messages, options));
+        problems.addAll(messageProblems(messages, options, allowedImages));
         if (options == null) {
             problems.add("no request options");
         } else {
@@ -125,12 +144,17 @@ public final class RequestFeatureGuard {
     }
 
     static List<String> messageProblems(List<Message> messages, ChatOptions options) {
+        return messageProblems(messages, options, 0);
+    }
+
+    static List<String> messageProblems(List<Message> messages, ChatOptions options, int allowedImages) {
         List<String> problems = new ArrayList<>();
         if (messages == null) {
             return problems;
         }
         boolean replayOff = options instanceof OpenAiChatOptions o
                 && Boolean.FALSE.equals(o.getReplayReasoningContent());
+        int images = 0;
         for (int i = 0; i < messages.size(); i++) {
             Message m = messages.get(i);
             if (m == null) {
@@ -141,7 +165,17 @@ public final class RequestFeatureGuard {
                 problems.add(where + ".type=" + m.getMessageType());
             }
             if (m instanceof UserMessage u && u.getMedia() != null && !u.getMedia().isEmpty()) {
-                problems.add(where + ".media");
+                if (allowedImages == 0) {
+                    problems.add(where + ".media");
+                } else {
+                    for (Media media : u.getMedia()) {
+                        if (isImageBytes(media)) {
+                            images++;
+                        } else {
+                            problems.add(where + ".media type=" + (media == null ? null : media.getMimeType()));
+                        }
+                    }
+                }
             }
             if (m instanceof AssistantMessage a) {
                 if (!replayOff && hasReasoning(a)) {
@@ -152,7 +186,16 @@ public final class RequestFeatureGuard {
                 }
             }
         }
+        if (images > allowedImages) {
+            problems.add("images=" + images + " > allowed " + allowedImages);
+        }
         return problems;
+    }
+
+    // Bytes only: a URL would let the provider fetch something the reservation never saw.
+    private static boolean isImageBytes(Media media) {
+        return media != null && media.getMimeType() != null && media.getData() instanceof byte[]
+                && IMAGE_TYPES.contains(media.getMimeType().getType() + "/" + media.getMimeType().getSubtype());
     }
 
     private static boolean hasToolCallProperties(AssistantMessage a) {

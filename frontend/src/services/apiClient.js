@@ -93,6 +93,9 @@ export function noSessionError() {
 export async function apiRequest(path, { method = 'GET', body, signal, headers = {} } = {}) {
   if (!getAccessToken()) throw noSessionError();
 
+  // FormData goes as it is: the browser sets the multipart Content-Type with its boundary
+  const form = body instanceof FormData;
+
   // A 401 gets one silent refresh (single-flight) and one retry; only a failed refresh ends the session
   let response;
   try {
@@ -103,10 +106,10 @@ export async function apiRequest(path, { method = 'GET', body, signal, headers =
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${token}`,
-          ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+          ...(body !== undefined && !form ? { 'Content-Type': 'application/json' } : {}),
           ...headers,
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined || form ? body : JSON.stringify(body),
       }),
     );
   } catch (error) {

@@ -132,8 +132,10 @@ export function LiveChatProvider({ children }) {
   }, []);
 
   const send = useCallback(
-    (repoId, question) => {
+    (repoId, question, attachment) => {
       const id = `t${++turnSeq}`;
+      // The preview is shown in this turn only; chatTranscripts keeps the file name, never the image
+      const image = attachment?.image ? { name: attachment.image.name, preview: attachment.image.preview ?? null } : null;
       const controller = new AbortController();
       controllers.current.set(id, controller);
       const history = buildHistory(threadsRef.current[repoId] ?? [], historyFrom.current[repoId] ?? 0);
@@ -142,7 +144,7 @@ export function LiveChatProvider({ children }) {
         ...all,
         [repoId]: [
           ...(all[repoId] ?? []),
-          { id, question, status: 'retrieving', text: '', meta: null, result: null, error: null, steps: [], startedAt: Date.now() },
+          { id, question, image, status: 'retrieving', text: '', meta: null, result: null, error: null, steps: [], startedAt: Date.now() },
         ],
       }));
 
@@ -155,6 +157,7 @@ export function LiveChatProvider({ children }) {
         repoId,
         question,
         history,
+        imageText: attachment?.imageText,
         signal: controller.signal,
         onStatus: (status) => updateTurn(repoId, id, (t) => ({ steps: mergeStatus(t.steps, status) })),
         onMeta: (meta) => updateTurn(repoId, id, { status: 'streaming', meta }),

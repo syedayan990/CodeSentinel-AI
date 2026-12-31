@@ -72,8 +72,10 @@ public class ChatStreamController {
         // (400 injection / validation, 404 repository, 409 not indexed; 429 rate limit above). Query rewrite,
         // embedding, retrieval, the not-found gate and the prompt run after it, with status events; their failures
         // arrive as the error event, with the same code and message as before.
-        RagService.Admission admission = ragService.admitStream(userId, request.repoId(), request.question(),
-                request.history());
+        RagService.Admission admission = request.imageText() == null
+                ? ragService.admitStream(userId, request.repoId(), request.question(), request.history())
+                : ragService.admitStream(userId, request.repoId(), request.question(), request.history(),
+                        request.imageText());
 
         SseEmitter emitter = new SseEmitter(streamService.transportTimeoutMillis(admission));
         SseEmitterSink sink = new SseEmitterSink(emitter);

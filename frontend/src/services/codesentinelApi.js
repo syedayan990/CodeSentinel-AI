@@ -52,6 +52,24 @@ export function getGitHubAppInfo(options) {
   return apiRequest('/api/github/app', options);
 }
 
+/**
+ * GET /api/chat/image-read  (rag/image/ImageReadController)
+ * @returns {Promise<{enabled:boolean}>}
+ */
+export function getImageInputInfo(options) {
+  return apiRequest('/api/chat/image-read', options);
+}
+
+/**
+ * POST /api/chat/image-read, multipart field "image". The text is '' when the image has nothing useful.
+ * @returns {Promise<{text:string}>}
+ */
+export function readImage(file, options = {}) {
+  const body = new FormData();
+  body.append('image', file);
+  return apiRequest('/api/chat/image-read', { ...options, method: 'POST', body });
+}
+
 /*
  * Adapters for the CodeSentinel REST API. Every shape below was read from the backend source
  * (controllers and DTO records) on 2026-12-26; nothing here is guessed.

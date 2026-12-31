@@ -62,6 +62,15 @@ class TokenEstimatesTest {
     }
 
     @Test
+    void eachImageAddsTheConfiguredBoundOnTopOfTheTextBound() {
+        List<Message> messages = List.of(new SystemMessage("s"), new UserMessage("Read this image."));
+        long text = TokenEstimates.upperBound(messages, List.of(), 1500);
+        assertThat(TokenEstimates.upperBoundWithImages(messages, 1, 4000, 1500)).isEqualTo(text + 4000);
+        assertThat(TokenEstimates.upperBoundWithImages(messages, 0, 4000, 1500)).isEqualTo(text);
+        assertThat(TokenEstimates.upperBoundWithImages(messages, -1, -4000, 1500)).isEqualTo(text);   // never less
+    }
+
+    @Test
     void asciiAndMultiByteTextIsCountedInUtf8BytesNotCharacters() {
         String ascii = "abcd";
         String multi = "é中😀";          // 2 + 3 + 4 bytes, but only 4 Java chars and 3 code points

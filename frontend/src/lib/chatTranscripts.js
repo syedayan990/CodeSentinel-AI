@@ -36,6 +36,8 @@ function keys(s) {
 function slim(turn) {
   return {
     question: turn.question,
+    // the file name only: an image preview never goes into storage
+    image: typeof turn.image?.name === 'string' ? { name: turn.image.name } : null,
     status: turn.status,
     text: typeof turn.text === 'string' ? turn.text : '',
     meta: turn.meta ?? null,

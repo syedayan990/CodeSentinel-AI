@@ -94,7 +94,8 @@ host name, certificate paths and the upstream address. What it does:
     `Strict-Transport-Security`.
   If a browser console ever reports a CSP violation for an inline style, relax only `style-src` and only after checking
   which component needs it.
-- `client_max_body_size 10m` for GitHub webhook payloads.
+- `client_max_body_size 10m` for GitHub webhook payloads. Image uploads for chat are limited lower by the backend
+  (4 MB per image, 5 MB per request; `spring.servlet.multipart`), so nginx never cuts them off first.
 
 `src/test/java/.../deploy/NginxConfigTest.java` checks the config against the backend's real routes (every
 `@RestController` path, the OAuth paths, the cookie path), the SSE directives, the headers, and that 8081 and `/mcp`

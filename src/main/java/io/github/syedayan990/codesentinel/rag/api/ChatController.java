@@ -40,12 +40,15 @@ public class ChatController {
         rateLimiter.acquire(userId);
 
         // The client's earlier turns of this thread (empty for a first question); never stored.
-        return ragService.ask(
-                userId,
-                request.repoId(),
-                request.question(),
-                request.history()
-        );
+        if (request.imageText() == null) {
+            return ragService.ask(
+                    userId,
+                    request.repoId(),
+                    request.question(),
+                    request.history()
+            );
+        }
+        return ragService.ask(userId, request.repoId(), request.question(), request.history(), request.imageText());
     }
 
     /**

@@ -14,6 +14,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.List;
 import java.util.Map;
@@ -138,6 +139,16 @@ public class GlobalExceptionHandler {
     }
 
     // 6. Unexpected exceptions
+    // The only multipart endpoint is the image read, so an oversized upload is an oversized image.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return createProblem(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "The image is larger than 4 MB. Use a smaller image.",
+                "IMAGE_TOO_LARGE"
+        );
+    }
+
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleGeneralException(Exception ex) {
 

@@ -15,6 +15,7 @@ import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.function.FunctionToolCallback;
+import org.springframework.util.MimeType;
 import org.springframework.util.MimeTypeUtils;
 
 import java.net.URI;
@@ -190,6 +191,59 @@ class RequestFeatureGuardTest {
                 .media(new Media(MimeTypeUtils.IMAGE_PNG, URI.create("https://example.invalid/a.png"))).build();
         assertThat(refusal(List.of(new SystemMessage("s"), image), OpenAiChatOptions.builder().maxCompletionTokens(1000)
                 .build(), List.of())).containsExactly("messages[1].media");
+    }
+
+    private static Media image(MimeType type) {
+        return Media.builder().mimeType(type).data(new byte[] {1, 2, 3}).build();
+    }
+
+    private static List<String> imageReadRefusal(List<Media> media, OpenAiChatOptions options) {
+        try {
+            RequestFeatureGuard.requireAccountableImageRead(List.of(new SystemMessage("s"),
+                    UserMessage.builder().text("Read this image.").media(media).build()), options, 1000);
+            return List.of();
+        } catch (UnaccountedRequestFeatureException e) {
+            assertThat(e.path()).isEqualTo(RequestFeatureGuard.IMAGE_READ_PATH);
+            return e.features();
+        }
+    }
+
+    @Test
+    void theImageReadPathAcceptsOnePngOrJpegSentAsBytesAndNothingMore() {
+        OpenAiChatOptions options = OpenAiChatOptions.builder().model("gpt-5.4-mini").maxCompletionTokens(1000).build();
+        assertThat(imageReadRefusal(List.of(image(MimeTypeUtils.IMAGE_PNG)), options)).isEmpty();
+        assertThat(imageReadRefusal(List.of(image(MimeTypeUtils.IMAGE_JPEG)), options)).isEmpty();
+        assertThat(imageReadRefusal(List.of(image(MimeTypeUtils.IMAGE_PNG), image(MimeTypeUtils.IMAGE_JPEG)), options))
+                .containsExactly("images=2 > allowed 1");
+        assertThat(imageReadRefusal(List.of(image(MimeTypeUtils.IMAGE_GIF)), options))
+                .containsExactly("messages[1].media type=image/gif");
+        // a URL would be fetched by the provider: only bytes are accepted
+        Media url = new Media(MimeTypeUtils.IMAGE_PNG, URI.create("https://example.invalid/a.png"));
+        assertThat(imageReadRefusal(List.of(url), options)).containsExactly("messages[1].media type=image/png");
+    }
+
+    @Test
+    void theImageReadPathKeepsEveryOtherCheck() {
+        List<Media> png = List.of(image(MimeTypeUtils.IMAGE_PNG));
+        assertThat(imageReadRefusal(png, OpenAiChatOptions.builder().maxCompletionTokens(1000).n(2)
+                .responseFormat(OpenAiChatModel.ResponseFormat.builder()
+                        .type(OpenAiChatModel.ResponseFormat.Type.JSON_OBJECT).build()).build()))
+                .containsExactly("n=2", "response_format=JSON_OBJECT");
+        assertThat(imageReadRefusal(png, OpenAiChatOptions.builder().build())).containsExactly("no output token limit");
+        assertThat(imageReadRefusal(png, OpenAiChatOptions.builder().maxCompletionTokens(1000)
+                .toolCallbacks(TOOLS).build())).containsExactly("tools not counted [readFile, getPrDiff]");
+    }
+
+    @Test
+    void everyOtherPathStillRefusesTheImage() {
+        UserMessage message = UserMessage.builder().text("Read this image.")
+                .media(image(MimeTypeUtils.IMAGE_PNG)).build();
+        for (String path : List.of("chat", "chat-stream", "agent-review", "action-draft")) {
+            assertThatThrownBy(() -> RequestFeatureGuard.requireAccountable(path, List.of(message),
+                    agentOptions().build(), 1000, TOOLS))
+                    .isInstanceOfSatisfying(UnaccountedRequestFeatureException.class,
+                            e -> assertThat(e.features()).containsExactly("messages[0].media"));
+        }
     }
 
     @Test
