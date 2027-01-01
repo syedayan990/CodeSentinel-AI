@@ -211,6 +211,7 @@ public class RepoIndexer {
 
             int[] processed = {0};
             int[] binary = {0};
+            int[] contentSkipped = {0};
 
             // Up to fetch-concurrency blob requests in flight, retried as GitHubRetrier allows; results are
             // processed here in the capped order. A binary file is skipped and counted.
@@ -232,6 +233,11 @@ public class RepoIndexer {
                                     source
                             );
 
+                            // a generated or minified file gives no chunks; counted, never listed
+                            if (result.chunks().isEmpty() && policy.skipsContent(file.path(), source)) {
+                                contentSkipped[0]++;
+                            }
+
                             allChunks.addAll(result.chunks());
                             allSymbols.addAll(result.symbols());
                         }
@@ -249,6 +255,9 @@ public class RepoIndexer {
             if (binary[0] > 0) {
                 indexingService.setSkippedBinary(jobId, binary[0]);
                 log.info("Job {}: {} binary file(s) skipped", jobId, binary[0]);
+            }
+            if (contentSkipped[0] > 0) {
+                log.info("Job {}: {} generated or minified file(s) skipped", jobId, contentSkipped[0]);
             }
 
             // Generate OpenAI embeddings.

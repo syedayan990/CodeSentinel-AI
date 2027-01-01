@@ -7,10 +7,30 @@ How CodeSentinel picks, fetches, decodes, embeds and pays for repository files. 
 `IndexableFiles` decides what is indexed (Java, README / docs, build and config files, SQL, small JSON; never `.env`,
 keys, secrets, lockfiles, build output or, unless `app.indexing.include-tests=true`, tests).
 
+Python (`.py`), JavaScript (`.js`, `.jsx`, `.mjs`, `.cjs`), TypeScript (`.ts`, `.tsx`, not `.d.ts`) and Go (`.go`)
+sources are indexed in line windows, with their language in `code_chunks.language`; they have no symbols yet.
+`pyproject.toml`, `requirements.txt`, `setup.cfg` and `go.mod` are indexed as config. For these languages the index
+also skips:
+
+- dependency and tool directories: `node_modules`, `bower_components`, `__pycache__`, `.mypy_cache`,
+  `.pytest_cache`, `.tox`, `.venv`, `.next`, `.nuxt` anywhere; `venv`, `env`, `vendor`, `third_party` and `coverage`
+  for these sources only (Java repositories keep their config and docs there); `dist`, `build` and `out` outside
+  `src/`, as for Java;
+- bundled, generated and declaration files: `*.min.*`, `*.bundle.js`, `*.d.ts`, `*.pb.go`, `*_pb2.py`,
+  `*.generated.*`, `go.sum` and the lockfiles;
+- third-party scripts copied into a Java web app (`src/main/resources/static|public/`, `src/main/webapp/`) in a
+  `lib`, `libs`, `vendor` or `plugins` folder or named after a well-known library (jQuery, Bootstrap, React...);
+- their tests (`test`, `tests`, `__tests__`, `spec` directories, `test_*.py`, `*_test.py`, `conftest.py`,
+  `*_test.go`, `*.test.*`, `*.spec.*`) unless `include-tests` is on;
+- after fetching, a file that marks itself generated in its first 10 lines (`@generated`, or "generated ... do not
+  edit") or looks minified (longest line over 1,000 characters and average line over 200). These still take a place
+  under the cap; each job logs how many were skipped.
+
 When a repository has more eligible files than `app.indexing.max-files` (default 500), the cap keeps the most
 useful ones:
 
-1. **Tiers**: source code (every non-test `.java`) → build and config (`pom.xml`, `build.gradle*`,
+1. **Tiers**: source code (every non-test `.java`, `.py`, `.js`, `.ts` and `.go`) → tests of the new languages
+   (only with `include-tests`) → build and config (`pom.xml`, `build.gradle*`,
    `application*.yml/properties`, compose files, `Dockerfile`, other YAML / XML / JSON) → README and docs → SQL and
    everything else.
 2. **Spread**: within a tier, files are taken round-robin across top-level directories (modules) and, inside a

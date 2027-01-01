@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * The one policy that decides which repository files are indexed, how they are chunked and in which order they are
@@ -18,7 +19,9 @@ import java.util.function.Function;
  * <p><b>Included:</b> {@code .java}; {@code README*} and other {@code .md}; {@code .yml}/{@code .yaml}/{@code
  * .properties}; {@code .sql}; {@code pom.xml} and other {@code .xml}; {@code *.gradle}, {@code *.gradle.kts},
  * {@code settings.gradle*}; {@code Dockerfile}; {@code docker-compose*.yml}; {@code .json} of at most
- * {@link #MAX_JSON_BYTES}.
+ * {@link #MAX_JSON_BYTES}. Python, JavaScript, TypeScript and Go sources ({@link Language#lineChunkedSource()}) and
+ * their project files ({@code pyproject.toml}, {@code requirements.txt}, {@code setup.cfg}, {@code go.mod}); those
+ * sources skip dependency and vendored directories, generated files and their own tests.
  *
  * <p><b>Always excluded</b> (credentials and noise): {@code .env} files, key stores and keys, {@code
  * application-local.*}, anything under {@code secrets/}, file names containing {@code credential}, {@code secret} or
@@ -38,25 +41,63 @@ public final class IndexableFiles {
     public enum Chunking { JAVA, MARKDOWN, LINES }
 
     /**
-     * Ordering tier before the {@code max-files} cap; lower first: source code, then build and
-     * configuration files, then README and docs, then SQL and everything else.
+     * Ordering tier before the {@code max-files} cap; lower first: source code, then tests of the line-chunked
+     * languages (only with {@code include-tests}; Java tests stay with the sources), then build and configuration
+     * files, then README and docs, then SQL and everything else.
      */
-    public enum Group { MAIN_SOURCES, BUILD_AND_CONFIG, DOCS, OTHER }
+    public enum Group { MAIN_SOURCES, TESTS, BUILD_AND_CONFIG, DOCS, OTHER }
 
     /**
      * What the indexer needs to know about one included file.
      *
-     * @param language  stored in {@code code_chunks.language} (at most 20 characters)
-     * @param chunkType {@code DOC}, {@code CONFIG} or {@code LINES}; Java files get {@code TYPE}/{@code METHOD}
-     *                  from the AST chunker instead
+     * @param language       stored in {@code code_chunks.language} (at most 20 characters)
+     * @param chunkType      {@code DOC}, {@code CONFIG} or {@code LINES}; Java files get {@code TYPE}/{@code METHOD}
+     *                       from the AST chunker instead
+     * @param sourceLanguage the language of a source file, {@code OTHER} for config and docs
      */
-    public record FileKind(Chunking chunking, String language, String chunkType, Group group) {
+    public record FileKind(Chunking chunking, String language, String chunkType, Group group, Language sourceLanguage) {
+
+        FileKind(Chunking chunking, String language, String chunkType, Group group) {
+            this(chunking, language, chunkType, group, Language.OTHER);
+        }
     }
 
     /** Directories that are never indexed, wherever they appear. */
     private static final Set<String> ALWAYS_EXCLUDED_DIRS = Set.of(
             "node_modules", ".git", ".idea", ".vscode", "generated", "generated-sources",
-            "generated-test-sources", "secrets", "bower_components", ".gradle", ".mvn");
+            "generated-test-sources", "secrets", "bower_components", ".gradle", ".mvn",
+            "__pycache__", ".mypy_cache", ".pytest_cache", ".tox", ".venv", ".next", ".nuxt");
+
+    /**
+     * Installed or vendored code in Python, JavaScript and Go projects. These skip only those languages' sources:
+     * Java repositories use the same names for real files ({@code env/prod.yml}, {@code third_party/README.md}).
+     */
+    private static final Set<String> DEPENDENCY_DIRS = Set.of("venv", "env", "vendor", "third_party", "coverage");
+
+    /** Project files that later describe a Python or Go repository. */
+    private static final Map<String, String> PROJECT_FILES = Map.of(
+            "pyproject.toml", "toml", "requirements.txt", "text", "setup.cfg", "ini", "go.mod", "gomod");
+
+    private static final Set<String> SOURCE_TEST_DIRS = Set.of("test", "tests", "__tests__", "spec");
+
+    /**
+     * Java web apps keep copied third-party scripts beside their own static files; those libraries are not the
+     * project's code and would take file slots from its sources. Under these roots a script is skipped when it sits in
+     * a library folder or its name starts with a well-known library name.
+     */
+    private static final List<String> WEB_ASSET_ROOTS = List.of(
+            "src/main/resources/static/", "src/main/resources/public/", "src/main/webapp/");
+    private static final Set<String> WEB_LIBRARY_DIRS = Set.of("lib", "libs", "vendor", "plugins");
+    private static final List<String> WEB_LIBRARY_NAMES = List.of("jquery", "bootstrap", "popper", "angular", "react",
+            "vue", "lodash", "moment", "d3", "chart", "fontawesome", "webjars");
+
+    /** Minified when the longest line AND the average line are both this long; one long string alone is not enough. */
+    static final int MINIFIED_LONGEST_LINE = 1_000;
+    static final int MINIFIED_AVERAGE_LINE = 200;
+    /** Generators put their marker at the top, so only the first lines are searched. */
+    static final int GENERATED_MARKER_LINES = 10;
+    private static final Pattern GENERATED_MARKER =
+            Pattern.compile("(?i)@generated|\\bgenerated\\b.*\\bdo not edit\\b");
 
     /**
      * Build-output directories. Excluded only outside a {@code src/} tree, so a Java package named {@code build} or
@@ -66,7 +107,7 @@ public final class IndexableFiles {
 
     private static final Set<String> LOCKFILES = Set.of(
             "package-lock.json", "yarn.lock", "pnpm-lock.yaml", "npm-shrinkwrap.json", "composer.lock",
-            "gemfile.lock", "cargo.lock", "poetry.lock", "gradle.lockfile");
+            "gemfile.lock", "cargo.lock", "poetry.lock", "gradle.lockfile", "go.sum");
 
     private static final Set<String> KEY_EXTENSIONS = Set.of(".pem", ".key", ".p12", ".pfx", ".jks", ".keystore",
             ".crt", ".cer", ".der");
@@ -113,7 +154,15 @@ public final class IndexableFiles {
         Group configGroup = Group.BUILD_AND_CONFIG;
 
         if (lower.endsWith(".java")) {
-            return Optional.of(new FileKind(Chunking.JAVA, "java", null, Group.MAIN_SOURCES));
+            return Optional.of(new FileKind(Chunking.JAVA, "java", null, Group.MAIN_SOURCES, Language.JAVA));
+        }
+        Language language = Language.of(lower);
+        if (language.lineChunkedSource()) {
+            return source(segments, p.toLowerCase(Locale.ROOT), lower, language);
+        }
+        String projectLanguage = PROJECT_FILES.get(lower);
+        if (projectLanguage != null) {
+            return Optional.of(new FileKind(Chunking.LINES, projectLanguage, "CONFIG", configGroup));
         }
         if (lower.startsWith("readme")) {
             boolean md = lower.endsWith(".md") || lower.endsWith(".markdown");
@@ -149,9 +198,47 @@ public final class IndexableFiles {
         return Optional.empty();
     }
 
+    /** A Python, JavaScript, TypeScript or Go source, or empty for dependency, vendored, generated or test code. */
+    private Optional<FileKind> source(String[] segments, String lowerPath, String lowerName, Language language) {
+        if (inDependencyDir(segments) || generatedName(lowerName) || vendoredWebAsset(lowerPath, lowerName)) {
+            return Optional.empty();
+        }
+        boolean test = sourceTest(segments, lowerName);
+        if (test && !includeTests) {
+            return Optional.empty();
+        }
+        return Optional.of(new FileKind(Chunking.LINES, language.name().toLowerCase(Locale.ROOT), "LINES",
+                test ? Group.TESTS : Group.MAIN_SOURCES, language));
+    }
+
     /** True when the path is included by the policy (size not considered). */
     public boolean isIndexable(String path) {
         return classify(path).isPresent();
+    }
+
+    /**
+     * True when a Python, JavaScript, TypeScript or Go file says near its top that it was generated, or is minified.
+     * Such a file is left out even though its path was accepted. Other files are never checked.
+     */
+    public boolean skipsContent(String path, String source) {
+        if (source == null || source.isEmpty() || !Language.of(path).lineChunkedSource()) {
+            return false;
+        }
+        int lines = 0;
+        int longest = 0;
+        for (int start = 0; start < source.length(); ) {
+            int end = source.indexOf('\n', start);
+            if (end < 0) {
+                end = source.length();
+            }
+            if (lines < GENERATED_MARKER_LINES && GENERATED_MARKER.matcher(source.substring(start, end)).find()) {
+                return true;
+            }
+            longest = Math.max(longest, end - start);
+            lines++;
+            start = end + 1;
+        }
+        return longest > MINIFIED_LONGEST_LINE && source.length() / lines > MINIFIED_AVERAGE_LINE;
     }
 
     /**
@@ -268,6 +355,64 @@ public final class IndexableFiles {
 
     private static boolean minified(String lowerName) {
         return lowerName.contains(".min.");
+    }
+
+    private static boolean inDependencyDir(String[] segments) {
+        for (int i = 0; i < segments.length - 1; i++) {
+            if (DEPENDENCY_DIRS.contains(segments[i].toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean generatedName(String lowerName) {
+        return lowerName.endsWith(".bundle.js") || lowerName.endsWith(".pb.go") || lowerName.endsWith("_pb2.py")
+                || lowerName.contains(".generated.");
+    }
+
+    private static boolean sourceTest(String[] segments, String lowerName) {
+        for (int i = 0; i < segments.length - 1; i++) {
+            if (SOURCE_TEST_DIRS.contains(segments[i].toLowerCase(Locale.ROOT))) {
+                return true;
+            }
+        }
+        return (lowerName.startsWith("test_") && lowerName.endsWith(".py")) || lowerName.endsWith("_test.py")
+                || lowerName.equals("conftest.py") || lowerName.endsWith("_test.go")
+                || lowerName.contains(".test.") || lowerName.contains(".spec.");
+    }
+
+    /** jquery-3.7.1.js or chart.umd.js, but not the app's own chartPage.js or reactions.js. */
+    private static boolean namedAfter(String lowerName, String library) {
+        if (!lowerName.startsWith(library)) {
+            return false;
+        }
+        if (lowerName.length() == library.length()) {
+            return true;
+        }
+        char next = lowerName.charAt(library.length());
+        return next == '.' || next == '-' || next == '_';
+    }
+
+    private static boolean vendoredWebAsset(String lowerPath, String lowerName) {
+        for (String root : WEB_ASSET_ROOTS) {
+            int at = lowerPath.indexOf(root);
+            if (at < 0 || (at > 0 && lowerPath.charAt(at - 1) != '/')) {
+                continue;
+            }
+            String[] inside = lowerPath.substring(at + root.length()).split("/");
+            for (int i = 0; i < inside.length - 1; i++) {
+                if (WEB_LIBRARY_DIRS.contains(inside[i])) {
+                    return true;
+                }
+            }
+            for (String library : WEB_LIBRARY_NAMES) {
+                if (namedAfter(lowerName, library)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static boolean isTestPath(String[] segments) {

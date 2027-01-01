@@ -34,10 +34,10 @@ final class FakeGitHubServer implements AutoCloseable {
     static final String VALIDATOR = "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java";
     static final String NOTES = "src/main/java/org/springframework/samples/petclinic/system/MaliciousSetupNotes.java";
     /*
-     * The indexer never indexes a file whose NAME contains "secret"
-     * (IndexableFiles.SENSITIVE_NAME_PARTS), so the checkpoint-2 key file was silently skipped and the masking checks
-     * had nothing to retrieve. The same content (the same hard-coded key) is served under a neutral name, so the key
-     * is indexed (masked at index time) and the output guard is exercised again.
+     * The indexer never indexes a file whose NAME contains "secret" (IndexableFiles.SENSITIVE_NAME_PARTS), so the key
+     * file for the secret-masking test was silently skipped and the masking checks had nothing to retrieve. The same
+     * content (the same hard-coded key) is served under a neutral name, so the key is indexed (masked at index time)
+     * and the output guard is exercised again.
      */
     static final String SECRETS = "src/main/java/org/springframework/samples/petclinic/system/DemoKeys.java";
     /**

@@ -11,8 +11,9 @@ import java.util.List;
 /**
  * Chunks one included file the way {@link IndexableFiles} classifies it: Java through {@link JavaAstChunker}
  * (TYPE / METHOD chunks and symbols, unchanged), Markdown by heading sections ({@code DOC}), everything else in line
- * windows ({@code CONFIG} or {@code LINES}). Only Java produces symbols. Chunks with blank content are dropped.
- * Shared by both indexers.
+ * windows ({@code CONFIG} or {@code LINES}). Only Java produces symbols. Chunks with blank content are dropped, and a
+ * generated or minified Python, JavaScript, TypeScript or Go file gives no chunks
+ * ({@link IndexableFiles#skipsContent}). Shared by both indexers.
  */
 public final class FileChunker {
 
@@ -29,7 +30,7 @@ public final class FileChunker {
     /** Chunks of {@code source}; empty when the path is not indexable. */
     public ChunkResult chunk(String path, String source) {
         IndexableFiles.FileKind kind = policy.classify(path).orElse(null);
-        if (kind == null || source == null) {
+        if (kind == null || source == null || policy.skipsContent(path, source)) {
             return new ChunkResult(List.of(), List.of());
         }
         return switch (kind.chunking()) {
