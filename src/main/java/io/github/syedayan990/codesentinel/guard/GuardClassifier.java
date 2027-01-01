@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Off by default ({@code codesentinel.guard.classifier.enabled=false}); when on, a small model
  * ({@code gpt-5.4-nano} by default) answers INJECTION or SAFE.
  *
- * <p>It never makes things worse for the user: a timeout (1.5 s by default), an error, an unreadable answer, an
+ * <p>It never makes things worse for the user: a timeout (5 s by default), an error, an unreadable answer, an
  * exhausted budget or a busy pool all fall back to the pattern verdict (the text passes), and only the outcome is
  * counted ({@code codesentinel.guard.classifier}). The text is never logged or stored; the call is metered on the
  * user's daily budget like every other model call ({@link BudgetAdvisor}, operation {@code guard_classifier}). Its
@@ -74,8 +74,8 @@ public class GuardClassifier implements DisposableBean {
     public GuardClassifier(ChatClient.Builder chatClientBuilder, DailyTokenLedger ledger, CodeSentinelMetrics metrics,
                            @Value("${codesentinel.guard.classifier.enabled:false}") boolean enabled,
                            @Value("${codesentinel.guard.classifier.model:gpt-5.4-nano}") String modelName,
-                           @Value("${codesentinel.guard.classifier.timeout:1500ms}") Duration timeout,
-                           @Value("${codesentinel.guard.classifier.max-completion-tokens:64}") int maxCompletionTokens,
+                           @Value("${codesentinel.guard.classifier.timeout:5s}") Duration timeout,
+                           @Value("${codesentinel.guard.classifier.max-completion-tokens:256}") int maxCompletionTokens,
                            @Value("${codesentinel.guard.classifier.reasoning-effort:low}") String reasoningEffort) {
         this(enabled, timeout, enabled ? chatModel(chatClientBuilder, ledger, modelName, maxCompletionTokens,
                 reasoningEffort) : null, metrics);

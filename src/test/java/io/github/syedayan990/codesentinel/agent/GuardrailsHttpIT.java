@@ -594,10 +594,10 @@ class GuardrailsHttpIT {
         assertThat(openAi.reasoningReplies.get()).as("tool-call replies carrying reasoning").isPositive();
         // every request carried an output cap, and the daily budget reserves exactly that cap. Was "at most
         // 1000 (chat and the agents)"; the RAG answer has its own cap (app.rag.max-completion-tokens
-        // 2500, deep 3500) and the query rewrite one of 150 (app.rag.query-rewrite.max-completion-tokens); the agents
+        // 2500, deep 3500) and the query rewrite one of 300 (app.rag.query-rewrite.max-completion-tokens); the agents
         // keep 1000. Each cap must be one of these configured values.
         assertThat(openAi.outputCaps).hasSize(openAi.chatCalls.size()).doesNotContainNull()
-                .allSatisfy(cap -> assertThat(cap).isIn(150, 1000, 2500, 3500));
+                .allSatisfy(cap -> assertThat(cap).isIn(300, 1000, 2500, 3500));
         evidence.add("Request shape: chat fields " + openAi.chatRequestFields + ", embedding fields "
                 + openAi.embeddingRequestFields + " across " + openAi.chatCalls.size() + " chat calls; output caps "
                 + openAi.outputCaps.stream().distinct().toList() + "; " + openAi.reasoningReplies.get()

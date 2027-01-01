@@ -179,9 +179,9 @@ public record RagProperties(
      *
      * @param enabled             default true
      * @param model               default {@code gpt-5.4-nano}
-     * @param maxCompletionTokens default 150 (1..1000)
+     * @param maxCompletionTokens default 300 (1..1000)
      * @param reasoningEffort     default {@code low}; empty = not sent (for a model that rejects it)
-     * @param timeout             default 5s (100ms..30s); on timeout the original question is used
+     * @param timeout             default 8s (100ms..30s); on timeout the original question is used
      */
     public record QueryRewrite(Boolean enabled, String model, Integer maxCompletionTokens, String reasoningEffort,
                                java.time.Duration timeout) {
@@ -191,7 +191,7 @@ public record RagProperties(
         public QueryRewrite {
             enabled = enabled == null || enabled;
             model = model == null || model.isBlank() ? "gpt-5.4-nano" : model.strip();
-            maxCompletionTokens = maxCompletionTokens == null ? 150 : maxCompletionTokens;
+            maxCompletionTokens = maxCompletionTokens == null ? 300 : maxCompletionTokens;
             if (maxCompletionTokens < 1 || maxCompletionTokens > 1000) {
                 throw new IllegalArgumentException("app.rag.query-rewrite.max-completion-tokens must be 1..1000.");
             }
@@ -201,7 +201,7 @@ public record RagProperties(
                 throw new IllegalArgumentException(
                         "app.rag.query-rewrite.reasoning-effort must be one of " + REASONING_EFFORTS + " or empty.");
             }
-            timeout = timeout == null ? java.time.Duration.ofSeconds(5) : timeout;
+            timeout = timeout == null ? java.time.Duration.ofSeconds(8) : timeout;
             if (timeout.compareTo(java.time.Duration.ofMillis(100)) < 0
                     || timeout.compareTo(java.time.Duration.ofSeconds(30)) > 0) {
                 throw new IllegalArgumentException("app.rag.query-rewrite.timeout must be between 100ms and 30s.");

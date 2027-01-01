@@ -225,12 +225,15 @@ class OptimizationHttpIT {
     private long usedToday() throws InterruptedException {
         RedisDailyTokenLedger l = (RedisDailyTokenLedger) ledger;
         long last = l.usedToday(userId);
-        for (int stable = 0, i = 0; stable < 4 && i < 120; i++) {
+        int stable = 0;
+        for (int i = 0; stable < 4 && i < 120; i++) {
             Thread.sleep(250);
             long now = l.usedToday(userId);
             stable = now == last && l.pendingSettlements() == 0 ? stable + 1 : 0;
             last = now;
         }
+        // an unsettled reading would make the equality checks below meaningless, so fail here instead
+        assertThat(stable).as("daily budget settled within 30 s (last reading " + last + ")").isGreaterThanOrEqualTo(4);
         return last;
     }
 
