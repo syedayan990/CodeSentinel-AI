@@ -568,7 +568,7 @@ public class BraceChunker {
                                         int open, int close) {
             int start = attachStart(k, floor);
             String signature = DeclarationChunks.signature(t.source.substring(at, open));
-            return new Declaration(name, kind, parent, start, t.lineOf(open), t.lineOf(close), signature,
+            return new Declaration(name, kind, parent, k, start, t.lineOf(open), t.lineOf(close), signature,
                     decorators(start, k));
         }
 

@@ -399,4 +399,25 @@ class IncrementalIndexerTest {
         verify(chunkStore, never()).replaceFiles(anyLong(), anyString(), anyString(), anyList(), anyList(), anyList());
         verify(indexingService, never()).markDone(anyLong(), anyInt(), any());
     }
+
+    @Test
+    void aChangedPythonFileReplacesItsSymbolsAndADeletedGoFileLosesItsOwn() {
+        headIs(HEAD);
+        compareReturns("ahead", List.of(file("app/cart.py", "modified"), file("internal/server.go", "removed")));
+        when(chunkStore.countIndexedFiles(REPO)).thenReturn(5);
+        when(chunkStore.countIndexedFiles(REPO, List.of("app/cart.py", "internal/server.go"))).thenReturn(2);
+        when(gitHub.getBlobText(USER, FULL, "blob-app/cart.py")).thenReturn("def get_total(items):\n    return 1\n");
+        when(embedder.embedAll(anyList(), any()))
+                .thenAnswer(inv -> inv.<List<CodeChunk>>getArgument(0).stream()
+                        .map(c -> new EmbeddedChunk(c, "h", new float[]{1f})).toList());
+
+        assertThat(indexer().run(job, repo)).isTrue();
+
+        // both paths are touched, so the store deletes their old symbols; only the Python file brings new ones
+        verify(chunkStore).replaceFiles(eq(REPO), eq(HEAD), eq(MODEL), eq(List.of("app/cart.py", "internal/server.go")),
+                anyList(), eq(List.of(new SymbolEntry("get_total", "FUNCTION", null, "app/cart.py", 1,
+                        "def get_total(items)"))));
+        verify(indexingService).setRemovedFiles(JOB, 1);
+        verifyNoInteractions(chunker);
+    }
 }

@@ -57,7 +57,7 @@ public class SymbolIndexTool {
     static final int MAX_QUESTION_CHARS = 160;
 
     private static final Set<String> TYPE_KINDS =
-            Set.of("CLASS", "INTERFACE", "ENUM", "RECORD");
+            Set.of("CLASS", "INTERFACE", "ENUM", "RECORD", "STRUCT", "TYPE", "NAMESPACE");
 
     /**
      * A symbol from a pure location question.
@@ -66,8 +66,15 @@ public class SymbolIndexTool {
      * UserService
      * Outer.Inner
      * OwnerController.processFindForm
+     * <p>
+     * A plain word ("user", "load") may just be English, so it is answered only when it names a type; a function
+     * of that name is left to normal RAG.
      */
-    public record SymbolTarget(String name, String owner) {
+    public record SymbolTarget(String name, String owner, boolean plainWord) {
+
+        public SymbolTarget(String name, String owner) {
+            this(name, owner, false);
+        }
     }
 
     public record Answer(String text, List<Citation> citations) {
@@ -103,13 +110,15 @@ public class SymbolIndexTool {
                        FROM code_chunks c
                        WHERE c.repo_id = s.repo_id
                          AND c.file_path = s.file_path
-                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')
+                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION',
+                                        'STRUCT', 'TYPE', 'NAMESPACE')
                          AND (
                                (c.chunk_type = 'TYPE'
                                 AND c.symbol_name = s.name
                                 AND c.start_line <= s.line_number
                                 AND c.end_line >= s.line_number)
                             OR left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'
+                            OR (c.chunk_type = 'LINES' AND c.symbol_name = s.name)
                          )
                    ) AS type_end
             FROM symbols s
@@ -132,7 +141,7 @@ public class SymbolIndexTool {
               AND s.repo_id = ?
               AND r.user_id = ?
             ORDER BY
-                s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD') DESC,
+                s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'STRUCT', 'TYPE', 'NAMESPACE') DESC,
                 s.file_path,
                 s.line_number
             LIMIT ?
@@ -153,13 +162,15 @@ public class SymbolIndexTool {
                        FROM code_chunks c
                        WHERE c.repo_id = s.repo_id
                          AND c.file_path = s.file_path
-                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')
+                         AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION',
+                                        'STRUCT', 'TYPE', 'NAMESPACE')
                          AND (
                                (c.chunk_type = 'TYPE'
                                 AND c.symbol_name = s.name
                                 AND c.start_line <= s.line_number
                                 AND c.end_line >= s.line_number)
                             OR left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'
+                            OR (c.chunk_type = 'LINES' AND c.symbol_name = s.name)
                          )
                    ) AS type_end
             FROM symbols s
@@ -168,17 +179,26 @@ public class SymbolIndexTool {
               AND lower(s.name) = lower(?)
               AND r.user_id = ?
             ORDER BY
-                s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD') DESC,
+                s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'STRUCT', 'TYPE', 'NAMESPACE') DESC,
                 s.file_path,
                 s.line_number
             LIMIT ?
             """;
 
     private static final String IDENT =
-            "`?([A-Za-z_$][\\w$]*(?:[.#][A-Za-z_$][\\w$]*)?)(?:\\(\\))?`?";
+            "`?([A-Za-z_$][\\w$]*(?:[.#][A-Za-z_$][\\w$]*){0,3})(?:\\(\\))?`?";
 
     private static final String KIND =
             "(?:class|interface|enum|record|method|function|type|file)";
+
+    private static final Pattern PLAIN_WORD = Pattern.compile("[a-z]+");
+
+    /**
+     * Backticks, a call's "()" or a kind word ("the load function") show the asker means code, not an English word.
+     * "file" is left out: "which file has user?" says nothing about what user is.
+     */
+    private static final Pattern CODE_CUE =
+            Pattern.compile("`|\\(\\)|\\b(?:class|interface|enum|record|method|function|type)\\b");
 
     private static final List<Pattern> LOCATION_QUESTIONS = List.of(
 
@@ -298,7 +318,9 @@ public class SymbolIndexTool {
                     return Optional.empty();
                 }
 
-                return Optional.of(parseIdentifier(identifier));
+                SymbolTarget target = parseIdentifier(identifier);
+                boolean plainWord = PLAIN_WORD.matcher(identifier).matches() && !CODE_CUE.matcher(lower).find();
+                return Optional.of(new SymbolTarget(target.name(), target.owner(), plainWord));
             }
         }
 
@@ -414,6 +436,10 @@ public class SymbolIndexTool {
         List<Row> symbols = mergeOverloads(rows);
 
         if (symbols.isEmpty() || symbols.size() > MAX_SYMBOLS) {
+            return Optional.empty();
+        }
+
+        if (target.plainWord() && !symbols.stream().allMatch(s -> isTypeKind(s.kind()))) {
             return Optional.empty();
         }
 
