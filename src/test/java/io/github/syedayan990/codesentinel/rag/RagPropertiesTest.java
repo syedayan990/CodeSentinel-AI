@@ -57,6 +57,13 @@ class RagPropertiesTest {
     }
 
     @Test
+    void queryRewriteDefaultsLeaveRoomForLowReasoning() {
+        RagProperties.QueryRewrite q = new RagProperties.QueryRewrite(null, null, null, null, null);
+        assertThat(q.maxCompletionTokens()).isEqualTo(300);
+        assertThat(q.timeout()).isEqualTo(java.time.Duration.ofSeconds(8));
+    }
+
+    @Test
     void phaseIOverviewBudgetAndDeepModelDefaults() {
         RagProperties p = new RagProperties(40, 30, 12, 60, 0.8, 36000);
         assertThat(p.overviewFinalTopK()).isEqualTo(16);

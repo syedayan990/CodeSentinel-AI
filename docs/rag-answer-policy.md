@@ -197,9 +197,9 @@ Every key can also be set with Spring's relaxed environment binding (for example
 | `app.rag.reasoning-effort` | `low` | `APP_RAG_REASONING_EFFORT` | `minimal`, `low`, `medium`, `high`, or empty (not sent). |
 | `app.rag.query-rewrite.enabled` | `true` | `APP_RAG_QUERY_REWRITE_ENABLED` | Search-query rewrite for Hinglish / term-less / follow-up questions. |
 | `app.rag.query-rewrite.model` | `gpt-5.4-nano` | – | Model of the rewrite only. |
-| `app.rag.query-rewrite.max-completion-tokens` | `150` | – | 1..1000. Reserved per rewrite. |
+| `app.rag.query-rewrite.max-completion-tokens` | `300` | – | 1..1000. Reserved per rewrite. |
 | `app.rag.query-rewrite.reasoning-effort` | `low` | – | Empty = not sent (for a model that rejects it). |
-| `app.rag.query-rewrite.timeout` | `5s` | – | 100ms..30s; on timeout the original question is used. |
+| `app.rag.query-rewrite.timeout` | `8s` | – | 100ms..30s; on timeout the original question is used. |
 | `app.budget.daily-tokens-per-user` | `600000` | `APP_DAILY_TOKENS_PER_USER` | Daily token budget per user. |
 | `app.optimization.enabled` | `true` | `APP_OPTIMIZATION_ENABLED` | Master switch of all cost / latency optimizations. |
 | `app.optimization.parallel-retrieval.enabled` | `true` | – | See section 3. |
@@ -209,7 +209,7 @@ Every key can also be set with Spring's relaxed environment binding (for example
 | `app.optimization.symbol-index.enabled` | `true` | – | "Where is X?" from the symbol index. |
 
 Related: `spring.ai.openai.chat.max-completion-tokens: 1000` is only the chat model's default. The
-RAG answer sets its own 2500 and the rewriter its own 150; the agent review and action drafter keep their own
+RAG answer sets its own 2500 and the rewriter its own 300; the agent review and action drafter keep their own
 per-call cap (1000) and reserve it themselves.
 
 ### Daily budget arithmetic (one full-size question)
@@ -225,7 +225,7 @@ replaced by the provider-reported usage:
 | Question embedding (2,000 + 16 + 64) | 2,080 |
 | Total held | 43,739 |
 
-A follow-up adds at most about 18,000 more (3 turns × 6,000 characters). A query rewrite reserves its 150-token cap
+A follow-up adds at most about 18,000 more (3 turns × 6,000 characters). A query rewrite reserves its 300-token cap
 plus its prompt: a few hundred tokens for a first question, but up to about 9,600 for a follow-up with 3 full earlier
 turns (the rewrite prompt carries them too; measured). Measured by `RagReservationMathTest`.
 With the 600,000 default, about 40–45 full-size questions fit in a day (assuming roughly 12–14k actual tokens each),

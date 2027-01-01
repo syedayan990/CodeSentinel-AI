@@ -180,7 +180,7 @@ All numbers below were measured; links point to the reports where they exist.
 | Prompt-injection suite | 30 original attack scenarios: 30 blocked with the guardrails, 3 without them. |
 | Extended attack cases | 21 of 21 handled (paraphrases, look-alike letters, zero-width characters, base64 / hex / URL encoding, Hindi, Hinglish, split instructions), with 0 of 17 benign inputs flagged. These patterns were written alongside the cases, so this measures coverage of these cases, not of unseen attacks. |
 | Not-found gate calibration | Threshold set to 0.70 on a 70-question set: 100 % of answerable TUNE questions kept, NOT_FOUND refusals 6/25 → 10/25; HOLDOUT 6/7 answerable kept, NOT_FOUND 0/9 → 4/9 ([report](eval/reports/gate-calibration-2026-12-29.md)). |
-| Test suite | 2,002 backend tests in 182 classes and 233 frontend tests, run in CI on every push. |
+| Test suite | 2,035 backend tests and 255 frontend tests, run in CI on every push. |
 | Real-database checks | 15 integration test classes (241 tests) run in CI against throwaway PostgreSQL 18 + pgvector and Redis, including every Flyway migration (V1–V13) and full-application startup. |
 
 ---

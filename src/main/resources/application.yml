@@ -213,10 +213,11 @@ app:
     query-rewrite:
       enabled: ${APP_RAG_QUERY_REWRITE_ENABLED:true}
       model: gpt-5.4-nano
-      max-completion-tokens: 150
+      # reasoning tokens count against this cap, so low reasoning needs room for them
+      max-completion-tokens: 300
       # the live check got HTTP 400 for "minimal"; low is accepted
       reasoning-effort: low
-      timeout: 5s
+      timeout: 8s
 
     # Streaming chat
     stream:
@@ -349,8 +350,9 @@ codesentinel:
     classifier:
       enabled: ${CODESENTINEL_GUARD_CLASSIFIER_ENABLED:false}
       model: gpt-5.4-nano
-      timeout: 1500ms
-      max-completion-tokens: 64
+      timeout: 5s
+      # reasoning tokens count against this cap, so low reasoning needs room for them
+      max-completion-tokens: 256
       # the live check got HTTP 400 for "minimal"; low is accepted
       reasoning-effort: low
   # Reading an image (screenshot, UI, diagram) into the question box. OFF by default. The image is sent to the model

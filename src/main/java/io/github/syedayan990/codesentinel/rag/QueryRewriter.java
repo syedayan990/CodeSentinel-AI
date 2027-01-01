@@ -44,7 +44,7 @@ import java.util.regex.Pattern;
  * request feature guard apply. Its own options are set as builder FIELDS only (model, output cap, reasoning effort),
  * so nothing is inherited from the answer's options and the library's default model is never sent.
  *
- * <p><b>Fails open:</b> any error, timeout ({@code timeout}, default 5s), budget refusal, busy pool, or invalid or
+ * <p><b>Fails open:</b> any error, timeout ({@code timeout}, default 8s), budget refusal, busy pool, or invalid or
  * unsafe output returns the original question. Output is valid when it is one non-empty line of at most
  * {@link #MAX_QUERY_CHARS} characters that keeps every identifier, path and quoted string of the question; it is
  * unsafe when {@link InjectionDetector} flags it. Question and output text are never logged.
