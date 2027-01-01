@@ -390,7 +390,7 @@ class HybridRetrieverOverviewTest {
                 s(c(3, "b.py", null, "LINES", 1, 5, "b")), s(c(4, "c.py", null, "LINES", 1, 5, "c")));
 
         assertThat(retriever.withCallees(full, Set.of(), 4, USER, REPO)).extracting(x -> x.chunk().id())
-                .containsExactly(1L, 12L, 11L, 2L);
+                .containsExactly(1L, 11L, 12L, 2L);                  // callees keep the order they were found in
         assertThat(retriever.withCallees(full, Set.of(2L, 3L, 4L), 4, USER, REPO)).extracting(x -> x.chunk().id())
                 .containsExactly(1L, 2L, 3L, 4L);
     }
@@ -403,5 +403,33 @@ class HybridRetrieverOverviewTest {
 
         assertThat(retriever.withCallees(List.of(s(get), s(request)), Set.of(), 12, USER, REPO))
                 .extracting(x -> x.chunk().id()).containsExactly(1L, 2L);
+    }
+
+    @Test
+    void aReturnedCallComesBeforeTheCallsMadeOnTheWay() {
+        RetrievedChunk send = c(1, "lib/response.js", "res.send", "METHOD", 111, 170, """
+                res.send = function send(body) {
+                  if (!this.get('Content-Type')) {
+                    this.type('html');
+                  }
+                  if (typeof chunk === 'object') {
+                    return this.json(chunk);
+                  }
+                  this.end(chunk, encoding);
+                };""");
+
+        assertThat(HybridRetriever.calleeNames(send)).startsWith("res.json").contains("res.get", "res.type");
+    }
+
+    @Test
+    void theSendExcerptBringsJsonAlthoughGetAndTypeAreAlsoInItsFile() {
+        RetrievedChunk send = c(1, "lib/response.js", "res.send", "METHOD", 111, 170,
+                "if (!this.get('Content-Type')) { this.type('html'); }\nreturn this.json(chunk);");
+        // the query keeps the order of the names it was given: the returned call first
+        calleesFound(c(2, "lib/response.js", "res.json", "METHOD", 240, 260, "res.json = function json(obj) {"),
+                c(3, "lib/response.js", "res.get", "METHOD", 700, 702, "res.get = function(field) {"));
+
+        assertThat(retriever.withCallees(List.of(s(send)), Set.of(), 12, USER, REPO))
+                .extracting(x -> x.chunk().symbolName()).startsWith("res.send", "res.json");
     }
 }

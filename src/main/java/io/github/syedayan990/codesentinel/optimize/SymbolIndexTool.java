@@ -624,7 +624,7 @@ public class SymbolIndexTool {
      * <p>
      * Backslash escaping is not relied upon.
      */
-    static String codeSpan(String content) {
+    public static String codeSpan(String content) {
 
         StringBuilder visible = new StringBuilder();
 

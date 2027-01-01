@@ -8,9 +8,10 @@ import java.util.List;
  *
  * @param answeredBy which route produced the answer: {@value #BY_LLM} (the model was called),
  *                   {@value #BY_NOT_FOUND_GATE} (the pre-LLM not-found gate), {@value #BY_CACHE} /
- *                   {@value #BY_SEMANTIC_CACHE} (answer cache) or {@value #BY_SYMBOL_INDEX} (symbol index); the last
- *                   four make no model call. When not given (null or blank, including the 9-argument
- *                   constructor and JSON without the field) it follows from {@code llmCalled}.
+ *                   {@value #BY_SEMANTIC_CACHE} (answer cache), {@value #BY_SYMBOL_INDEX} (symbol index) or
+ *                   {@value #BY_TECHNOLOGY_CHECK} (technology check); the last five make no model call. When not
+ *                   given (null or blank, including the 9-argument constructor and JSON without the field) it
+ *                   follows from {@code llmCalled}.
  * @param truncated  the model stopped at the output-token limit
  *                   ({@code finish_reason = length}); the text is what came back before that
  */
@@ -47,6 +48,8 @@ public record ChatAnswer(
     public static final String BY_SEMANTIC_CACHE = "semantic_cache";
     /** A pure "where is X?" question answered from the symbol index; no embedding or model call. */
     public static final String BY_SYMBOL_INDEX = "symbol_index";
+    /** "Does it use X?" when nothing in the index mentions X; no embedding or model call. */
+    public static final String BY_TECHNOLOGY_CHECK = "technology_check";
 
     public ChatAnswer {
         citations = citations == null ? List.of() : List.copyOf(citations);

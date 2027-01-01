@@ -63,6 +63,9 @@ CodeSentinel is built around the opposite defaults:
 - Attach an image (screenshot, UI, diagram) and ask about it: the image is read once, and its text and description
   guide the search and the answer
 - Repository overview answers built from a generated repository map
+- "Does this project use Kafka?" answered from the index without a model call when nothing mentions it: what the
+  technology is, how many files were searched, and the dependencies the project declares; any mention goes to a
+  normal cited answer instead
 - Evidence panel showing what was retrieved and why the answer was (or was not) produced
 
 **Pull request review and approvals**
@@ -77,6 +80,24 @@ CodeSentinel is built around the opposite defaults:
 - Incremental re-indexing from GitHub push webhooks (HMAC-verified): only changed files are processed
 - Content-hash embedding reuse, so unchanged code is never embedded twice
 - Secret files excluded and credentials masked before embedding; retries with backoff on GitHub rate limits
+
+### Supported languages
+
+| Language | Extensions | Chunking | Symbols | Overview signals |
+|---|---|---|---|---|
+| Java | `.java` | Syntax tree: a type overview, one chunk per method | Classes, interfaces, enums, records, annotations, methods, constructors | The `@SpringBootApplication` class, `pom.xml` / Gradle |
+| Python | `.py` | Structure scanner: classes and functions by indentation, with decorators and comments | Classes, methods, functions | A `[project.scripts]` target, a `__main__` guard in a program file or at the root, FastAPI / Flask apps; `pyproject.toml`, `requirements.txt`, `setup.cfg` |
+| JavaScript | `.js`, `.jsx`, `.mjs`, `.cjs` | Structure scanner: functions, classes, arrow components, `obj.name = function` members | Classes, methods, functions, member functions | A server's `.listen(`, `server` / `index` / `main` / `app` files, Next.js `pages/_app` and `app/layout`; `package.json` |
+| TypeScript | `.ts`, `.tsx` | As JavaScript, plus interfaces, enums, object types and namespaces | Also interfaces, enums, types, namespaces | As JavaScript |
+| Go | `.go` | Structure scanner: functions, methods, structs and interfaces | Structs, interfaces, methods (by receiver), functions | `func main`, shallowest first (`cmd/*/main.go`); `go.mod` |
+
+**Limits**
+- The Python, JavaScript, TypeScript and Go scanners are heuristic, not full parsers. A file they cannot follow
+  falls back to plain line windows, so nothing is lost, but it gets no symbols.
+- Forms not recognised yet include nested functions, object-literal methods, one-line arrow expressions, Go grouped
+  `type ( … )` declarations and `package.json` `main` / `bin` entry points.
+- At most 500 files are indexed per repository (source first), and test sources are left out unless
+  `include-tests` is on, so "not found" means "not found in what was indexed".
 
 **Platform**
 - GitHub OAuth sign-in, short-lived JWTs, HttpOnly refresh cookies with rotation and reuse detection
@@ -181,7 +202,7 @@ All numbers below were measured; links point to the reports where they exist.
 | Prompt-injection suite | 30 original attack scenarios: 30 blocked with the guardrails, 3 without them. |
 | Extended attack cases | 21 of 21 handled (paraphrases, look-alike letters, zero-width characters, base64 / hex / URL encoding, Hindi, Hinglish, split instructions), with 0 of 17 benign inputs flagged. These patterns were written alongside the cases, so this measures coverage of these cases, not of unseen attacks. |
 | Not-found gate calibration | Threshold set to 0.70 on a 70-question set: 100 % of answerable TUNE questions kept, NOT_FOUND refusals 6/25 → 10/25; HOLDOUT 6/7 answerable kept, NOT_FOUND 0/9 → 4/9 ([report](eval/reports/gate-calibration-2026-12-29.md)). |
-| Test suite | 2,035 backend tests and 255 frontend tests, run in CI on every push. |
+| Test suite | More than 2,000 backend tests and 262 frontend tests, run in CI on every push. |
 | Real-database checks | 15 integration test classes (241 tests) run in CI against throwaway PostgreSQL 18 + pgvector and Redis, including every Flyway migration (V1–V13) and full-application startup. |
 
 ---

@@ -1,5 +1,7 @@
 package io.github.syedayan990.codesentinel.optimize;
 
+import io.github.syedayan990.codesentinel.rag.TechnologyCheck;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,13 +19,23 @@ public class RagOptimization {
     private final ModelRouter router;
     private final ParallelRetrieval parallel;
 
+    private final TechnologyCheck technology;
+
+    /** Without the technology check. */
     public RagOptimization(OptimizationProperties props, AnswerCache cache, SymbolIndexTool symbols,
                            ModelRouter router, ParallelRetrieval parallel) {
+        this(props, cache, symbols, router, parallel, null);
+    }
+
+    @Autowired
+    public RagOptimization(OptimizationProperties props, AnswerCache cache, SymbolIndexTool symbols,
+                           ModelRouter router, ParallelRetrieval parallel, TechnologyCheck technology) {
         this.props = props;
         this.cache = cache;
         this.symbols = symbols;
         this.router = router;
         this.parallel = parallel;
+        this.technology = technology;
     }
 
     /** Everything off. */
@@ -54,6 +66,15 @@ public class RagOptimization {
 
     public SymbolIndexTool symbols() {
         return symbols;
+    }
+
+    /** Shares the symbol index's switch: both answer from the index alone, without a model call. */
+    public boolean technologyCheckOn() {
+        return technology != null && props.symbolIndexOn();
+    }
+
+    public TechnologyCheck technology() {
+        return technology;
     }
 
     public ModelRouter router() {

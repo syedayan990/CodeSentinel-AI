@@ -72,7 +72,8 @@ public class CodeSentinelMetrics {
     public static final String OUTCOME_ERROR = "error";
 
     static final Set<String> ANSWERED_BY = Set.of(ChatAnswer.BY_LLM, ChatAnswer.BY_NOT_FOUND_GATE,
-            ChatAnswer.BY_CACHE, ChatAnswer.BY_SEMANTIC_CACHE, ChatAnswer.BY_SYMBOL_INDEX);
+            ChatAnswer.BY_CACHE, ChatAnswer.BY_SEMANTIC_CACHE, ChatAnswer.BY_SYMBOL_INDEX,
+            ChatAnswer.BY_TECHNOLOGY_CHECK);
     static final Set<String> CHANNELS = Set.of(CHANNEL_SYNC, CHANNEL_STREAM);
     /** Reading an image into the question box (its own budget operation). */
     public static final String OP_IMAGE_READ = "image_read";

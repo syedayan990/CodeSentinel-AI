@@ -651,7 +651,8 @@ public class RagService {
 
         // Each route is off unless configured: answers that need no OpenAI call at all, AFTER the
         // input guard and the ownership check above. Exact-wording cache, then the symbol index for a pure
-        // "where is X?" question. Neither reserves budget: no provider call is made.
+        // "where is X?" question, then the technology check for "does it use X?" when nothing mentions X.
+        // None reserves budget: no provider call is made.
         // A follow-up depends on the earlier turns, so neither answer cache is used for it (no lookup,
         // and finalizeAnswer does not store it).
         // Neither route sees the image: an answer cached or looked up for the words alone could ignore it.
@@ -869,6 +870,20 @@ public class RagService {
                             ChatAnswer.BY_SYMBOL_INDEX, false,
                             FollowUpSuggestions.forCitations(question, QuestionIntent.Type.LOOKUP,
                                     located.get().citations())));
+                }
+            }
+        }
+        // "Does it use X?" with no trace of X in the index: answered from the index; any trace goes to the model
+        if (optimization.technologyCheckOn() && userId != null) {
+            Optional<TechnologyCheck.Asked> asked = TechnologyCheck.asked(question);
+            if (asked.isPresent()) {
+                Optional<TechnologyCheck.Answer> absent = optimization.technology().answer(userId, repo, asked.get());
+                if (absent.isPresent()) {
+                    return Optional.of(new ChatAnswer(absent.get().text(), true, true, absent.get().citations(),
+                            false, null, null, new RetrievalStats(0, 0, 0, null), elapsedMs(startNanos),
+                            ChatAnswer.BY_TECHNOLOGY_CHECK, false,
+                            FollowUpSuggestions.forCitations(question, QuestionIntent.Type.LOOKUP,
+                                    absent.get().citations())));
                 }
             }
         }

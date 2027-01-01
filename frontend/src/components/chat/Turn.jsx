@@ -15,6 +15,7 @@ const ROUTE_LABEL = {
   cache: 'Exact cache hit',
   semantic_cache: 'Semantic cache hit',
   symbol_index: 'Symbol index',
+  technology_check: 'Technology check',
   not_found_gate: 'Not found',
 };
 

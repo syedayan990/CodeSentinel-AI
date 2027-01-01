@@ -1,0 +1,167 @@
+{
+  "version": "multilang-questions-v1",
+  "labelPolicy": "Items marked HUMAN_VERIFIED (reviewedBy syedayan990) record facts checked by hand in a live run against the pinned commits: symbol locations and the files an answer was built from. Question wording for answer items was written for this dataset around those facts. Every other item is a draft (NEEDS_HUMAN_REVIEW) until the project owner checks it at the pinned commit.",
+  "outcomes": ["symbol_index", "answer", "not_found", "technology_absent"],
+  "repositories": [
+    { "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "python" },
+    { "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "javascript" },
+    { "repository": "sindresorhus/ky", "commitSha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "language": "typescript" },
+    { "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "go" }
+  ],
+  "questions": [
+    {
+      "id": "S01", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "Where is Session?",
+      "expectedOutcome": "symbol_index",
+      "expectedFiles": ["src/requests/sessions.py"], "expectedSymbol": "Session", "expectedLine": 395,
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "S02", "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "en",
+      "question": "Where is createApplication?",
+      "expectedOutcome": "symbol_index",
+      "expectedFiles": ["lib/express.js"], "expectedSymbol": "createApplication", "expectedLine": 36,
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "S03", "repository": "sindresorhus/ky", "commitSha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "language": "en",
+      "question": "Where is HTTPError?",
+      "expectedOutcome": "symbol_index",
+      "expectedFiles": ["source/errors/HTTPError.ts"], "expectedSymbol": "HTTPError", "expectedLine": 15,
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "S04", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "Where is Command.Execute?",
+      "expectedOutcome": "symbol_index",
+      "expectedFiles": ["command.go"], "expectedSymbol": "Command.Execute", "expectedLine": 1070,
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "S05", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "Where is MinimumNArgs?",
+      "expectedOutcome": "symbol_index",
+      "expectedFiles": ["args.go"], "expectedSymbol": "MinimumNArgs", "expectedLine": 87,
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A01", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "How does Session.send work?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["src/requests/sessions.py"], "expectedSymbol": "Session.send",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A02", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "What does Response.raise_for_status do?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["src/requests/models.py"], "expectedSymbol": "Response.raise_for_status",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A03", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "How are retries configured in HTTPAdapter?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["src/requests/adapters.py"], "expectedSymbol": "HTTPAdapter.__init__",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A04", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "hi-Latn",
+      "question": "requests.get kaise kaam karta hai?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["src/requests/api.py"], "expectedSymbol": "get",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A05", "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "en",
+      "question": "How does app.listen work?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["lib/application.js"], "expectedSymbol": "app.listen",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A06", "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "en",
+      "question": "What does res.send do when it gets an object?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["lib/response.js"], "expectedSymbol": "res.send",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A07", "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "en",
+      "question": "How does res.redirect work?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["lib/response.js"], "expectedSymbol": "res.redirect",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A08", "repository": "sindresorhus/ky", "commitSha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "language": "en",
+      "question": "How does ky retry a failed request?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["source/core/Ky.ts"],
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A09", "repository": "sindresorhus/ky", "commitSha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "language": "en",
+      "question": "When does ky throw a TimeoutError?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["source/core/Ky.ts"],
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A10", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "What does ExecuteC do?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["command.go"], "expectedSymbol": "Command.ExecuteC",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A11", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "How does AddCommand work?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["command.go"], "expectedSymbol": "Command.AddCommand",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "A12", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "What does ExactArgs check?",
+      "expectedOutcome": "answer",
+      "expectedFiles": ["args.go"], "expectedSymbol": "ExactArgs",
+      "reviewStatus": "HUMAN_VERIFIED", "reviewedBy": "syedayan990"
+    },
+    {
+      "id": "T01", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "Does requests use Kafka?",
+      "expectedOutcome": "technology_absent",
+      "expectedFiles": ["pyproject.toml"],
+      "reviewStatus": "NEEDS_HUMAN_REVIEW"
+    },
+    {
+      "id": "T02", "repository": "expressjs/express", "commitSha": "2b40687138943154feb41dbf378b3c795db54c72", "language": "en",
+      "question": "Does express use Redis?",
+      "expectedOutcome": "technology_absent",
+      "expectedFiles": ["package.json"],
+      "reviewStatus": "NEEDS_HUMAN_REVIEW"
+    },
+    {
+      "id": "T03", "repository": "sindresorhus/ky", "commitSha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a", "language": "en",
+      "question": "Does ky use axios?",
+      "expectedOutcome": "technology_absent",
+      "expectedFiles": ["package.json"],
+      "reviewStatus": "NEEDS_HUMAN_REVIEW"
+    },
+    {
+      "id": "T04", "repository": "spf13/cobra", "commitSha": "7e347144575b042e329f09a3d14110197f6d293a", "language": "en",
+      "question": "Does cobra use Docker?",
+      "expectedOutcome": "technology_absent",
+      "expectedFiles": ["go.mod"],
+      "reviewStatus": "NEEDS_HUMAN_REVIEW"
+    },
+    {
+      "id": "N01", "repository": "psf/requests", "commitSha": "c184a0aa7339f34552864ca8adcd1b9b5191e9ea", "language": "en",
+      "question": "How does requests render its React components?",
+      "expectedOutcome": "not_found",
+      "expectedFiles": [],
+      "reviewStatus": "NEEDS_HUMAN_REVIEW"
+    }
+  ]
+}
