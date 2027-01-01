@@ -13,14 +13,24 @@ class FileChunkerTest {
             new FileChunker(new IndexableFiles(false, 200_000), new JavaAstChunker(new LineChunker()));
 
     @Test
-    void aNewLanguageFileTakesTheLineWindowPathWithItsLanguageAndNoSymbols() {
+    void aNewLanguageFileIsChunkedByItsStructureWithItsLanguageAndNoSymbolsYet() {
         ChunkResult r = chunker.chunk("app/main.py", "def main():\n    return 1\n");
 
         assertThat(r.chunks()).isNotEmpty().allSatisfy(c -> {
             assertThat(c.language()).isEqualTo("python");
-            assertThat(c.chunkType()).isEqualTo("LINES");
+            assertThat(c.chunkType()).isEqualTo("METHOD");
+            assertThat(c.symbolName()).isEqualTo("main");
         });
         assertThat(r.symbols()).isEmpty();
+    }
+
+    @Test
+    void aJavaFileIsChunkedExactlyAsBefore() throws Exception {
+        String source = new String(getClass().getResourceAsStream("/chunking/OwnerController.java").readAllBytes(),
+                java.nio.charset.StandardCharsets.UTF_8);
+
+        assertThat(chunker.chunk("src/main/java/OwnerController.java", source))
+                .isEqualTo(new JavaAstChunker(new LineChunker()).chunk("src/main/java/OwnerController.java", source));
     }
 
     @Test

@@ -109,11 +109,11 @@ class IndexableFilesTest {
     }
 
     @Test
-    void newLanguageSourcesAreLineChunkedMainSourcesAndCarryTheirLanguage() {
-        assertKind("app/main.py", Chunking.LINES, "python", "LINES", Group.MAIN_SOURCES);
-        assertKind("web/src/index.js", Chunking.LINES, "javascript", "LINES", Group.MAIN_SOURCES);
-        assertKind("web/src/View.tsx", Chunking.LINES, "typescript", "LINES", Group.MAIN_SOURCES);
-        assertKind("cmd/server/main.go", Chunking.LINES, "go", "LINES", Group.MAIN_SOURCES);
+    void newLanguageSourcesArePythonOrBraceChunkedMainSourcesAndCarryTheirLanguage() {
+        assertKind("app/main.py", Chunking.PYTHON, "python", "LINES", Group.MAIN_SOURCES);
+        assertKind("web/src/index.js", Chunking.BRACES, "javascript", "LINES", Group.MAIN_SOURCES);
+        assertKind("web/src/View.tsx", Chunking.BRACES, "typescript", "LINES", Group.MAIN_SOURCES);
+        assertKind("cmd/server/main.go", Chunking.BRACES, "go", "LINES", Group.MAIN_SOURCES);
         assertKind("pyproject.toml", Chunking.LINES, "toml", "CONFIG", Group.BUILD_AND_CONFIG);
         assertKind("go.mod", Chunking.LINES, "gomod", "CONFIG", Group.BUILD_AND_CONFIG);
         assertThat(policy.classify("web/src/View.tsx").orElseThrow().sourceLanguage()).isEqualTo(Language.TYPESCRIPT);
