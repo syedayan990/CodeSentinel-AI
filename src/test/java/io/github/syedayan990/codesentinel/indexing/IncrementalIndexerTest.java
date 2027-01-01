@@ -259,6 +259,30 @@ class IncrementalIndexerTest {
     }
 
     @Test
+    void aPushUsesTheSameRulesForNewLanguagesAsTheFullIndex() {
+        headIs(HEAD);
+        compareReturns("ahead", List.of(file("app/main.py", "modified"),
+                file("frontend/node_modules/x/index.js", "modified")));
+        when(chunkStore.countIndexedFiles(REPO)).thenReturn(5);
+        when(chunkStore.countIndexedFiles(REPO, List.of("app/main.py"))).thenReturn(1);
+        when(gitHub.getBlobText(USER, FULL, "blob-app/main.py")).thenReturn("def main():\n    return 1\n");
+        List<List<CodeChunk>> embeddedInput = new ArrayList<>();
+        when(embedder.embedAll(anyList(), any())).thenAnswer(inv -> {
+            List<CodeChunk> in = inv.getArgument(0);
+            embeddedInput.add(in);
+            return in.stream().map(c -> new EmbeddedChunk(c, "h", new float[]{1f})).toList();
+        });
+
+        assertThat(indexer().run(job, repo)).isTrue();
+
+        assertThat(embeddedInput).hasSize(1);
+        assertThat(embeddedInput.get(0)).extracting(CodeChunk::filePath).containsOnly("app/main.py");
+        assertThat(embeddedInput.get(0)).extracting(CodeChunk::language).containsOnly("python");
+        verify(gitHub, never()).getBlobText(USER, FULL, "blob-frontend/node_modules/x/index.js");
+        verifyNoInteractions(chunker);
+    }
+
+    @Test
     void changedFilesAreReindexedAndDeletedOrRenamedPathsRemovedInOneSave() {
         headIs(HEAD);
         compareReturns("ahead", List.of(

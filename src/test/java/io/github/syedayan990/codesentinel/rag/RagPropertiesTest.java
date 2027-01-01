@@ -64,7 +64,7 @@ class RagPropertiesTest {
     }
 
     @Test
-    void phaseIOverviewBudgetAndDeepModelDefaults() {
+    void overviewBudgetAndDeepModelDefaults() {
         RagProperties p = new RagProperties(40, 30, 12, 60, 0.8, 36000);
         assertThat(p.overviewFinalTopK()).isEqualTo(16);
         assertThat(p.overviewMaxContextChars()).isEqualTo(48000);

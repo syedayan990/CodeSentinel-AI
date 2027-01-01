@@ -261,6 +261,7 @@ public class IncrementalIndexer {
 
         int[] processed = {0};
         int[] binary = {0};
+        int[] contentSkipped = {0};
 
         // Fetch and process changed indexable files (bounded concurrency + retry, results in plan order;
         // A binary file is not retained and is counted).
@@ -281,6 +282,11 @@ public class IncrementalIndexer {
                                 source
                         );
 
+                        // a generated or minified file gives no chunks; counted, never listed
+                        if (result.chunks().isEmpty() && policy.skipsContent(file.filename(), source)) {
+                            contentSkipped[0]++;
+                        }
+
                         chunks.addAll(result.chunks());
                         symbols.addAll(result.symbols());
 
@@ -299,6 +305,9 @@ public class IncrementalIndexer {
 
         if (binary[0] > 0) {
             indexingService.setSkippedBinary(jobId, binary[0]);
+        }
+        if (contentSkipped[0] > 0) {
+            log.info("Job {}: {} generated or minified file(s) skipped", jobId, contentSkipped[0]);
         }
 
         // Do not call the embedding provider for an empty chunk list.
