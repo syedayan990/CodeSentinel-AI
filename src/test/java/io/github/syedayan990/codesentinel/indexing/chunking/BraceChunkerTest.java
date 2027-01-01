@@ -4,7 +4,9 @@ import io.github.syedayan990.codesentinel.indexing.Language;
 import org.junit.jupiter.api.Test;
 
 import static io.github.syedayan990.codesentinel.indexing.chunking.PythonChunkerTest.fixture;
+import static io.github.syedayan990.codesentinel.indexing.chunking.PythonChunkerTest.assertEachSymbolLiesInItsChunk;
 import static io.github.syedayan990.codesentinel.indexing.chunking.PythonChunkerTest.outline;
+import static io.github.syedayan990.codesentinel.indexing.chunking.PythonChunkerTest.symbols;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class BraceChunkerTest {
@@ -115,6 +117,64 @@ class BraceChunkerTest {
 
         assertThat(chunker.chunk("u.js", source, Language.JAVASCRIPT))
                 .isEqualTo(new LineChunker().chunk("u.js", source, "javascript"));
+        assertThat(chunker.chunk("u.js", source, Language.JAVASCRIPT).symbols()).isEmpty();
+        assertThat(chunker.chunk("c.js", "const a = 1;\nconsole.log(a);\n", Language.JAVASCRIPT).symbols()).isEmpty();
+    }
+
+    @Test
+    void javaScriptSymbolsNameFunctionsMethodsAndClassesButNotAnAnonymousDefaultExport() {
+        ChunkResult app = chunk("app.js", Language.JAVASCRIPT);
+
+        assertThat(symbols(app)).containsExactly(
+                "FUNCTION add null 9",             // the function line, below its JSDoc
+                "FUNCTION stream null 17",         // export default function (line 13) has no name to ask for
+                "CLASS Counter null 23",
+                "METHOD create Counter 25",
+                "METHOD value Counter 29",         // getter and setter: the symbol index merges them
+                "METHOD value Counter 33",
+                "METHOD increment Counter 37",
+                "FUNCTION double null 42",
+                "FUNCTION helper null 47");
+        assertEachSymbolLiesInItsChunk(app);
+
+        ChunkResult jsx = chunk("Component.jsx", Language.JAVASCRIPT);
+        assertThat(symbols(jsx)).containsExactly("FUNCTION Button null 3", "FUNCTION App null 9");
+        assertEachSymbolLiesInItsChunk(jsx);
+    }
+
+    @Test
+    void typeScriptSymbolsKeepTheirOwnKinds() {
+        ChunkResult models = chunk("models.ts", Language.TYPESCRIPT);
+
+        assertThat(symbols(models)).containsExactly(
+                "INTERFACE User null 1", "TYPE Point null 6", "ENUM Color null 13",
+                "FUNCTION first null 18",
+                "CLASS Repo null 22", "METHOD constructor Repo 25", "METHOD find Repo 27",
+                "NAMESPACE Geometry null 34", "METHOD area Geometry 35",
+                "CLASS UserApi null 40", "METHOD getUser UserApi 41",
+                "FUNCTION load null 46", "FUNCTION point null 50");
+        assertThat(models.symbols().get(0).signature()).isEqualTo("export interface User");
+        assertEachSymbolLiesInItsChunk(models);
+
+        ChunkResult widget = chunk("Widget.tsx", Language.TYPESCRIPT);
+        assertThat(symbols(widget)).containsExactly(
+                "TYPE Props null 3", "FUNCTION Widget null 5", "FUNCTION Panel null 11");
+        assertEachSymbolLiesInItsChunk(widget);
+    }
+
+    @Test
+    void goMethodsAreNamedByTheirReceiverAsParent() {
+        ChunkResult r = chunk("server.go", Language.GO);
+
+        assertThat(symbols(r)).containsExactly(
+                "STRUCT Server null 6",            // the type line, below its doc comment
+                "INTERFACE Handler null 11",
+                "FUNCTION NewServer null 16",
+                "METHOD Name Server 20",
+                "METHOD Route Server 24",
+                "FUNCTION Map null 31");
+        assertThat(r.symbols()).allSatisfy(s -> assertThat(s.filePath()).isEqualTo("chunking/server.go"));
+        assertEachSymbolLiesInItsChunk(r);
     }
 
     @Test

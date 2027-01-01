@@ -38,7 +38,29 @@ final class DeclarationChunks {
         }
         addGaps(chunks, filePath, language, lines, declarations, inFunction);
         chunks.sort(Comparator.comparingInt(CodeChunk::startLine).thenComparing(c -> rank(c.chunkType())));
-        return new ChunkResult(chunks, List.of());
+        return new ChunkResult(chunks, symbols(filePath, declarations));
+    }
+
+    /**
+     * Symbols named as Java's are, so the same look-ups work: a type by its qualified name, a member by its simple
+     * name with the qualified type as parent. A function outside any type is a FUNCTION, so an answer does not call
+     * it a method. An anonymous default export has no name anyone would ask for.
+     */
+    static List<SymbolEntry> symbols(String filePath, List<Declaration> declarations) {
+        List<SymbolEntry> symbols = new ArrayList<>();
+        for (Declaration d : declarations) {
+            if ("default".equals(d.name())) {
+                continue;
+            }
+            if (d.isType()) {
+                symbols.add(new SymbolEntry(d.qualifiedName(), d.kind(), d.parentName(), filePath, d.line(),
+                        d.signature()));
+            } else {
+                symbols.add(new SymbolEntry(d.name(), d.parentName() == null ? "FUNCTION" : "METHOD",
+                        d.parentName(), filePath, d.line(), d.signature()));
+            }
+        }
+        return symbols;
     }
 
     private static int rank(String chunkType) {

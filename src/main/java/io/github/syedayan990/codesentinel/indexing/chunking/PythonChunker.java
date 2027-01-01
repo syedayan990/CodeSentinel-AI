@@ -194,7 +194,7 @@ public class PythonChunker {
             if (hasBlock && header.endsWith(":")) {
                 header = header.substring(0, header.length() - 1);
             }
-            return new Declaration(name, isDef ? "METHOD" : "CLASS", parent, start, headerEnd, end,
+            return new Declaration(name, isDef ? "METHOD" : "CLASS", parent, k, start, headerEnd, end,
                     DeclarationChunks.signature(header), decorators(start, k));
         }
 

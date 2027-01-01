@@ -28,6 +28,27 @@ class PythonChunkerTest {
                 .toList();
     }
 
+    /** "METHOD cents Order 18" for each symbol, in order. */
+    static List<String> symbols(ChunkResult r) {
+        return r.symbols().stream()
+                .map(s -> s.kind() + " " + s.name() + " " + s.parentName() + " " + s.lineNumber())
+                .toList();
+    }
+
+    /** Every symbol's line lies inside the chunk that carries its name: the TYPE header, or the function. */
+    static void assertEachSymbolLiesInItsChunk(ChunkResult r) {
+        assertThat(r.symbols()).isNotEmpty().allSatisfy(s -> {
+            boolean type = !s.kind().equals("METHOD") && !s.kind().equals("FUNCTION");
+            String name = type || s.parentName() == null ? s.name() : s.parentName() + "." + s.name();
+            assertThat(r.chunks()).as(s.name()).anySatisfy(c -> {
+                assertThat(c.chunkType()).isEqualTo(type ? "TYPE" : "METHOD");
+                assertThat(c.symbolName()).isEqualTo(name);
+                assertThat(s.lineNumber()).isBetween(c.startLine(), c.endLine());
+                assertThat(s.filePath()).isEqualTo(c.filePath());
+            });
+        });
+    }
+
     private ChunkResult chunk(String name) {
         return chunker.chunk("chunking/" + name, fixture(name));
     }
@@ -55,7 +76,23 @@ class PythonChunkerTest {
         assertThat(cents.content()).startsWith("    # Charged in cents").contains("def round_half(value):")
                 .endsWith("return round_half(self.total * 100)");
         assertThat(r.chunks()).allSatisfy(c -> assertThat(c.language()).isEqualTo("python"));
-        assertThat(r.symbols()).isEmpty();
+        assertThat(r.symbols()).extracting(SymbolEntry::name).doesNotContain("not_a_function", "fake", "round_half");
+    }
+
+    @Test
+    void classesMethodsAndFunctionsAreSymbolsAtTheirDeclarationLine() {
+        ChunkResult r = chunk("service.py");
+
+        assertThat(symbols(r)).containsExactly(
+                "CLASS Order null 12",             // the class line, below @dataclass
+                "METHOD cents Order 18",           // below its comment
+                "METHOD label Order 24",
+                "FUNCTION create null 30");        // below a two-line decorator
+        assertThat(r.symbols().get(0).signature()).isEqualTo("class Order");
+        assertThat(r.symbols().get(1).signature()).isEqualTo("def cents(self) -> int");
+        assertEachSymbolLiesInItsChunk(r);
+        assertThat(symbols(chunk("tabs.py"))).containsExactly(
+                "CLASS Tabbed null 1", "METHOD first Tabbed 2", "METHOD second Tabbed 5");
     }
 
     @Test
@@ -88,6 +125,8 @@ class PythonChunkerTest {
         String unterminated = fixture("unterminated.py");
         assertThat(chunker.chunk("u.py", unterminated))
                 .isEqualTo(new LineChunker().chunk("u.py", unterminated, "python"));
+        assertThat(chunker.chunk("u.py", unterminated).symbols()).isEmpty();
+        assertThat(chunker.chunk("c.py", noFunctions).symbols()).isEmpty();
     }
 
     @Test

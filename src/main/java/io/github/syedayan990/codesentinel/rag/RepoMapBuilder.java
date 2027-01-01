@@ -55,17 +55,24 @@ public class RepoMapBuilder {
             JOIN repos r ON r.id = s.repo_id
             WHERE s.repo_id = ? AND r.user_id = ?
               AND s.parent_name IS NULL
-              AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')
+              AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION', 'STRUCT', 'TYPE', 'NAMESPACE')
             ORDER BY s.file_path, s.line_number
             LIMIT ?
             """;
 
+    /** Files with no top-level type: a file whose types are listed under its package is not listed again. */
     static final String FILES_SQL = """
             SELECT DISTINCT c.file_path
             FROM code_chunks c
             JOIN repos r ON r.id = c.repo_id
             WHERE c.repo_id = ? AND r.user_id = ?
               AND c.language <> 'java'
+              AND NOT EXISTS (SELECT 1
+                              FROM symbols s
+                              WHERE s.repo_id = c.repo_id
+                                AND s.file_path = c.file_path
+                                AND s.parent_name IS NULL
+                                AND s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'STRUCT', 'TYPE', 'NAMESPACE'))
             ORDER BY c.file_path
             LIMIT ?
             """;
@@ -138,7 +145,8 @@ public class RepoMapBuilder {
             }
             sb.append(header);
             for (TypeRow t : p.getValue()) {
-                String line = "  " + t.kind() + " " + simpleName(t.name()) + shownAnnotations(t.annotations()) + "\n";
+                String line = "  " + t.kind() + " " + simpleName(t.name()) + fileName(t.filePath())
+                        + shownAnnotations(t.annotations()) + "\n";
                 if (sb.length() + line.length() > typeBudget) {
                     truncated = true;
                     break outer;
@@ -226,6 +234,17 @@ public class RepoMapBuilder {
             sb.append(' ').append(m.group());
         }
         return sb.toString();
+    }
+
+    /**
+     * A Java type's file is named after it. In the other languages a file holds any number of types under any name,
+     * so the file is shown here, and its types stand in for that file's line in the file list.
+     */
+    private static String fileName(String filePath) {
+        if (filePath == null || filePath.endsWith(".java")) {
+            return "";
+        }
+        return " (" + filePath.substring(filePath.replace('\\', '/').lastIndexOf('/') + 1) + ")";
     }
 
     private static String simpleName(String name) {

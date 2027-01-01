@@ -57,16 +57,21 @@ class SymbolIndexToolTest {
     @Test
     void aTypesCitationRangeIsItsExtentNotOnlyTheHeaderOfItsTypeChunk() {
         // TYPE chunks are header-only. The type's end line comes from the TYPE
-        // header chunk that contains the declaration line OR the last member chunk ("Type." + member) of that file.
+        // header chunk that contains the declaration line OR the last member chunk ("Type." + member) of that file
+        // OR, in the languages that keep them, the line chunks named after the type (fields, interface bodies).
         for (String sql : List.of(SymbolIndexTool.LOOKUP, SymbolIndexTool.LOOKUP_IGNORE_CASE)) {
             assertThat(sql)
                     .contains("SELECT max(c.end_line)")
                     .contains("c.start_line <= s.line_number")
                     .contains("c.end_line >= s.line_number")
                     .contains("left(c.symbol_name, char_length(s.name) + 1) = s.name || '.'")
-                    .contains("s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION')")
+                    .contains("OR (c.chunk_type = 'LINES' AND c.symbol_name = s.name)")
+                    .contains("s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'STRUCT', 'TYPE', 'NAMESPACE') "
+                            + "DESC")
                     .contains("WHERE c.repo_id = s.repo_id")
                     .doesNotContain("c.start_line = s.line_number");
+            assertThat(sql.replaceAll("\\s+", " ")).contains(
+                    "s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'RECORD', 'ANNOTATION', 'STRUCT', 'TYPE', 'NAMESPACE')");
         }
     }
 
@@ -243,5 +248,97 @@ class SymbolIndexToolTest {
         assertThat(SymbolIndexTool.codeSpan("a```b")).isEqualTo("````a```b````");
         assertThat(SymbolIndexTool.codeSpan("`edge`")).isEqualTo("`` `edge` ``");
         assertThat(SymbolIndexTool.codeSpan("a b\u0085c")).isEqualTo("`a\\u2028b\\u0085c`");
+    }
+
+    @Test
+    void namesFromEveryIndexedLanguageAreRecognised() {
+        assertThat(SymbolIndexTool.target("where is get_total?"))
+                .contains(new SymbolIndexTool.SymbolTarget("get_total", null));
+        assertThat(SymbolIndexTool.target("Where is Server.Route?"))
+                .contains(new SymbolIndexTool.SymbolTarget("Route", "Server"));
+        assertThat(SymbolIndexTool.target("where is UserApi.getUser?"))
+                .contains(new SymbolIndexTool.SymbolTarget("getUser", "UserApi"));
+        assertThat(SymbolIndexTool.target("Where is Repo?"))
+                .contains(new SymbolIndexTool.SymbolTarget("Repo", null));
+        assertThat(SymbolIndexTool.target("where is Outer.Inner.method?"))
+                .contains(new SymbolIndexTool.SymbolTarget("method", "Outer.Inner"));
+        assertThat(SymbolIndexTool.target("where is $store?"))
+                .contains(new SymbolIndexTool.SymbolTarget("$store", null));
+        assertThat(SymbolIndexTool.target("where is a.b.c.d.e")).isEmpty();
+        for (String q : List.of("How does get_total work?", "where is the user stored?")) {
+            assertThat(SymbolIndexTool.target(q)).as(q).isEmpty();
+        }
+    }
+
+    @Test
+    void aBareLowercaseWordIsPlainUnlessTheQuestionMarksItAsCode() {
+        for (String q : List.of("where is user?", "Where is load", "which file has user?", "where is petvalidator")) {
+            assertThat(SymbolIndexTool.target(q).orElseThrow().plainWord()).as(q).isTrue();
+        }
+        for (String q : List.of("where is `load`?", "load() kahan hai?", "where is the load function?",
+                "where is get_total?", "Where is Repo?", "where is $store?")) {
+            assertThat(SymbolIndexTool.target(q).orElseThrow().plainWord()).as(q).isFalse();
+        }
+    }
+
+    @Test
+    void aPlainWordIsAnsweredOnlyWhenEveryMatchIsAType() {
+        ScriptedJdbc jdbc = new ScriptedJdbc();
+        SymbolIndexTool tool = new SymbolIndexTool(jdbc);
+        SymbolIndexTool.SymbolTarget user = SymbolIndexTool.target("where is user?").orElseThrow();
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP_IGNORE_CASE,
+                List.of(new SymbolIndexTool.Row("user", "FUNCTION", null, "app/auth.py", 12, null)));
+        assertThat(tool.answer(USER, repo(), user)).isEmpty();
+        assertThat(tool.answer(USER, repo(), SymbolIndexTool.target("where is the user function?").orElseThrow()))
+                .isPresent();
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP_IGNORE_CASE, List.of(
+                new SymbolIndexTool.Row("User", "CLASS", null, "app/models.py", 3, 20),
+                new SymbolIndexTool.Row("user", "FUNCTION", null, "app/auth.py", 12, null)));
+        assertThat(tool.answer(USER, repo(), user)).isEmpty();
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP_IGNORE_CASE,
+                List.of(new SymbolIndexTool.Row("User", "CLASS", null, "app/models.py", 3, 20)));
+        assertThat(tool.answer(USER, repo(), user)).hasValueSatisfying(a -> assertThat(a.text())
+                .isEqualTo("`User` is a class in `app/models.py`, declared at line 3 [1]."));
+    }
+
+    @Test
+    void newLanguageSymbolsAreAnsweredFromTheIndexWithTheirOwnKinds() {
+        ScriptedJdbc jdbc = new ScriptedJdbc();
+        SymbolIndexTool tool = new SymbolIndexTool(jdbc);
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP,
+                List.of(new SymbolIndexTool.Row("get_total", "FUNCTION", null, "app/cart.py", 28, null)));
+        assertThat(tool.answer(USER, repo(), SymbolIndexTool.target("where is get_total?").orElseThrow()))
+                .hasValueSatisfying(a -> {
+                    assertThat(a.text())
+                            .isEqualTo("`get_total` is a function in `app/cart.py`, declared at line 28 [1].");
+                    assertThat(a.citations().get(0).url()).endsWith("app/cart.py#L28-L28");
+                });
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP,
+                List.of(new SymbolIndexTool.Row("Route", "METHOD", "Server", "server.go", 24, null)));
+        assertThat(tool.answer(USER, repo(), SymbolIndexTool.target("Where is Server.Route?").orElseThrow()))
+                .hasValueSatisfying(a -> assertThat(a.text())
+                        .isEqualTo("`Route` is a method of `Server` in `server.go`, declared at line 24 [1]."));
+        assertThat(jdbc.args.get(jdbc.args.size() - 1))
+                .startsWith("Server.Route", "Server.Route", "Server.Route", "Server", "Route");
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP,
+                List.of(new SymbolIndexTool.Row("getUser", "METHOD", "UserApi", "src/api.ts", 41, null)));
+        assertThat(tool.answer(USER, repo(), SymbolIndexTool.target("where is UserApi.getUser?").orElseThrow()))
+                .hasValueSatisfying(a -> assertThat(a.citations().get(0).symbol()).isEqualTo("UserApi.getUser"));
+
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP,
+                List.of(new SymbolIndexTool.Row("Repo", "CLASS", null, "src/models.ts", 22, 32)));
+        assertThat(tool.answer(USER, repo(), SymbolIndexTool.target("Where is Repo?").orElseThrow()))
+                .hasValueSatisfying(a -> assertThat(a.citations().get(0).url()).endsWith("#L22-L32"));
+
+        assertThat(SymbolIndexTool.text(List.of(new SymbolIndexTool.Row("Server", "STRUCT", null, "server.go", 6,
+                9)))).isEqualTo("`Server` is a struct in `server.go`, declared at line 6 [1].");
+        assertThat(SymbolIndexTool.text(List.of(new SymbolIndexTool.Row("Outer.Inner", "TYPE", "Outer", "a.ts", 4,
+                null)))).startsWith("`Outer.Inner` is a type in");
     }
 }

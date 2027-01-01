@@ -115,4 +115,28 @@ class RepoMapBuilderTest {
         assertThat(RepoMapBuilder.packageOf("tools/gen/Gen.java")).isEqualTo("tools.gen");
         assertThat(RepoMapBuilder.packageOf("App.java")).isEqualTo("(default)");
     }
+
+    @Test
+    void newLanguageTypesAreListedWithTheirFileAndThatFileIsNotListedAgain() {
+        String map = RepoMapBuilder.render(List.of(
+                type("Order", "CLASS", "app/services/order.py", "Annotations: @dataclass"),
+                type("Server", "STRUCT", "internal/server/server.go", null),
+                type("Props", "TYPE", "src/components/Widget.tsx", null),
+                type("Geometry", "NAMESPACE", "src/models.ts", null),
+                type("Owner", "CLASS", "src/main/java/org/x/owner/Owner.java", null)),
+                List.of("README.md", "cmd/main.go"));
+
+        assertThat(map).contains("package app.services\n  CLASS Order (order.py)\n")
+                .contains("package internal.server\n  STRUCT Server (server.go)\n")
+                .contains("  TYPE Props (Widget.tsx)\n")
+                .contains("  NAMESPACE Geometry (models.ts)\n")
+                .contains("  CLASS Owner\n")                   // a Java file is named after its type
+                .contains("Indexed non-Java files:\n  README.md\n  cmd/main.go");
+        assertThat(RepoMapBuilder.TYPES_SQL).contains("'STRUCT', 'TYPE', 'NAMESPACE'");
+        // the file list leaves out every file that already appears through a top-level type
+        assertThat(RepoMapBuilder.FILES_SQL).contains("AND NOT EXISTS (SELECT 1")
+                .contains("s.repo_id = c.repo_id").contains("s.file_path = c.file_path")
+                .contains("s.parent_name IS NULL")
+                .contains("s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'STRUCT', 'TYPE', 'NAMESPACE')");
+    }
 }

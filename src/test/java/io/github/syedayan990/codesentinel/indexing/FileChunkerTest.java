@@ -3,6 +3,7 @@ package io.github.syedayan990.codesentinel.indexing;
 import io.github.syedayan990.codesentinel.indexing.chunking.ChunkResult;
 import io.github.syedayan990.codesentinel.indexing.chunking.JavaAstChunker;
 import io.github.syedayan990.codesentinel.indexing.chunking.LineChunker;
+import io.github.syedayan990.codesentinel.indexing.chunking.SymbolEntry;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +14,7 @@ class FileChunkerTest {
             new FileChunker(new IndexableFiles(false, 200_000), new JavaAstChunker(new LineChunker()));
 
     @Test
-    void aNewLanguageFileIsChunkedByItsStructureWithItsLanguageAndNoSymbolsYet() {
+    void aNewLanguageFileIsChunkedByItsStructureWithItsLanguageAndItsSymbols() {
         ChunkResult r = chunker.chunk("app/main.py", "def main():\n    return 1\n");
 
         assertThat(r.chunks()).isNotEmpty().allSatisfy(c -> {
@@ -21,7 +22,8 @@ class FileChunkerTest {
             assertThat(c.chunkType()).isEqualTo("METHOD");
             assertThat(c.symbolName()).isEqualTo("main");
         });
-        assertThat(r.symbols()).isEmpty();
+        assertThat(r.symbols()).containsExactly(
+                new SymbolEntry("main", "FUNCTION", null, "app/main.py", 1, "def main()"));
     }
 
     @Test
