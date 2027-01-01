@@ -25,8 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>Every path that RECORDS taint (agent RepoTools, the action drafter, MCP readFileLines) reads raw file content
  *       from GitHub, never {@code code_chunks.content}; that raw content is still masked by
  *       {@link TaintTracker#clean} at read time, which raises {@code SECRET_MASKED} as before.</li>
- *   <li>Indexed content is read only by the RAG chat path (HybridRetriever, RepoMapBuilder), which records no
- *       taint labels at all.</li>
+ *   <li>Indexed content is read only by the RAG chat path (HybridRetriever, RepoMapBuilder, NamedFileExcerpt,
+ *       TechnologyCheck), which records no taint labels at all.</li>
  * </ol>
  * The source scan below fails if a new reader of indexed chunk content appears, so its author must decide whether it
  * needs taint labels (and then re-derive {@code SECRET_MASKED} from the index mask).
@@ -42,7 +42,13 @@ class IndexedContentTaintBoundaryTest {
             // The whole-named-file excerpt is part of the chat retrieval path (called only
             // from HybridRetriever's shared fuse step); like every excerpt it is cleaned by PromptBuilder
             // (TaintTracker.clean) and inspected by the input guard, and it records no taint labels.
-            "rag/NamedFileExcerpt.java");
+            "rag/NamedFileExcerpt.java",
+            // The technology check belongs to the chat path too (RagService, after the input guard and the
+            // ownership check) and records no taint labels. It searches indexed content, masked at index time, for a
+            // technology's names and reads dependency names from project files; it calls no model. Every
+            // repository string it quotes is put in a code span, and an answer the output guard would change
+            // (secrets, hidden characters, links) is dropped for the normal path, as the symbol index does.
+            "rag/TechnologyCheck.java");
 
     /**
      * SQL reading the content column of code_chunks (alias c or m); a Java accessor call {@code c.content()} (the

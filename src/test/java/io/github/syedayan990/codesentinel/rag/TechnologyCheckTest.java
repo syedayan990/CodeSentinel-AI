@@ -298,6 +298,22 @@ class TechnologyCheckTest {
     }
 
     @Test
+    void aDependencyNameWithAHiddenCharacterLeavesTheQuestionToTheNormalPath() throws Exception {
+        // a package.json key is any string; a zero-width space in it could make one name look like another
+        JdbcTemplate jdbc = index(null, 12, "package.json",
+                "{\"dependencies\": {\"left\u200Bpad\": \"1.3.0\", \"lodash\": \"4.17.21\"}}");
+
+        assertThat(new TechnologyCheck(jdbc).answer(USER, repo(REPO, USER, "octo/shop", SHA),
+                asked("Does it use Kafka?"))).isEmpty();
+        // the same file without the hidden character is answered
+        JdbcTemplate plain = index(null, 12, "package.json",
+                "{\"dependencies\": {\"left-pad\": \"1.3.0\", \"lodash\": \"4.17.21\"}}");
+        assertThat(new TechnologyCheck(plain).answer(USER, repo(REPO, USER, "octo/shop", SHA),
+                asked("Does it use Kafka?"))).hasValueSatisfying(a -> assertThat(a.text())
+                .endsWith("`left-pad`, `lodash`."));
+    }
+
+    @Test
     void theCitationPointsAtTheProjectFileLines() {
         Citation c = Citation.of(1, "octo/shop", SHA, "go.mod", 1, 9, null);
         assertThat(c.url()).endsWith("/go.mod#L1-L9");
