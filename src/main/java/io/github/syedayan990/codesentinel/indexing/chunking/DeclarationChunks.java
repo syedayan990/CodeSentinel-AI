@@ -58,6 +58,11 @@ final class DeclarationChunks {
             } else {
                 symbols.add(new SymbolEntry(d.name(), d.parentName() == null ? "FUNCTION" : "METHOD",
                         d.parentName(), filePath, d.line(), d.signature()));
+                for (String alias : d.aliases()) {
+                    int dot = alias.lastIndexOf('.');
+                    symbols.add(new SymbolEntry(alias.substring(dot + 1), "METHOD", alias.substring(0, dot), filePath,
+                            d.line(), d.signature()));
+                }
             }
         }
         return symbols;

@@ -16,6 +16,7 @@ import org.springframework.jdbc.core.RowMapper;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -116,6 +117,9 @@ class HybridRetrieverOverviewTest {
         assertThat(rr.chunks().get(0).chunk().chunkType()).isEqualTo("REPO_MAP");
         assertThat(rr.vectorHits()).isEqualTo(5);
         assertThat(rr.bestDistance()).isEqualTo(0.5);
+        // an overview keeps its own excerpts: no callee lookup
+        verify(jdbc, never()).query(eq(HybridRetriever.CALLEE_SQL),
+                any(org.springframework.jdbc.core.PreparedStatementSetter.class), any(RowMapper.class));
     }
 
     @Test
@@ -291,5 +295,113 @@ class HybridRetrieverOverviewTest {
         // Java keeps its own ranks exactly
         assertThat(sql).contains("WHEN c.chunk_type = 'TYPE' AND c.content LIKE '%@SpringBootApplication%' THEN 2")
                 .contains("IN ('pom.xml', 'build.gradle', 'build.gradle.kts') THEN 3");
+    }
+
+    @Test
+    void aLibraryOverviewShowsItsPackageModulesAndNoHousekeepingThemeOrTestTypes() {
+        List<RankedRow> rows = List.of(
+                row(1, "README.md", null, "DOC", "# Requests", 1),
+                row(2, ".github/SECURITY.md", null, "DOC", "# Security", 1),
+                row(3, "docs/_themes/flask_theme_support.py", "FlaskyStyle", "TYPE", "CLASS FlaskyStyle", 5),
+                row(4, "src/requests/sessions.py", "Session", "TYPE", "CLASS Session", 5),
+                row(5, "src/requests/models.py", "Response", "TYPE", "CLASS Response", 5),
+                row(6, "tests/test_requests.py", "TestRequests", "TYPE", "CLASS TestRequests", 5),
+                row(7, "pyproject.toml", null, "CONFIG", "[project]\nname = \"requests\"", 6));
+
+        assertThat(HybridRetriever.pickOverview(rows, 10)).extracting(RetrievedChunk::filePath)
+                .containsExactly("README.md", "pyproject.toml", "src/requests/sessions.py");
+        assertThat(HybridRetriever.isStructure("src/requests/api.py")).isTrue();
+        assertThat(HybridRetriever.isStructure("examples/app.py")).isFalse();
+    }
+
+    @Test
+    void aScriptsTableNamesTheCommandFunction() {
+        assertThat(HybridRetriever.scriptTarget("""
+                [project]
+                name = "tool"
+
+                [project.scripts]
+                tool = "tool.cli:main"  # the command
+                """)).isEqualTo("tool.cli:main");
+        assertThat(HybridRetriever.scriptTarget("[tool.poetry.scripts]\nserve = 'app.server:run'\n"))
+                .isEqualTo("app.server:run");
+        assertThat(HybridRetriever.scriptTarget("[project.urls]\nhome = \"docs.site:page\"\n")).isNull();
+        assertThat(HybridRetriever.scriptTarget("[project]\nname = \"requests\"\n")).isNull();
+        assertThat(HybridRetriever.scriptTarget(null)).isNull();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void theScriptTargetBeatsEveryOtherEntryPoint() {
+        when(repoMap.build(USER, REPO)).thenReturn(Optional.empty());
+        overviewRows(
+                row(1, "pyproject.toml", null, "CONFIG", "[project.scripts]\ntool = \"tool.cli:main\"", 6),
+                row(2, "main.py", null, "LINES", "if __name__ == '__main__':\n    run()", 7));
+        when(jdbc.query(eq(HybridRetriever.SCRIPT_ENTRY_SQL), any(RowMapper.class), eq(REPO), eq(USER),
+                eq("/tool/cli.py"), eq("/tool/cli.py"), eq("/tool/cli/__init__.py"), eq("/tool/cli/__init__.py"),
+                eq("main")))
+                .thenReturn((List) List.of(c(9, "src/tool/cli.py", "main", "METHOD", 4, 9, "def main():")));
+
+        assertThat(retriever.overviewPieces(USER, REPO)).extracting(s -> s.chunk().filePath())
+                .containsExactly("src/tool/cli.py", "pyproject.toml");
+    }
+
+    @Test
+    void aFunctionNamesTheCallsThatCouldBeItsOwnFilesFunctions() {
+        RetrievedChunk get = c(1, "src/requests/api.py", "get", "METHOD", 62, 73,
+                "def get(url, params=None, **kwargs):\n    return request(\"get\", url, params=params, **kwargs)");
+        assertThat(HybridRetriever.calleeNames(get)).containsExactly("request");
+
+        RetrievedChunk java = c(2, "src/Owner.java", "OwnerController.list", "METHOD", 1, 9,
+                "if (ok) { return owners.findAll(); }\nvalidate(x);\nthis.record();\nlist();");
+        assertThat(HybridRetriever.calleeNames(java)).containsExactly(
+                "validate", "OwnerController.validate", "OwnerController.record");
+    }
+
+    @SuppressWarnings("unchecked")
+    private void calleesFound(RetrievedChunk... callees) {
+        when(jdbc.query(eq(HybridRetriever.CALLEE_SQL),
+                any(org.springframework.jdbc.core.PreparedStatementSetter.class), any(RowMapper.class)))
+                .thenReturn((List) List.of(callees));
+    }
+
+    private static ScoredChunk s(RetrievedChunk chunk) {
+        return new ScoredChunk(chunk, 0.01, 0.3, null);
+    }
+
+    @Test
+    void aSelectedFunctionBringsItsSameFileCalleeRightAfterIt() {
+        RetrievedChunk get = c(1, "src/requests/api.py", "get", "METHOD", 62, 73, "return request(\"get\", url)");
+        RetrievedChunk request = c(2, "src/requests/api.py", "request", "METHOD", 14, 59, "def request(method, url):");
+        calleesFound(request);
+
+        List<ScoredChunk> out = retriever.withCallees(List.of(s(get), s(c(3, "README.md", null, "DOC", 1, 5, "#"))),
+                Set.of(), 12, USER, REPO);
+
+        assertThat(out).extracting(x -> x.chunk().id()).containsExactly(1L, 2L, 3L);
+    }
+
+    @Test
+    void aFullListGivesUpItsLowestUnpinnedExcerptButNeverAPinnedOneAndAtMostTwoCalleesAreAdded() {
+        RetrievedChunk get = c(1, "api.py", "get", "METHOD", 1, 3, "return request(a) or send(b) or prepare(c)");
+        calleesFound(c(11, "api.py", "request", "METHOD", 5, 9, "x"), c(12, "api.py", "send", "METHOD", 10, 12, "y"),
+                c(13, "api.py", "prepare", "METHOD", 13, 15, "z"));
+        List<ScoredChunk> full = List.of(s(get), s(c(2, "a.py", null, "LINES", 1, 5, "a")),
+                s(c(3, "b.py", null, "LINES", 1, 5, "b")), s(c(4, "c.py", null, "LINES", 1, 5, "c")));
+
+        assertThat(retriever.withCallees(full, Set.of(), 4, USER, REPO)).extracting(x -> x.chunk().id())
+                .containsExactly(1L, 12L, 11L, 2L);
+        assertThat(retriever.withCallees(full, Set.of(2L, 3L, 4L), 4, USER, REPO)).extracting(x -> x.chunk().id())
+                .containsExactly(1L, 2L, 3L, 4L);
+    }
+
+    @Test
+    void aCalleeAlreadySelectedIsNotAddedAgain() {
+        RetrievedChunk get = c(1, "api.py", "get", "METHOD", 1, 3, "return request(a)");
+        RetrievedChunk request = c(2, "api.py", "request", "METHOD", 5, 9, "def request(m, u):");
+        calleesFound(request);
+
+        assertThat(retriever.withCallees(List.of(s(get), s(request)), Set.of(), 12, USER, REPO))
+                .extracting(x -> x.chunk().id()).containsExactly(1L, 2L);
     }
 }

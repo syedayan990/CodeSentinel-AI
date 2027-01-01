@@ -41,7 +41,7 @@ public record RagProperties(
     /** Output cap of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-max-completion-tokens}). */
     public static final int DEFAULT_DEEP_MAX_COMPLETION_TOKENS = 3500;
 
-    /** Reasoning effort of OVERVIEW, FLOW and WHY answers ({@code app.rag.deep-reasoning-effort}). */
+    /** Reasoning effort of FLOW and WHY answers ({@code app.rag.deep-reasoning-effort}). */
     public static final String DEFAULT_DEEP_REASONING_EFFORT = "medium";
 
     /** Values OpenAI accepts for {@code reasoning_effort}; blank means "do not send it". */
@@ -153,9 +153,13 @@ public record RagProperties(
         return isDeep(type) ? deepMaxCompletionTokens : maxCompletionTokens;
     }
 
-    /** {@code reasoning_effort} of an answer of this type, or null when configured empty (not sent). */
+    /**
+     * {@code reasoning_effort} of an answer of this type, or null when configured empty (not sent). An overview
+     * keeps the ordinary effort although it gets the deep output cap: with the largest context, more reasoning used
+     * the whole cap before any text was written.
+     */
     public String reasoningEffortFor(QuestionIntent.Type type) {
-        String effort = isDeep(type) ? deepReasoningEffort : reasoningEffort;
+        String effort = isDeep(type) && type != QuestionIntent.Type.OVERVIEW ? deepReasoningEffort : reasoningEffort;
         return effort.isEmpty() ? null : effort;
     }
 

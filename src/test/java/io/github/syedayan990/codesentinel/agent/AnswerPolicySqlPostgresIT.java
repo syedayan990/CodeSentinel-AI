@@ -451,4 +451,44 @@ class AnswerPolicySqlPostgresIT {
         assertThat(rows.stream().filter(r -> ((Number) r.get("overview_rank")).intValue() == 6)
                 .map(r -> r.get("file_path"))).containsExactly("package.json");
     }
+
+    @Test
+    void aMainGuardMakesAnEntryPointOnlyInAProgramFileOrAtTheRoot() {
+        long owner = user();
+        long repo = repo(owner);
+        String guard = "if __name__ == \"__main__\":\n    main()";
+        chunk(repo, "src/requests/certs.py", "python", "LINES", null, 10, 17, guard, SHA);
+        chunk(repo, "src/tool/__main__.py", "python", "LINES", null, 1, 2, guard, SHA);
+        chunk(repo, "run.py", "python", "LINES", null, 1, 2, guard, SHA);
+        String sql = (String) ReflectionTestUtils.getField(HybridRetriever.class, "OVERVIEW_SQL");
+
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, repo, owner, 400);
+
+        // a library's helper module with a self-test guard is not the program's entry point
+        assertThat(rows.stream().filter(r -> ((Number) r.get("overview_rank")).intValue() == 7)
+                .map(r -> r.get("file_path"))).containsExactly("run.py", "src/tool/__main__.py");
+    }
+
+    @Test
+    void aSelectedFunctionBringsItsCalleeFromTheSameFileOnly() {
+        long owner = user();
+        long repo = repo(owner);
+        chunk(repo, "src/requests/api.py", "python", "METHOD", "request", 14, 59, "def request(method, url):", SHA);
+        chunk(repo, "src/requests/sessions.py", "python", "METHOD", "Session.request", 500, 590,
+                "def request(self, method, url):", SHA);
+        RetrievedChunk get = new RetrievedChunk(1L, "src/requests/api.py", "get", "METHOD", 62, 73,
+                "def get(url):\n    return request(\"get\", url)", SHA);
+
+        @SuppressWarnings("unchecked")
+        List<ScoredChunk> out = (List<ScoredChunk>) ReflectionTestUtils.invokeMethod(retriever, "withCallees",
+                List.of(new ScoredChunk(get, 0.1, 0.3, null)), java.util.Set.of(), 12, owner, repo);
+
+        assertThat(out).extracting(s -> s.chunk().filePath() + "#" + s.chunk().symbolName())
+                .containsExactly("src/requests/api.py#get", "src/requests/api.py#request");
+        // another user's request finds nothing
+        @SuppressWarnings("unchecked")
+        List<ScoredChunk> stranger = (List<ScoredChunk>) ReflectionTestUtils.invokeMethod(retriever, "withCallees",
+                List.of(new ScoredChunk(get, 0.1, 0.3, null)), java.util.Set.of(), 12, user(), repo);
+        assertThat(stranger).hasSize(1);
+    }
 }

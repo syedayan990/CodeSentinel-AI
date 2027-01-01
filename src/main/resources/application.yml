@@ -195,8 +195,9 @@ app:
     # daily budget reserves exactly this output cap. reasoning-effort: minimal | low | medium | high | "" (not sent).
     max-completion-tokens: ${APP_RAG_MAX_COMPLETION_TOKENS:2500}
     reasoning-effort: ${APP_RAG_REASONING_EFFORT:low}
-    # OVERVIEW, FLOW and WHY answers (QuestionIntent.Type) get a larger output cap and more reasoning; every
-    # other type keeps the two settings above. The daily budget's configured maximum is the larger cap; each request
+    # OVERVIEW, FLOW and WHY answers (QuestionIntent.Type) get a larger output cap, and FLOW and WHY more reasoning
+    # (an overview keeps reasoning-effort: its large context left no room for text); every other type keeps the two
+    # settings above. The daily budget's configured maximum is the larger cap; each request
     # still reserves its own cap. deep-reasoning-effort: minimal | low | medium | high | "" (not sent).
     deep-max-completion-tokens: ${APP_RAG_DEEP_MAX_COMPLETION_TOKENS:3500}
     deep-reasoning-effort: ${APP_RAG_DEEP_REASONING_EFFORT:medium}

@@ -195,7 +195,7 @@ class RagChatOptionsTest {
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', value = {
-            "explain this repo                         | OVERVIEW | 3500 | medium",
+            "explain this repo                         | OVERVIEW | 3500 | low",
             "How does the refund flow work end to end? | FLOW     | 3500 | medium",
             "Why is the refund service needed?         | WHY      | 3500 | medium",
             "List all refund handlers                  | LIST     | 2500 | low",

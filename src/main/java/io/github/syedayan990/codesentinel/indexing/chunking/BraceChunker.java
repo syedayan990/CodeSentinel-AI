@@ -29,6 +29,11 @@ public class BraceChunker {
     private static final Pattern JS_VARIABLE = Pattern.compile(
             "(?:export\\s+)?(?:const|let|var)\\s+(" + ID + ")\\s*(?::[^=]+)?=\\s*");
     private static final Pattern JS_EXPORTS = Pattern.compile("(?:module\\.)?exports\\.(" + ID + ")\\s*=\\s*");
+    /** {@code res.send = ...} and {@code Foo.prototype.bar = ...}: how Express-style code defines its API. */
+    private static final Pattern JS_MEMBER = Pattern.compile(
+            "(" + ID + ")(?:\\.prototype)?\\.(" + ID + ")\\s*=(?![=>])\\s*");
+    /** Objects whose members are exports or instance state rather than an API of their own. */
+    private static final Set<String> NOT_OWNERS = Set.of("module", "exports", "this");
     private static final Pattern TS_INTERFACE = Pattern.compile(
             "(?:export\\s+)?(?:declare\\s+)?interface\\s+(" + ID + ")");
     private static final Pattern TS_ENUM = Pattern.compile(
@@ -411,6 +416,9 @@ public class BraceChunker {
             if ((m = match(JS_VARIABLE, k, at)) != null || (m = match(JS_EXPORTS, k, at)) != null) {
                 return functionValue(k, at, floor, parent, m.group(1), m.end());
             }
+            if ((m = match(JS_MEMBER, k, at)) != null && !NOT_OWNERS.contains(m.group(1))) {
+                return memberAssignment(k, at, floor, m);
+            }
             if (language != Language.TYPESCRIPT) {
                 return null;
             }
@@ -428,6 +436,25 @@ public class BraceChunker {
                 return type(k, at, floor, parent, name, "NAMESPACE", bodyBrace(m.end(), false), true);
             }
             return null;
+        }
+
+        /**
+         * A function assigned to an object's member, named after the object: {@code res.send}, or {@code Foo.bar}
+         * for a prototype method. In a chained assignment the first target names the chunk and every further target
+         * becomes an alias, so one set of lines is indexed once but found under each name.
+         */
+        private Found memberAssignment(int k, int at, int floor, Matcher first) {
+            List<String> aliases = new ArrayList<>();
+            int from = first.end();
+            Matcher next = JS_MEMBER.matcher(t.code).region(from, t.lineEnd(k));
+            while (next.lookingAt() && !NOT_OWNERS.contains(next.group(1))) {
+                aliases.add(next.group(1) + "." + next.group(2));
+                from = next.end();
+                next.region(from, t.lineEnd(k));
+            }
+            Found found = functionValue(k, at, floor, first.group(1), first.group(2), from);
+            return found == null || aliases.isEmpty() ? found
+                    : new Found(found.declaration().withAliases(aliases), found.searchBody());
         }
 
         private Found member(int k, int at, int floor, String parent) {

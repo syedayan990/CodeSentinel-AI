@@ -341,4 +341,17 @@ class SymbolIndexToolTest {
         assertThat(SymbolIndexTool.text(List.of(new SymbolIndexTool.Row("Outer.Inner", "TYPE", "Outer", "a.ts", 4,
                 null)))).startsWith("`Outer.Inner` is a type in");
     }
+
+    @Test
+    void aJavaScriptMemberFunctionIsAnsweredFromTheIndex() {
+        ScriptedJdbc jdbc = new ScriptedJdbc();
+        jdbc.rowsBySql.put(SymbolIndexTool.LOOKUP,
+                List.of(new SymbolIndexTool.Row("send", "METHOD", "res", "lib/response.js", 124, null)));
+
+        SymbolIndexTool.SymbolTarget target = SymbolIndexTool.target("where is res.send?").orElseThrow();
+
+        assertThat(target).isEqualTo(new SymbolIndexTool.SymbolTarget("send", "res"));
+        assertThat(new SymbolIndexTool(jdbc).answer(USER, repo(), target)).hasValueSatisfying(a -> assertThat(a.text())
+                .isEqualTo("`send` is a method of `res` in `lib/response.js`, declared at line 124 [1]."));
+    }
 }
