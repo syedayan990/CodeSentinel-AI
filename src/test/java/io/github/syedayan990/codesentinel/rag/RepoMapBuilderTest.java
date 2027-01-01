@@ -139,4 +139,13 @@ class RepoMapBuilderTest {
                 .contains("s.parent_name IS NULL")
                 .contains("s.kind IN ('CLASS', 'INTERFACE', 'ENUM', 'STRUCT', 'TYPE', 'NAMESPACE')");
     }
+
+    @Test
+    void projectFilesOfEveryLanguageAreListedWithTheBuildFiles() {
+        for (String f : List.of("pom.xml", "pyproject.toml", "setup.cfg", "requirements.txt", "package.json",
+                "frontend/package.json", "go.mod")) {
+            assertThat(RepoMapBuilder.fileImportance(f)).as(f).isEqualTo(1);
+        }
+        assertThat(RepoMapBuilder.fileImportance("tsconfig.json")).isEqualTo(5);
+    }
 }

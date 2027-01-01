@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
 final class QueryTerms {
 
     /** Bumped whenever the classification or normalisation rules change (part of the benchmark fingerprint). */
-    static final String RULES_VERSION = "query-terms-v2";   // v2: Hinglish stop words
+    static final String RULES_VERSION = "query-terms-v3";   // v3: _private, module.function, func/def names
 
     /** Function words not in the ranking stop list; they carry no repository meaning. */
     static final Set<String> EXTRA_STOP_WORDS = Set.of(
@@ -158,10 +158,13 @@ final class QueryTerms {
             }
         }
 
-        // 3. Identifier parts recognised by the identifier lookup are not content words either.
+        // 3. Identifier parts recognised by the identifier lookup are not content words either. A $name is
+        //    usually a framework property, not a declaration that lookup can find, so its words stay evidence.
         QuestionIdentifiers identifiers = QuestionIdentifiers.parse(question);
         for (String symbol : identifiers.symbols()) {
-            excluded.addAll(parts(symbol));
+            if (!symbol.startsWith("$")) {
+                excluded.addAll(parts(symbol));
+            }
         }
 
         // 4. Content words: the rest, normalised and de-duplicated.

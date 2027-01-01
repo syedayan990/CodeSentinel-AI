@@ -223,4 +223,73 @@ class HybridRetrieverOverviewTest {
         assertThat(HybridRetriever.OVERVIEW_SQL).contains("JOIN repos r ON r.id = c.repo_id")
                 .contains("WHERE c.repo_id = ? AND r.user_id = ?");
     }
+
+    private static RankedRow row(long id, String path, String symbol, String type, String content, int rank) {
+        return new RankedRow(c(id, path, symbol, type, 1, 20, content), rank);
+    }
+
+    @Test
+    void aPythonAppGetsItsMainGuardAndPyprojectInTheSpringPlaces() {
+        List<RankedRow> rows = List.of(
+                row(1, "README.md", null, "DOC", "# Shop", 1),
+                row(2, "app/models.py", "Order", "TYPE", "CLASS Order", 5),
+                row(3, "pyproject.toml", null, "CONFIG", "[project]\nname = \"shop\"\ndependencies = [\"fastapi\"]", 6),
+                row(4, "requirements.txt", null, "CONFIG", "fastapi", 6),
+                row(5, "app/main.py", null, "LINES", "if __name__ == \"__main__\":\n    run()", 7));
+
+        assertThat(HybridRetriever.pickOverview(rows, 10)).extracting(RetrievedChunk::filePath)
+                .containsExactly("README.md", "app/main.py", "pyproject.toml", "app/models.py");
+    }
+
+    @Test
+    void aNodeAppGetsItsServerAndPackageJson() {
+        List<RankedRow> rows = List.of(
+                row(1, "package.json", null, "CONFIG", "{\"name\": \"shop\", \"dependencies\": {\"express\": \"4\"}}",
+                        6),
+                row(2, "src/server.ts", null, "LINES", "app.listen(3000);", 7),
+                row(3, "src/components/index.ts", null, "LINES", "export * from './Button';", 7));
+
+        assertThat(HybridRetriever.pickOverview(rows, 10)).extracting(RetrievedChunk::filePath)
+                .containsExactly("src/server.ts", "package.json");
+    }
+
+    @Test
+    void aGoModuleGetsItsMainAndGoMod() {
+        List<RankedRow> rows = List.of(
+                row(1, "go.mod", null, "CONFIG", "module example.com/shop\n\ngo 1.22", 6),
+                row(2, "cmd/app/main.go", "main", "METHOD", "func main() {", 7),
+                row(3, "internal/server/server.go", "Server", "TYPE", "STRUCT Server", 5));
+
+        assertThat(HybridRetriever.pickOverview(rows, 10)).extracting(RetrievedChunk::filePath)
+                .containsExactly("cmd/app/main.go", "go.mod", "internal/server/server.go");
+    }
+
+    @Test
+    void aSpringAppKeepsItsApplicationClassAndBuildFileNextToOtherLanguages() {
+        List<RankedRow> rows = List.of(
+                row(1, "src/main/java/a/App.java", "App", "TYPE", "@SpringBootApplication", 2),
+                row(2, "pom.xml", null, "CONFIG", "<project/>", 3),
+                row(3, "frontend/package.json", null, "CONFIG", "{}", 6),
+                row(4, "tools/main.py", null, "LINES", "if __name__ == '__main__':", 7));
+
+        assertThat(HybridRetriever.pickOverview(rows, 10)).extracting(RetrievedChunk::filePath)
+                .containsExactly("src/main/java/a/App.java", "pom.xml");
+    }
+
+    @Test
+    void everyEntryPointSignalIsTiedToItsLanguageAndContentSignalsComeFirst() {
+        String sql = HybridRetriever.OVERVIEW_SQL;
+
+        // a Python or JavaScript main() is not Go's entry point
+        assertThat(sql).contains("(c.language = 'go' AND c.chunk_type = 'METHOD' AND c.symbol_name = 'main')")
+                .contains("OR (c.language = 'python'\n").contains("OR (c.language IN ('javascript', 'typescript')\n")
+                .contains("((c.language = 'python'\n");
+        // content signals before file names, then the shallowest path; types last, past every key excerpt
+        assertThat(sql).contains("THEN 0 ELSE 1 END AS entry_order")
+                .contains("ORDER BY x.overview_rank = 5, x.overview_rank, x.entry_order,")
+                .doesNotContain("{entryContent}").doesNotContain("{entryName}");
+        // Java keeps its own ranks exactly
+        assertThat(sql).contains("WHEN c.chunk_type = 'TYPE' AND c.content LIKE '%@SpringBootApplication%' THEN 2")
+                .contains("IN ('pom.xml', 'build.gradle', 'build.gradle.kts') THEN 3");
+    }
 }

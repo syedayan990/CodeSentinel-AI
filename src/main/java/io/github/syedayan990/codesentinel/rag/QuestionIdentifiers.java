@@ -14,11 +14,13 @@ import java.util.regex.Pattern;
  * <p>Purely syntactic and project-agnostic. Recognised:
  * <ul>
  *   <li>anything inside inline backticks;</li>
- *   <li>camelCase, PascalCase with an inner capital, snake_case / SCREAMING_SNAKE;</li>
- *   <li>dotted or hash names ({@code Foo.bar}, {@code Foo#bar}, {@code com.acme.Foo});</li>
+ *   <li>camelCase, PascalCase with an inner capital, snake_case / SCREAMING_SNAKE, {@code _private},
+ *       {@code __dunder__} and {@code $store};</li>
+ *   <li>dotted or hash names ({@code Foo.bar}, {@code Foo#bar}, {@code com.acme.Foo}); an all-lowercase one
+ *       such as {@code cart.get_total} also gives its last name when that is code-shaped;</li>
  *   <li>calls ({@code bar()});</li>
- *   <li>a capitalised word next to class/interface/enum/record ("the Main class"),
- *       and a word after method/function ("method save").</li>
+ *   <li>a capitalised word next to class/interface/enum/record/struct ("the Main class"),
+ *       and a word after method/function/func/def ("method save", "def load").</li>
  * </ul>
  *
  * <p>{@code symbols} are matched against chunk symbol names ({@code Type} or
@@ -36,9 +38,10 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
     private static final Pattern BACKTICK_SPAN = Pattern.compile("(`+)([^`\\r\\n]+?)\\1");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z_$][\\w$]*(?:[.#][A-Za-z_$][\\w$]*)*(?:\\(\\))?");
     private static final Pattern TYPE_PHRASE = Pattern.compile(
-            "\\b(?:class|interface|enum|record)\\s+([A-Z][\\w$]*)|\\b([A-Z][\\w$]*)\\s+(?:class|interface|enum|record)\\b");
+            "\\b(?:class|interface|enum|record|struct)\\s+([A-Z][\\w$]*)"
+                    + "|\\b([A-Z][\\w$]*)\\s+(?:class|interface|enum|record|struct)\\b");
     private static final Pattern MEMBER_PHRASE = Pattern.compile(
-            "\\b(?:method|function)\\s+([A-Za-z_$][\\w$]*)|\\b([a-z_$][\\w$]*)\\s+(?:method|function)\\b");
+            "\\b(?:method|function|func|def)\\s+([A-Za-z_$][\\w$]*)|\\b([a-z_$][\\w$]*)\\s+(?:method|function)\\b");
 
     private static final Set<String> NOISE = Set.of(
             "public", "private", "protected", "static", "final", "void", "return", "new", "null", "true",
@@ -97,7 +100,7 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
                 paths.stream().limit(MAX_PATHS).toList());
     }
 
-    /** True for camelCase, inner-capital PascalCase, snake_case, dotted/hash names and calls. */
+    /** True for camelCase, inner-capital PascalCase, snake_case, _private, $store, dotted/hash names and calls. */
     static boolean isCodeShaped(String token) {
         String t = token.endsWith("()") ? token.substring(0, token.length() - 2) : token;
         if (token.endsWith("()") && !t.isEmpty()) {
@@ -113,7 +116,9 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
         }
         return t.matches("[a-z][a-z0-9]*[A-Z][\\w$]*")
                 || t.matches("[A-Z][a-z0-9]+[A-Z][\\w$]*")
-                || t.matches("[A-Za-z][A-Za-z0-9]*_[\\w$]+");
+                || t.matches("[A-Za-z][A-Za-z0-9]*_[\\w$]+")
+                || t.matches("_+[A-Za-z0-9][\\w$]*")
+                || t.matches("\\$[A-Za-z_][\\w$]*");
     }
 
     private static void collectGroups(Matcher m, Set<String> symbols, Set<String> paths) {
@@ -155,6 +160,11 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
 
         if (firstType < 0) {
             paths.add(pathFragment(segments, segments.length));
+            // module.function in Python and Go, or receiver.method: the last name is still worth looking up
+            String last = segments[segments.length - 1];
+            if (isCodeShaped(last)) {
+                symbols.add(last);
+            }
             return;
         }
         // A one-segment prefix ("/in/", "/com/") would match nearly every path.

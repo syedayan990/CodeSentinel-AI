@@ -39,7 +39,8 @@ final class NamedFileExcerpt {
     /** A file name a question can name: name.ext with a known extension, or a well-known extension-less file. */
     private static final Pattern FILE_NAME = Pattern.compile(
             "(?<![\\w./-])((?:[\\w-]+[.])+(?:ya?ml|xml|properties|json|toml|gradle|kts|conf|cfg|ini|env|sql|md|txt"
-                    + "|java|kt|js|jsx|ts|tsx|py|go|rb|sh|tf)|Dockerfile|Makefile|Jenkinsfile|Procfile)(?![\\w-])",
+                    + "|java|kt|js|jsx|mjs|cjs|ts|tsx|py|go|rb|sh|tf)"
+                    + "|go[.]mod|Dockerfile|Makefile|Jenkinsfile|Procfile)(?![\\w-])",
             Pattern.CASE_INSENSITIVE);
 
     static final String SQL = """

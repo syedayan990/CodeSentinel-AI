@@ -428,4 +428,27 @@ class AnswerPolicySqlPostgresIT {
         // owner filter
         assertThat(search.search(other, repo, SHA, "zebrafinch", 10)).isEmpty();
     }
+
+    @Test
+    void entryPointsAreTiedToTheirLanguageAndAContentSignalBeatsAFileName() {
+        long owner = user();
+        long repo = repo(owner);
+        chunk(repo, "app/cli.py", "python", "METHOD", "main", 1, 3, "def main():\n    run()", SHA);
+        chunk(repo, "tools/build.js", "javascript", "METHOD", "main", 1, 3, "function main() {}", SHA);
+        chunk(repo, "src/components/index.ts", "typescript", "LINES", null, 1, 2, "export * from './Button';", SHA);
+        chunk(repo, "src/server.ts", "typescript", "LINES", null, 1, 4, "const app = express();\napp.listen(3000);",
+                SHA);
+        chunk(repo, "cmd/app/main.go", "go", "METHOD", "main", 5, 9, "func main() {\n\tserve()\n}", SHA);
+        chunk(repo, "package.json", "json", "CONFIG", null, 1, 9, "{\"name\": \"shop\"}", SHA);
+        String sql = (String) ReflectionTestUtils.getField(HybridRetriever.class, "OVERVIEW_SQL");
+
+        List<Map<String, Object>> rows = jdbc.queryForList(sql, repo, owner, 400);
+
+        // a Python or JavaScript main() is not an entry point; a server's listen and Go's main come before a barrel
+        assertThat(rows.stream().filter(r -> ((Number) r.get("overview_rank")).intValue() == 7)
+                .map(r -> r.get("file_path"))).containsExactly(
+                "src/server.ts", "cmd/app/main.go", "src/components/index.ts");
+        assertThat(rows.stream().filter(r -> ((Number) r.get("overview_rank")).intValue() == 6)
+                .map(r -> r.get("file_path"))).containsExactly("package.json");
+    }
 }

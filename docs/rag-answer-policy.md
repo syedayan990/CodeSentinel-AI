@@ -278,14 +278,20 @@ All optimizations can be switched off at once with `APP_OPTIMIZATION_ENABLED=fal
 
 ## 4. Indexing (what the chat can see)
 
-Indexed: `.java`; `README*` and `.md`; `.yml` / `.yaml` / `.properties`; `.sql`; `pom.xml` and `.xml`; Gradle build
-files; `Dockerfile`; `docker-compose*.yml`; `.json` up to 50 KB. Never indexed: `.env` files, keys and key stores,
-`application-local.*`, `secrets/`, names containing credential / secret / password, lockfiles, minified files,
-build output, IDE / VCS / dependency folders, generated sources, and test sources unless `include-tests` is true.
-Credentials are masked before embedding: the masked text is what is embedded, hashed and stored. Order before the
-`max-files` cap (see `docs/indexing.md`): source code, build / config, README / docs, then SQL and the rest,
-spread round-robin across modules and packages; skipped files are reported (`skippedFiles`, `limitReached`, up to 50
-`skippedSample` paths on the index job).
+Indexed: `.java`, `.py`, `.js` / `.jsx` / `.mjs` / `.cjs`, `.ts` / `.tsx` and `.go`; `README*` and `.md`; `.yml` /
+`.yaml` / `.properties`; `.sql`; `pom.xml` and `.xml`; Gradle build files; `pyproject.toml`, `setup.cfg`,
+`requirements.txt` and `go.mod`; `Dockerfile`; `docker-compose*.yml`; `.json` up to 50 KB (so `package.json`). Java is
+chunked by its syntax tree; Python, JavaScript, TypeScript and Go by class and function, with their symbols in the
+symbol index. An overview shows the Spring application class and Maven/Gradle file, or else the entry point (`__main__`
+guard, FastAPI/Flask app, a server's `.listen(`, Go's `func main`, then well-known file names) and the project file of
+the other languages. The grounding check ignores a language's keywords (`None`, `self`, `nil`, `undefined`) only in a
+sentence that cites an excerpt of that language. Never indexed: `.env` files, keys and key stores,
+`application-local.*`, `secrets/`, names containing credential / secret / password, lockfiles, minified files, build
+output, IDE / VCS / dependency folders, generated sources, and test sources unless `include-tests` is true. Credentials
+are masked before embedding: the masked text is what is embedded, hashed and stored. Order before the `max-files` cap
+(see `docs/indexing.md`): source code, build / config, README / docs, then SQL and the rest, spread round-robin across
+modules and packages; skipped files are reported (`skippedFiles`, `limitReached`, up to 50 `skippedSample` paths on the
+index job).
 
 ## 5. Limits of the input guard
 
