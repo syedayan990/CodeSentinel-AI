@@ -37,8 +37,8 @@ public final class IndexableFiles {
     /** JSON files are only useful when small (configuration, manifests); larger ones are data. */
     public static final long MAX_JSON_BYTES = 50_000;
 
-    /** How a file is chunked: Java AST, Markdown sections, or line windows. */
-    public enum Chunking { JAVA, MARKDOWN, LINES }
+    /** How a file is chunked: Java AST, Python indentation, braces (JS, TS, Go), Markdown sections, or line windows. */
+    public enum Chunking { JAVA, PYTHON, BRACES, MARKDOWN, LINES }
 
     /**
      * Ordering tier before the {@code max-files} cap; lower first: source code, then tests of the line-chunked
@@ -207,7 +207,8 @@ public final class IndexableFiles {
         if (test && !includeTests) {
             return Optional.empty();
         }
-        return Optional.of(new FileKind(Chunking.LINES, language.name().toLowerCase(Locale.ROOT), "LINES",
+        Chunking chunking = language == Language.PYTHON ? Chunking.PYTHON : Chunking.BRACES;
+        return Optional.of(new FileKind(chunking, language.name().toLowerCase(Locale.ROOT), "LINES",
                 test ? Group.TESTS : Group.MAIN_SOURCES, language));
     }
 
