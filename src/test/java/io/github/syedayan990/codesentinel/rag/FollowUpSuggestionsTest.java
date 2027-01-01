@@ -130,4 +130,12 @@ class FollowUpSuggestionsTest {
                 List.of(compose))).first().isEqualTo("What is configured in `compose.yaml`?");
         assertThat(FollowUpSuggestions.fileLabel("a b/pom.xml", java.util.Set.of("a b/pom.xml", "c/pom.xml"))).isNull();
     }
+
+    @Test
+    void aNamedLineChunkOfATypeSuggestsThatTypeButAnUnnamedOneDoesNot() {
+        List<String> s = FollowUpSuggestions.forChunks("What fields does Order have?", QuestionIntent.Type.LOOKUP,
+                List.of(code("LINES", "Order", "app/models.py"), code("LINES", null, "app/util.py")));
+
+        assertThat(s).contains("How does `Order` work?").noneMatch(q -> q.contains("util"));
+    }
 }

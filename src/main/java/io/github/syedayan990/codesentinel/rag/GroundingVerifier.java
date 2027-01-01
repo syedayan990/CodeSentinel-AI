@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  *   <li>Every factual sentence (a sentence of 4+ words that is not a lead-in
  *       ending with ':') carries at least one valid citation.</li>
  *   <li>Every code identifier the sentence names (inline code, CamelCase,
- *       snake_case, dotted names, calls such as {@code foo()}) appears as a
+ *       snake_case, {@code $names}, dotted names, calls such as {@code foo()}) appears as a
  *       whole word in the excerpts that sentence cites.</li>
  *   <li>Every non-trivial line of fenced code in the answer appears verbatim
  *       (whitespace-normalised) in a supplied excerpt.</li>
@@ -59,6 +59,7 @@ public class GroundingVerifier {
                     + "|[A-Z][a-z0-9]+[A-Z][\\w$]*"                     // PascalCase with inner capital
                     + "|[A-Za-z][A-Za-z0-9]*_[\\w$]+"                   // snake_case / SCREAMING_SNAKE
                     + "|[A-Za-z_$][\\w$]*(?=\\(\\))"                    // call()
+                    + "|\\$[A-Za-z_][\\w$]*"                            // $store
                     + ")(?![\\w$])"
     );
 
@@ -73,6 +74,23 @@ public class GroundingVerifier {
             "throw", "throws", "true", "try", "var", "void", "while", "String", "Object", "List", "Map", "Set",
             "Optional", "Integer", "Long"
     );
+
+    /*
+     * Keywords and built-ins of the other indexed languages, the counterpart of the Java words above: "returns
+     * `None`" or "`nil` on error" names no project identifier. They are ignored only in a sentence that cites an
+     * excerpt of that language, so a Java answer is checked exactly as before.
+     */
+    private static final Set<String> PYTHON_NOISE = Set.of(
+            "self", "cls", "None", "True", "False", "def", "lambda", "async", "await", "pass", "yield", "elif",
+            "from", "with", "raise", "except", "assert", "del", "global", "nonlocal", "not", "and", "or", "is",
+            "in", "as");
+    private static final Set<String> GO_NOISE = Set.of(
+            "func", "nil", "defer", "chan", "go", "range", "struct", "map", "select", "fallthrough", "goto", "iota",
+            "error", "string", "bool", "rune", "byte", "int64", "float64", "any", "make", "len", "cap", "append",
+            "copy", "delete", "close", "panic", "recover");
+    private static final Set<String> SCRIPT_NOISE = Set.of(
+            "undefined", "let", "function", "async", "await", "yield", "typeof", "export", "from", "of", "in",
+            "as", "type", "readonly", "keyof", "unknown", "never", "number", "boolean");
 
     private final CitationExtractor citations;
 
@@ -117,8 +135,9 @@ public class GroundingVerifier {
         List<String> gaps = GapLine.gapLines(answer);
         if (!gaps.isEmpty()) {
             String anyEvidence = evidenceText(included, allIds(n));
+            Set<String> anyNoise = languageNoise(included, allIds(n));
             for (String gap : gaps) {
-                for (String identifier : identifiersIn(gap)) {
+                for (String identifier : identifiersIn(gap, anyNoise)) {
                     if (!mentions(anyEvidence, identifier) && (question == null || !mentions(question, identifier))) {
                         return Outcome.UNSUPPORTED_IDENTIFIER;
                     }
@@ -134,7 +153,7 @@ public class GroundingVerifier {
             }
 
             String evidence = evidenceText(included, claim.ids);
-            for (String identifier : identifiersIn(claim.text)) {
+            for (String identifier : identifiersIn(claim.text, languageNoise(included, claim.ids))) {
                 if (!mentions(evidence, identifier)) {
                     return Outcome.UNSUPPORTED_IDENTIFIER;
                 }
@@ -268,6 +287,11 @@ public class GroundingVerifier {
     }
 
     static Set<String> identifiersIn(String sentence) {
+        return identifiersIn(sentence, Set.of());
+    }
+
+    /** As {@link #identifiersIn(String)}, also ignoring {@code languageNoise} inside code spans. */
+    static Set<String> identifiersIn(String sentence, Set<String> languageNoise) {
 
         Set<String> out = new LinkedHashSet<>();
 
@@ -275,7 +299,7 @@ public class GroundingVerifier {
             Matcher m = CODE_TOKEN.matcher(span);
             while (m.find()) {
                 String token = m.group();
-                if (token.length() >= 2 && !CODE_NOISE.contains(token)) {
+                if (token.length() >= 2 && !CODE_NOISE.contains(token) && !languageNoise.contains(token)) {
                     out.add(token);
                 }
             }
@@ -295,6 +319,23 @@ public class GroundingVerifier {
             ids.add(i);
         }
         return ids;
+    }
+
+    /** The keywords of the languages the cited excerpts are written in (by file extension); none for Java. */
+    static Set<String> languageNoise(List<ScoredChunk> included, Set<Integer> ids) {
+        Set<String> noise = new java.util.HashSet<>();
+        for (int id : ids) {
+            String path = included.get(id - 1).chunk().filePath();
+            String lower = path == null ? "" : path.toLowerCase(Locale.ROOT);
+            if (lower.endsWith(".py")) {
+                noise.addAll(PYTHON_NOISE);
+            } else if (lower.endsWith(".go")) {
+                noise.addAll(GO_NOISE);
+            } else if (lower.matches(".*\\.(?:js|jsx|mjs|cjs|ts|tsx)")) {
+                noise.addAll(SCRIPT_NOISE);
+            }
+        }
+        return noise;
     }
 
     private static String evidenceText(List<ScoredChunk> included, Set<Integer> ids) {

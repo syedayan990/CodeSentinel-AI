@@ -2,6 +2,8 @@ package io.github.syedayan990.codesentinel.rag;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Generic (project-agnostic) identifier detection in questions. */
@@ -87,5 +89,34 @@ class QuestionIdentifiersTest {
     void nullAndBlankAreEmpty() {
         assertThat(QuestionIdentifiers.parse(null).isEmpty()).isTrue();
         assertThat(QuestionIdentifiers.parse("  ").isEmpty()).isTrue();
+    }
+
+    @Test
+    void namesFromPythonGoAndScriptQuestionsAreFound() {
+        assertThat(QuestionIdentifiers.parse("What does get_total return?").symbols()).containsExactly("get_total");
+        assertThat(QuestionIdentifiers.parse("Where is Server.Route used?").symbols()).containsExactly("Server.Route");
+        assertThat(QuestionIdentifiers.parse("Explain UserApi.getUser").symbols()).containsExactly("UserApi.getUser");
+        assertThat(QuestionIdentifiers.parse("What is $store here?").symbols()).containsExactly("$store");
+        assertThat(QuestionIdentifiers.parse("What does __init__ set up?").symbols()).containsExactly("__init__");
+        assertThat(QuestionIdentifiers.parse("Why is _load private?").symbols()).containsExactly("_load");
+        assertThat(QuestionIdentifiers.parse("How is the Server struct built?").symbols()).containsExactly("Server");
+        assertThat(QuestionIdentifiers.parse("What does func main do?").symbols()).containsExactly("main");
+        assertThat(QuestionIdentifiers.parse("Explain def load").symbols()).containsExactly("load");
+    }
+
+    @Test
+    void aLowercaseModuleAndFunctionGivesTheFunctionAsWellAsThePath() {
+        QuestionIdentifiers ids = QuestionIdentifiers.parse("What does cart.get_total return?");
+
+        assertThat(ids.symbols()).containsExactly("get_total");
+        assertThat(ids.pathFragments()).containsExactly("/cart/get_total/");
+        assertThat(QuestionIdentifiers.parse("Is os.path.join used?").symbols()).isEmpty();
+    }
+
+    @Test
+    void pricesAbbreviationsAndBareUnderscoresAreNotNames() {
+        for (String q : List.of("Does it cost $5?", "Use it e.g. for tests", "What is _ here?")) {
+            assertThat(QuestionIdentifiers.parse(q).symbols()).as(q).isEmpty();
+        }
     }
 }

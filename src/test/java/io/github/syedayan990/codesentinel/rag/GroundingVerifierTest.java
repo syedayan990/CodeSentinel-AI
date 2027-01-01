@@ -378,4 +378,65 @@ class GroundingVerifierTest {
         assertThat(GroundingVerifier.isTableRow("| a | b |")).isTrue();
         assertThat(GroundingVerifier.isTableRow("a | b")).isFalse();
     }
+
+    private static final List<ScoredChunk> PYTHON = List.of(scored(chunk(1, "app/cart.py", "Cart.get_total", """
+            def get_total(self):
+                if not self.items:
+                    return
+                return sum(item.price for item in self.items)""")));
+
+    private static final List<ScoredChunk> GO = List.of(scored(chunk(1, "internal/server.go", "Server.Route", """
+            func (s *Server) Route(path string) (string, error) {
+            	if path == "" {
+            		return "", errors.New("empty path")
+            	}
+            	return s.prefix + path, nil
+            }""")));
+
+    private static final List<ScoredChunk> SCRIPT = List.of(scored(chunk(1, "src/store.ts", "useCart", """
+            export function useCart() {
+              const store = this.$store;
+              if (!store) return null;
+              return store.state.cart;
+            }""")));
+
+    @Test
+    void aPythonAnswerMayNameItsKeywordsButNotAnInventedFunction() {
+        assertThat(verifier.verify("`get_total` returns `None` when `self.items` is empty [1].", PYTHON))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("`get_total` applies `calculate_discount` to every item [1].", PYTHON))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+        assertThat(verifier.verify("The total is computed by calculate_discount first [1].", PYTHON))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+    }
+
+    @Test
+    void aGoAnswerMayNameNilAndErrorButNotAnInventedMethod() {
+        assertThat(verifier.verify("`Server.Route` returns `nil` as its `error` for a non-empty `path` [1].", GO))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("`Server.Route` calls `Server.Shutdown` on an empty path [1].", GO))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+    }
+
+    @Test
+    void aTypeScriptAnswerIsCheckedForDollarNamesInProseToo() {
+        assertThat(verifier.verify("`useCart` reads $store and returns `null` when it is `undefined` [1].", SCRIPT))
+                .isEqualTo(Outcome.GROUNDED);
+        assertThat(verifier.verify("`useCart` falls back to $cart when the store is missing [1].", SCRIPT))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+        assertThat(verifier.verify("`useCart` is wrapped by `useCartStore` in every page [1].", SCRIPT))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+    }
+
+    @Test
+    void aJavaAnswerGetsNoneOfTheOtherLanguagesKeywords() {
+        // the Python words are ignored only beside a Python excerpt
+        assertThat(verifier.verify("`sum` returns `None` when `items` is empty [2].", EXCERPTS))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+        assertThat(verifier.verify("`sum` returns `nil` when `items` is empty [2].", EXCERPTS))
+                .isEqualTo(Outcome.UNSUPPORTED_IDENTIFIER);
+        assertThat(GroundingVerifier.languageNoise(EXCERPTS, java.util.Set.of(1, 2))).isEmpty();
+        assertThat(GroundingVerifier.languageNoise(PYTHON, java.util.Set.of(1))).contains("None", "self")
+                .doesNotContain("nil");
+    }
 }

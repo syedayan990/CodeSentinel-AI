@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -181,14 +182,19 @@ public class RepoMapBuilder {
         return sb.toString();
     }
 
-    /** README, build files, application config and migrations first. */
+    /** The Python, Node and Go counterparts of a Maven or Gradle build file. */
+    private static final Set<String> PROJECT_FILES =
+            Set.of("pyproject.toml", "setup.cfg", "requirements.txt", "package.json", "go.mod");
+
+    /** README, build and project files, application config and migrations first. */
     static int fileImportance(String path) {
         String lower = path.toLowerCase(Locale.ROOT);
         String base = lower.substring(lower.lastIndexOf('/') + 1);
         if (base.startsWith("readme")) {
             return 0;
         }
-        if (base.equals("pom.xml") || base.startsWith("build.gradle") || base.startsWith("settings.gradle")) {
+        if (base.equals("pom.xml") || base.startsWith("build.gradle") || base.startsWith("settings.gradle")
+                || PROJECT_FILES.contains(base)) {
             return 1;
         }
         if (base.startsWith("application") || base.startsWith("bootstrap")) {

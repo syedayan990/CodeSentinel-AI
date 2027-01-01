@@ -89,4 +89,16 @@ class QueryTermsTest {
         t.literals().forEach(l -> assertThat(l.tsQuery()).matches("[a-z0-9]+( & [a-z0-9]+)*"));
         t.contentWords().forEach(w -> assertThat(w.tsQuery()).matches("[a-z]+(:\\*)?"));
     }
+
+    @Test
+    void namesFromEveryIndexedLanguageBecomeLiteralsAndStopWordsAreDropped() {
+        String q = "how is get_total computed in Server.Route for UserApi.getUser and $store";
+        QueryTerms t = QueryTerms.of(q);
+
+        // user, api and get are all generic, so that literal says nothing to the gate; the name is still looked up
+        assertThat(t.literals()).extracting(QueryTerms.Literal::text).containsExactly("get_total", "Server.Route");
+        assertThat(QuestionIdentifiers.parse(q).symbols())
+                .containsExactly("get_total", "Server.Route", "UserApi.getUser", "$store");
+        assertThat(t.contentWords()).extracting(QueryTerms.ContentWord::word).containsExactly("comput", "store");
+    }
 }

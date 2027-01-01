@@ -72,7 +72,8 @@ CodeSentinel is built around the opposite defaults:
 - Transactional outbox with retries, deduplication and an append-only audit log
 
 **Indexing**
-- Java files are chunked by AST (classes, methods, records); Markdown, YAML, SQL and XML by structure or lines
+- Java files are chunked by AST (classes, methods, records); Python, JavaScript, TypeScript and Go by class and
+  function, with their symbols indexed too; Markdown, YAML, SQL and XML by structure or lines
 - Incremental re-indexing from GitHub push webhooks (HMAC-verified): only changed files are processed
 - Content-hash embedding reuse, so unchanged code is never embedded twice
 - Secret files excluded and credentials masked before embedding; retries with backoff on GitHub rate limits

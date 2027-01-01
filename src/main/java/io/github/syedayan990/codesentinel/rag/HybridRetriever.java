@@ -330,9 +330,36 @@ public class HybridRetriever {
     }
 
     /**
+     * A chunk that starts a Python, JavaScript/TypeScript or Go program by what it does: a {@code __main__} guard,
+     * a FastAPI or Flask app object, a server's {@code .listen(}, Go's {@code func main}. Each signal is tied to its
+     * own language, so a Python {@code def main()} is not a Go entry point.
+     */
+    private static final String ENTRY_CONTENT = """
+            ((c.language = 'go' AND c.chunk_type = 'METHOD' AND c.symbol_name = 'main')
+                                 OR (c.language = 'python'
+                                     AND (c.content ~ '__name__\\s*==\\s*[''"]__main__'
+                                          OR c.content ~ '=\\s*(FastAPI|Flask)\\s*\\('))
+                                 OR (c.language IN ('javascript', 'typescript')
+                                     AND c.content ~ '[.]listen\\s*\\('))""";
+
+    /** A file whose name usually starts the program: weaker than {@link #ENTRY_CONTENT}, as any folder may hold one. */
+    private static final String ENTRY_NAME = """
+            ((c.language = 'python'
+                                  AND lower(regexp_replace(c.file_path, '^.*/', ''))
+                                      IN ('manage.py', '__main__.py', 'wsgi.py', 'asgi.py', 'main.py', 'app.py'))
+                                 OR (c.language IN ('javascript', 'typescript')
+                                     AND (lower(regexp_replace(c.file_path, '^.*/', ''))
+                                              ~ '^(server|index|main|app)[.](js|mjs|cjs|ts)$'
+                                          OR c.file_path ~ '(^|/)pages/_app[.][jt]sx?$'
+                                          OR c.file_path ~ '(^|/)app/layout[.][jt]sx?$')))""";
+
+    /**
      * Overview candidates, by priority: README, the {@code @SpringBootApplication} type, the build file, the
-     * application config, then one type per package (controllers, services, config first). Same repository and
-     * owner filters as every retrieval query.
+     * application config, then one type per package (controllers, services, config first). For the other
+     * languages, their project file (rank 6) and entry point (rank 7) stand in when no Maven or Gradle file and no
+     * Spring application exist; a content signal comes before a file name. Types are fetched last, so a large
+     * repository cannot push those rows past the fetch limit. Same repository and owner filters as every retrieval
+     * query.
      */
     static final String OVERVIEW_SQL = """
             SELECT x.* FROM (
@@ -349,18 +376,27 @@ public class HybridRetriever {
                                 AND lower(regexp_replace(c.file_path, '^.*/', ''))
                                     ~ '^(application|bootstrap)[^/]*[.](yml|yaml|properties)$' THEN 4
                            WHEN c.chunk_type = 'TYPE' THEN 5
-                       END AS overview_rank
+                           WHEN c.chunk_type = 'CONFIG'
+                                AND lower(regexp_replace(c.file_path, '^.*/', ''))
+                                    IN ('pyproject.toml', 'setup.cfg', 'requirements.txt', 'package.json', 'go.mod')
+                                THEN 6
+                           WHEN {entryContent}
+                                 OR {entryName} THEN 7
+                       END AS overview_rank,
+                       CASE WHEN {entryContent} THEN 0 ELSE 1 END AS entry_order
                 FROM code_chunks c
                 JOIN repos r ON r.id = c.repo_id
                 WHERE c.repo_id = ? AND r.user_id = ?
-                  AND c.chunk_type IN ('DOC', 'TYPE', 'CONFIG')
+                  AND (c.chunk_type IN ('DOC', 'TYPE', 'CONFIG')
+                       OR (c.chunk_type IN ('METHOD', 'LINES')
+                           AND c.language IN ('python', 'javascript', 'typescript', 'go')))
             ) AS x
             WHERE x.overview_rank IS NOT NULL
-            ORDER BY x.overview_rank,
+            ORDER BY x.overview_rank = 5, x.overview_rank, x.entry_order,
                      length(x.file_path) - length(replace(x.file_path, '/', '')),
                      x.file_path, x.start_line
             LIMIT ?
-            """;
+            """.replace("{entryContent}", ENTRY_CONTENT).replace("{entryName}", ENTRY_NAME);
 
     static final int OVERVIEW_FETCH_LIMIT = 400;
 
@@ -387,7 +423,9 @@ public class HybridRetriever {
     /**
      * Pure choice of overview excerpts from the ranked rows: the first README section, the application class, the
      * first window of the top-level build file, the first window of the application config, then one type per
-     * package by priority (controller, service, config, other), then the second README section.
+     * package by priority (controller, service, config, other), then the second README section. Without a Spring
+     * application or a Maven/Gradle file, the first entry point and project file of another language take those
+     * places.
      */
     static List<RetrievedChunk> pickOverview(List<RankedRow> rows, int slots) {
         if (slots <= 0) {
@@ -397,6 +435,8 @@ public class HybridRetriever {
         RetrievedChunk app = null;
         RetrievedChunk build = null;
         RetrievedChunk config = null;
+        RetrievedChunk project = null;
+        RetrievedChunk entry = null;
         String readmeFile = null;
         java.util.Map<String, RetrievedChunk> typePerPackage = new java.util.LinkedHashMap<>();
         for (RankedRow r : rows) {
@@ -420,10 +460,15 @@ public class HybridRetriever {
                         typePerPackage.put(pkg, c);
                     }
                 }
+                case 6 -> project = project == null ? c : project;
+                case 7 -> entry = entry == null ? c : entry;
                 default -> {
                 }
             }
         }
+        // A Java build file and Spring application keep their places; the other languages fill only empty ones.
+        app = app == null ? entry : app;
+        build = build == null ? project : build;
         List<RetrievedChunk> types = new ArrayList<>(typePerPackage.values());
         types.sort(Comparator.comparingInt(HybridRetriever::typePriority));
 

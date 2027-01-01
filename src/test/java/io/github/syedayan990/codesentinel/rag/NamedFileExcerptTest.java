@@ -184,4 +184,12 @@ class NamedFileExcerptTest {
         assertThat(NamedFileExcerpt.complete(jdbc, USER, REPO, "what is in missing.yaml", selected, 36000, 12))
                 .isSameAs(selected);
     }
+
+    @Test
+    void goModAndModuleScriptsCanBeNamedInAQuestion() {
+        assertThat(NamedFileExcerpt.nameIn("what is in go.mod?")).contains("go.mod");
+        assertThat(NamedFileExcerpt.nameIn("explain server.mjs")).contains("server.mjs");
+        assertThat(NamedFileExcerpt.nameIn("what does build.cjs do")).contains("build.cjs");
+        assertThat(NamedFileExcerpt.nameIn("what does pyproject.toml declare")).contains("pyproject.toml");
+    }
 }

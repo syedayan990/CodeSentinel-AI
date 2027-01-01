@@ -27,8 +27,9 @@ public final class FollowUpSuggestions {
     /** A plain file name (no directories), e.g. {@code application.yml}, {@code compose.yaml}, {@code pom.xml}. */
     private static final Pattern FILE_NAME = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}");
 
+    /** LINES counts only when it carries a name: the body of a Python, JS/TS or Go type outside its methods. */
     private static final Set<String> CODE_CHUNK_TYPES = Set.of(
-            "TYPE", "METHOD", "CONSTRUCTOR", "CLASS", "INTERFACE", "ENUM", "RECORD", "FIELD");
+            "TYPE", "METHOD", "CONSTRUCTOR", "CLASS", "INTERFACE", "ENUM", "RECORD", "FIELD", "LINES");
 
     private FollowUpSuggestions() {
     }
