@@ -259,4 +259,13 @@ class CodeSentinelMetricsTest {
         assertThat(ObservabilityProperties.defaults().scrapeEnabled()).isFalse();
         assertThat(ObservabilityProperties.defaults().maxUserTagValues()).isEqualTo(100);
     }
+
+    @Test
+    void aTechnologyCheckAnswerIsCountedUnderItsOwnRoute() {
+        metrics.chatAnswered(io.github.syedayan990.codesentinel.rag.api.ChatAnswer.BY_TECHNOLOGY_CHECK,
+                CodeSentinelMetrics.CHANNEL_SYNC);
+
+        assertThat(registry.find(CodeSentinelMetrics.CHAT_ANSWERS).tag("answered_by", "technology_check")
+                .tag("channel", CodeSentinelMetrics.CHANNEL_SYNC).counter().count()).isEqualTo(1.0);
+    }
 }

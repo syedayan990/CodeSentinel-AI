@@ -456,6 +456,8 @@ public class HybridRetriever {
     /** {@code name(} not reached through another object, and {@code self.name(}, {@code this.name(}. */
     private static final Pattern PLAIN_CALL = Pattern.compile("(?<![\\w$.#])([A-Za-z_$][\\w$]*)\\s*\\(");
     private static final Pattern OWN_CALL = Pattern.compile("\\b(?:self|this|cls)\\.([A-Za-z_$][\\w$]*)\\s*\\(");
+    private static final Pattern RETURNED_CALL = Pattern.compile(
+            "\\breturn\\s+(?:await\\s+)?((?:self|this|cls)\\.)?([A-Za-z_$][\\w$]*)\\s*\\(");
     private static final Set<String> NOT_CALLS = Set.of(
             "if", "for", "while", "switch", "catch", "return", "function", "new", "super", "typeof", "sizeof",
             "elif", "with", "assert", "print", "len", "isinstance", "range", "make", "append", "require", "import");
@@ -488,6 +490,7 @@ public class HybridRetriever {
                 ps.setArray(4, ps.getConnection().createArrayOf("text", names.toArray()));
                 ps.setArray(5, ps.getConnection().createArrayOf("text", names.toArray()));
             }, (rs, n) -> mapChunk(rs));
+            int placed = 0;
             for (RetrievedChunk callee : found == null ? List.<RetrievedChunk>of() : found) {
                 if (added == MAX_CALLEES) {
                     break;
@@ -498,8 +501,10 @@ public class HybridRetriever {
                 if (out.size() >= limit && !dropLowestUnpinned(out, pinned, selected, callers)) {
                     return out;
                 }
-                int at = indexOf(out, caller) + 1;
+                // after the caller, in the order the names were asked for: the returned call first
+                int at = indexOf(out, caller) + 1 + placed;
                 out.add(at, new ScoredChunk(callee, 0.0, null, null));
+                placed++;
                 added++;
             }
         }
@@ -514,6 +519,21 @@ public class HybridRetriever {
         String type = dot < 0 ? null : symbol.substring(0, dot);
         String body = caller.content() == null ? "" : caller.content();
         java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+        // A function that returns another's result hands its work over to it, so those calls come first:
+        // res.send calls this.get and this.type before it returns this.json(chunk)
+        Matcher returned = RETURNED_CALL.matcher(body);
+        while (returned.find() && names.size() < MAX_CALL_NAMES) {
+            String name = returned.group(2);
+            if (name.equals(own) || NOT_CALLS.contains(name) || (returned.group(1) != null && type == null)) {
+                continue;
+            }
+            if (returned.group(1) == null) {
+                names.add(name);
+            }
+            if (type != null) {
+                names.add(type + "." + name);
+            }
+        }
         Matcher m = PLAIN_CALL.matcher(body);
         while (m.find() && names.size() < MAX_CALL_NAMES) {
             String name = m.group(1);

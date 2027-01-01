@@ -31,7 +31,7 @@ served.
 |---|---|
 | Input guard | The question (and every earlier question of a follow-up) is checked for injection attempts: 400 `PROMPT_INJECTION_DETECTED`. |
 | Ownership | The repository must belong to the user and be indexed (404 / 409). |
-| Answer cache / symbol index | Exact-wording cache (not for follow-ups); "where is X?" questions from the symbol index (never for overview questions). |
+| Answer cache / symbol index / technology check | Exact-wording cache (not for follow-ups); "where is X?" questions from the symbol index (never for overview questions); "does it use X?" answered from the index when nothing mentions X (section 3). |
 | Query rewrite | Hinglish, term-less or follow-up questions get an English search query (retrieval only). |
 | Retrieval | Vector + keyword + identifier search, RRF fusion, overlapping chunks merged, at most 2 excerpts per file (4 when the question names the file or class), 12 excerpts. Overview questions also get the repository map and key README / app / build / config excerpts. |
 | Not-found gate | Stops only when nothing relevant was retrieved. Overview questions, identifier hits and literal / coverage evidence bypass the distance threshold. |
@@ -206,7 +206,7 @@ Every key can also be set with Spring's relaxed environment binding (for example
 | `app.optimization.cache.enabled` | `true` | – | Exact answer cache (Redis). |
 | `app.optimization.cache.semantic-enabled` | `false` | – | Semantic answer cache (pgvector): stays off. |
 | `app.optimization.router.enabled` | `false` | – | Model routing: stays off. |
-| `app.optimization.symbol-index.enabled` | `true` | – | "Where is X?" from the symbol index. |
+| `app.optimization.symbol-index.enabled` | `true` | – | "Where is X?" from the symbol index, and the technology check. |
 
 Related: `spring.ai.openai.chat.max-completion-tokens: 1000` is only the chat model's default. The
 RAG answer sets its own 2500 and the rewriter its own 300; the agent review and action drafter keep their own
@@ -262,6 +262,7 @@ above 3,500, `n` > 1, JSON / structured response formats, and tools the reservat
 | Parallel retrieval | On | Same SQL, same repository / owner filters, same fusion. It only runs the keyword and identifier queries while the question is embedded. Bounded slots; a query without a slot runs on the request thread. |
 | Exact answer cache | On | Same wording + same repository + same indexed commit + same prompt version. Only found, grounded, cited, output-guard-clean answers are stored; an answer citing only the repository map is not stored. Never used or filled for follow-ups (with history); truncated answers are never stored. A re-index changes the commit and makes old entries unreachable. The stored payload also keeps the answer's follow-up suggestions (key version `v2`). |
 | Symbol index | On | Answers only pure "where is X?" questions about one unambiguous symbol, from the index, without a model call. Never answers overview questions ("explain this repo", "project kya karta hai", "where is the setup?"). Ambiguous or truncated look-ups fall back to the normal pipeline. |
+| Technology check | On (with the symbol index) | "Does this project use X?" / "kya isme X use hua hai?" about one technology. X, and for the 40 technologies of its glossary every alias and package name, is searched as a whole word in the content, path and symbol name of every indexed chunk. Any hit goes to the normal pipeline, so a "yes" is always a cited model answer. With no hit the answer comes from the index without an embedding, model call or budget reservation (`answeredBy: technology_check`): a one-line definition, "doesn't appear to use X … (N files searched)", and the dependencies declared in the shallowest project or build files, cited. It says "not found in the indexed code", never "not used": tests and files past the 500-file cap are not indexed. Not cached, like the symbol index: the check is two queries, and a stored "not found" would outlive the next push. |
 | Semantic cache | Off | It serves the answer of a *different* wording whose meaning is close. Its `semantic-max-distance` (0.08) has never been measured on this answer policy. |
 | Model router | Off | It answers look-ups with a cheaper model. The answer quality of that model under the current policy has not been measured. |
 
@@ -331,6 +332,12 @@ evidence, untrusted). Image questions skip the answer caches and the symbol inde
 ## 7. Operations
 
 Operator tasks; none of them runs automatically.
+
+**The retrieval benchmark needs a re-freeze.** Its fingerprint hashes the retrieval sources
+(`BenchmarkFingerprint.SOURCES`), and the last two changes altered them: language-aware grounding and overviews,
+then the housekeeping and example caps, the merge limit, same-file callees, entry-point rules and the technology
+check. A frozen split no longer matches, so its numbers must not be quoted again until the benchmark is re-frozen,
+which is a paid run.
 
 ### 7.1 Re-index a repository
 

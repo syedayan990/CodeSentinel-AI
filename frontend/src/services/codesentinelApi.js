@@ -160,7 +160,8 @@ export function getIndexJob(jobId, options) {
  * POST /api/chat  body {repoId, question (3..2000 chars)}  (rag/api/ChatController)
  * @returns ChatAnswer {answer, found, grounded, citations[{id, filePath, startLine, endLine, symbol, url}],
  *   llmCalled, model, usage{promptTokens, completionTokens, totalTokens}, retrieval{vectorHits, keywordHits,
- *   excerptsSent, bestDistance}, latencyMs, answeredBy (llm|not_found_gate|cache|semantic_cache|symbol_index)}
+ *   excerptsSent, bestDistance}, latencyMs,
+ *   answeredBy (llm|not_found_gate|cache|semantic_cache|symbol_index|technology_check)}
  * Note: answering may call a paid model. The UI uses the streaming endpoint (services/chatStream.js).
  */
 export function askQuestion(repoId, question, options) {
