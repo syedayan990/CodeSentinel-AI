@@ -16,7 +16,10 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Component
 public class HybridRetriever {
@@ -317,6 +320,9 @@ public class HybridRetriever {
         }
 
         List<ScoredChunk> selected = ExcerptSelection.select(candidates, pinned, finalTopK, props.excerpts(), question);
+        if (!overview) {
+            selected = withCallees(selected, pinned, finalTopK, userId, repoId);
+        }
 
         // A LIST / LOOKUP / GENERAL question that names a file gets that whole file, first
         String asked = originalQuestion == null ? question : originalQuestion;
@@ -332,12 +338,18 @@ public class HybridRetriever {
     /**
      * A chunk that starts a Python, JavaScript/TypeScript or Go program by what it does: a {@code __main__} guard,
      * a FastAPI or Flask app object, a server's {@code .listen(}, Go's {@code func main}. Each signal is tied to its
-     * own language, so a Python {@code def main()} is not a Go entry point.
+     * own language, so a Python {@code def main()} is not a Go entry point. A {@code __main__} guard counts only in a
+     * file named to start a program or at the repository root: a library module often has one just for a quick
+     * self-test ({@code certs.py} in requests).
      */
     private static final String ENTRY_CONTENT = """
             ((c.language = 'go' AND c.chunk_type = 'METHOD' AND c.symbol_name = 'main')
                                  OR (c.language = 'python'
-                                     AND (c.content ~ '__name__\\s*==\\s*[''"]__main__'
+                                     AND ((c.content ~ '__name__\\s*==\\s*[''"]__main__'
+                                           AND (strpos(c.file_path, '/') = 0
+                                                OR lower(regexp_replace(c.file_path, '^.*/', ''))
+                                                   IN ('__main__.py', 'main.py', 'app.py', 'cli.py', 'manage.py',
+                                                       'run.py', 'wsgi.py', 'asgi.py')))
                                           OR c.content ~ '=\\s*(FastAPI|Flask)\\s*\\('))
                                  OR (c.language IN ('javascript', 'typescript')
                                      AND c.content ~ '[.]listen\\s*\\('))""";
@@ -413,11 +425,199 @@ public class HybridRetriever {
         if (repoMap != null) {
             repoMap.build(userId, repoId).ifPresent(out::add);
         }
-        List<RankedRow> rows = jdbc.query(OVERVIEW_SQL, OVERVIEW_MAPPER, repoId, userId, OVERVIEW_FETCH_LIMIT);
-        for (RetrievedChunk c : pickOverview(rows == null ? List.of() : rows, slots - out.size())) {
+        List<RankedRow> rows = new ArrayList<>();
+        List<RankedRow> fetched = jdbc.query(OVERVIEW_SQL, OVERVIEW_MAPPER, repoId, userId, OVERVIEW_FETCH_LIMIT);
+        if (fetched != null) {
+            rows.addAll(fetched);
+        }
+        scriptEntry(userId, repoId, rows).ifPresent(c -> rows.add(0, new RankedRow(c, 7)));
+        for (RetrievedChunk c : pickOverview(rows, slots - out.size())) {
             out.add(new ScoredChunk(c, 0.0, null, null));
         }
         return out.size() > slots ? out.subList(0, slots) : out;
+    }
+
+    static final int MAX_CALLERS = 2;
+    static final int MAX_CALLEES = 2;
+    private static final int MAX_CALL_NAMES = 20;
+
+    /** Functions and methods of one file by exact name, in the order the names are given. */
+    static final String CALLEE_SQL = """
+            SELECT c.id, c.file_path, c.symbol_name, c.chunk_type, c.start_line, c.end_line, c.content, c.commit_sha
+            FROM code_chunks c
+            JOIN repos r ON r.id = c.repo_id
+            WHERE c.repo_id = ? AND r.user_id = ?
+              AND c.chunk_type = 'METHOD'
+              AND c.file_path = ?
+              AND c.symbol_name = ANY(?::text[])
+            ORDER BY array_position(?::text[], c.symbol_name), c.start_line
+            """;
+
+    /** {@code name(} not reached through another object, and {@code self.name(}, {@code this.name(}. */
+    private static final Pattern PLAIN_CALL = Pattern.compile("(?<![\\w$.#])([A-Za-z_$][\\w$]*)\\s*\\(");
+    private static final Pattern OWN_CALL = Pattern.compile("\\b(?:self|this|cls)\\.([A-Za-z_$][\\w$]*)\\s*\\(");
+    private static final Set<String> NOT_CALLS = Set.of(
+            "if", "for", "while", "switch", "catch", "return", "function", "new", "super", "typeof", "sizeof",
+            "elif", "with", "assert", "print", "len", "isinstance", "range", "make", "append", "require", "import");
+
+    /**
+     * A selected function's helper in the same file answers the rest of "how does it work?": {@code get()} in
+     * requests only returns {@code request(...)}. The first {@link #MAX_CALLERS} METHOD excerpts bring at most
+     * {@link #MAX_CALLEES} callees, each placed after its caller; when the list is full, a callee takes the place of
+     * the lowest-ranked excerpt that is not pinned. One query per caller, nothing when no name is called.
+     */
+    List<ScoredChunk> withCallees(List<ScoredChunk> selected, Set<Long> pinned, int limit, Long userId, Long repoId) {
+        List<ScoredChunk> out = new ArrayList<>(selected);
+        Set<String> present = new HashSet<>();
+        for (ScoredChunk s : selected) {
+            present.add(s.chunk().filePath() + "#" + s.chunk().symbolName());
+        }
+        List<RetrievedChunk> callers = selected.stream().map(ScoredChunk::chunk)
+                .filter(c -> "METHOD".equals(c.chunkType()) && c.symbolName() != null)
+                .limit(MAX_CALLERS).toList();
+        int added = 0;
+        for (RetrievedChunk caller : callers) {
+            List<String> names = calleeNames(caller);
+            if (names.isEmpty() || added == MAX_CALLEES) {
+                continue;
+            }
+            List<RetrievedChunk> found = jdbc.query(CALLEE_SQL, ps -> {
+                ps.setLong(1, repoId);
+                ps.setLong(2, userId);
+                ps.setString(3, caller.filePath());
+                ps.setArray(4, ps.getConnection().createArrayOf("text", names.toArray()));
+                ps.setArray(5, ps.getConnection().createArrayOf("text", names.toArray()));
+            }, (rs, n) -> mapChunk(rs));
+            for (RetrievedChunk callee : found == null ? List.<RetrievedChunk>of() : found) {
+                if (added == MAX_CALLEES) {
+                    break;
+                }
+                if (!present.add(callee.filePath() + "#" + callee.symbolName())) {
+                    continue;
+                }
+                if (out.size() >= limit && !dropLowestUnpinned(out, pinned, selected, callers)) {
+                    return out;
+                }
+                int at = indexOf(out, caller) + 1;
+                out.add(at, new ScoredChunk(callee, 0.0, null, null));
+                added++;
+            }
+        }
+        return out;
+    }
+
+    /** Names a function calls that could be functions of its own file: {@code name} and {@code Type.name}. */
+    static List<String> calleeNames(RetrievedChunk caller) {
+        String symbol = caller.symbolName();
+        int dot = symbol.lastIndexOf('.');
+        String own = symbol.substring(dot + 1);
+        String type = dot < 0 ? null : symbol.substring(0, dot);
+        String body = caller.content() == null ? "" : caller.content();
+        java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+        Matcher m = PLAIN_CALL.matcher(body);
+        while (m.find() && names.size() < MAX_CALL_NAMES) {
+            String name = m.group(1);
+            if (!name.equals(own) && !NOT_CALLS.contains(name)) {
+                names.add(name);
+                if (type != null) {
+                    names.add(type + "." + name);
+                }
+            }
+        }
+        m = OWN_CALL.matcher(body);
+        while (type != null && m.find() && names.size() < MAX_CALL_NAMES) {
+            if (!m.group(1).equals(own)) {
+                names.add(type + "." + m.group(1));
+            }
+        }
+        return List.copyOf(names);
+    }
+
+    /** Drops the last excerpt that is neither pinned, nor a caller, nor a callee just added. */
+    private static boolean dropLowestUnpinned(List<ScoredChunk> out, Set<Long> pinned, List<ScoredChunk> selected,
+                                              List<RetrievedChunk> callers) {
+        for (int i = out.size() - 1; i >= 0; i--) {
+            ScoredChunk s = out.get(i);
+            if (!pinned.contains(s.chunk().id()) && selected.contains(s) && !callers.contains(s.chunk())) {
+                out.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int indexOf(List<ScoredChunk> out, RetrievedChunk chunk) {
+        for (int i = 0; i < out.size(); i++) {
+            if (out.get(i).chunk() == chunk) {
+                return i;
+            }
+        }
+        return out.size() - 1;
+    }
+
+    /** The first chunk of a Python file, preferring the named function. Same repository and owner filters. */
+    static final String SCRIPT_ENTRY_SQL = """
+            SELECT c.id, c.file_path, c.symbol_name, c.chunk_type, c.start_line, c.end_line, c.content, c.commit_sha
+            FROM code_chunks c
+            JOIN repos r ON r.id = c.repo_id
+            WHERE c.repo_id = ? AND r.user_id = ?
+              AND c.language = 'python'
+              AND (right('/' || c.file_path, char_length(?)) = ? OR right('/' || c.file_path, char_length(?)) = ?)
+            ORDER BY (c.symbol_name = ?) DESC, length(c.file_path), c.start_line
+            LIMIT 1
+            """;
+
+    /**
+     * The function a {@code pyproject.toml} installs as a command is the program's entry point, whatever else looks
+     * like one. Read from the project file already fetched; one query, only when a scripts table names a target.
+     */
+    private java.util.Optional<RetrievedChunk> scriptEntry(Long userId, Long repoId, List<RankedRow> rows) {
+        for (RankedRow r : rows) {
+            String path = r.chunk().filePath();
+            if (r.rank() == 6 && path != null && path.toLowerCase(Locale.ROOT).matches("(?:.*/)?pyproject[.]toml")) {
+                String target = scriptTarget(r.chunk().content());
+                if (target == null) {
+                    return java.util.Optional.empty();
+                }
+                String module = target.substring(0, target.indexOf(':')).replace('.', '/');
+                String function = target.substring(target.indexOf(':') + 1);
+                String file = "/" + module + ".py";
+                String init = "/" + module + "/__init__.py";
+                List<RetrievedChunk> found = jdbc.query(SCRIPT_ENTRY_SQL, (rs, n) -> mapChunk(rs), repoId, userId,
+                        file, file, init, init, function);
+                return found == null || found.isEmpty() ? java.util.Optional.empty()
+                        : java.util.Optional.of(found.get(0));
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    private static final Pattern TOML_TABLE = Pattern.compile("^\\s*\\[([^\\]]+)]\\s*(?:#.*)?$");
+    private static final Pattern SCRIPT_LINE = Pattern.compile(
+            "^\\s*[\\w.-]+\\s*=\\s*[\"']([A-Za-z_][\\w.]*:[A-Za-z_]\\w*)[\"']\\s*(?:#.*)?$");
+
+    /**
+     * The first {@code module:function} of a {@code [project.scripts]} or {@code [tool.poetry.scripts]} table, or
+     * null. A tolerant line reader rather than a TOML parser: only these two tables and quoted string values count.
+     */
+    static String scriptTarget(String pyproject) {
+        if (pyproject == null) {
+            return null;
+        }
+        boolean inScripts = false;
+        for (String line : pyproject.split("\\R")) {
+            Matcher table = TOML_TABLE.matcher(line);
+            if (table.matches()) {
+                String name = table.group(1).strip();
+                inScripts = name.equals("project.scripts") || name.equals("tool.poetry.scripts");
+                continue;
+            }
+            Matcher script = inScripts ? SCRIPT_LINE.matcher(line) : null;
+            if (script != null && script.matches()) {
+                return script.group(1);
+            }
+        }
+        return null;
     }
 
     /**
@@ -454,6 +654,9 @@ public class HybridRetriever {
                 case 3 -> build = build == null ? c : build;
                 case 4 -> config = config == null ? c : config;
                 case 5 -> {
+                    if (!isStructure(c.filePath())) {
+                        continue;
+                    }
                     String pkg = RepoMapBuilder.packageOf(c.filePath());
                     RetrievedChunk current = typePerPackage.get(pkg);
                     if (current == null || typePriority(c) < typePriority(current)) {
@@ -494,6 +697,17 @@ public class HybridRetriever {
             ordered.add(readme.get(1));
         }
         return ordered.size() > slots ? ordered.subList(0, slots) : ordered;
+    }
+
+    private static final Pattern NOT_STRUCTURE = Pattern.compile("(?:^|.*/)(?:docs?|examples?|samples?|tests?)/.*");
+
+    /**
+     * A type that shows the structure of the code: documentation helpers, examples, tests and housekeeping files say
+     * nothing about it, so they never fill the overview's one-type-per-package places.
+     */
+    static boolean isStructure(String path) {
+        return path != null && !ExcerptSelection.isHousekeeping(path)
+                && !NOT_STRUCTURE.matcher(path.toLowerCase(Locale.ROOT)).matches();
     }
 
     /** Controllers first, then services, then configuration, then other types (from the TYPE overview annotations). */

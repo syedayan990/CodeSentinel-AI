@@ -189,4 +189,26 @@ class BraceChunkerTest {
     void chunkingTheSameFileTwiceGivesTheSameChunks() {
         assertThat(chunk("models.ts", Language.TYPESCRIPT)).isEqualTo(chunk("models.ts", Language.TYPESCRIPT));
     }
+
+    @Test
+    void functionsAssignedToAnObjectsMembersAreUnitsNamedAfterTheObject() {
+        ChunkResult r = chunk("response.js", Language.JAVASCRIPT);
+
+        assertThat(outline(r)).containsExactly(
+                "LINES null 1-5",                  // module.exports = res is not an API member
+                "METHOD res.send 6-15",            // its JSDoc attached
+                "METHOD res.json 17-20",
+                "METHOD Response.status 22-25",    // a prototype method is named after its constructor
+                "METHOD res.sendFile 27-29",       // async function
+                "METHOD res.location 31-34",       // arrow with a block body
+                "METHOD req.get 36-38",            // a chained assignment is one unit
+                "LINES null 39-41");               // a one-line expression arrow stays a line chunk
+        assertThat(symbols(r)).containsExactly(
+                "METHOD send res 9", "METHOD json res 17", "METHOD status Response 22", "METHOD sendFile res 27",
+                "METHOD location res 31", "METHOD get req 36", "METHOD header req 36");
+        assertEachSymbolLiesInItsChunk(new ChunkResult(r.chunks(), r.symbols().subList(0, 6)));
+        // the alias points into the one chunk of its assignment
+        CodeChunk get = named(r, "METHOD", "req.get");
+        assertThat(r.symbols().get(6).lineNumber()).isBetween(get.startLine(), get.endLine());
+    }
 }

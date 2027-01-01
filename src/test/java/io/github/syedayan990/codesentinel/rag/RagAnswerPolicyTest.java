@@ -262,6 +262,39 @@ class RagAnswerPolicyTest {
     }
 
     @Test
+    void anOverviewWhoseWholeCapWentToReasoningAsksForLowEffortAndFailsOnceWithoutARetry() {
+        // what a live overview did: 3,500 output tokens, all of them reasoning, and no text
+        retrieves(0.3, refundChunk(0.3));
+        Generation reasoningOnly = new Generation(new AssistantMessage(""),
+                ChatGenerationMetadata.builder().finishReason("length").build());
+        ChatResponse response = new ChatResponse(List.of(reasoningOnly),
+                org.springframework.ai.chat.metadata.ChatResponseMetadata.builder()
+                        .usage(new DefaultUsage(10221, 3500)).build());
+        when(callSpec.chatResponse()).thenReturn(response);
+        when(streamSpec.chatResponse()).thenReturn(Flux.just(response));
+
+        assertThatThrownBy(() -> rag.ask(USER, REPO, "explain this repo"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo("ANSWER_TOO_LONG"));
+        RagStreamEvent.Failure failure = stream("explain this repo").events.stream()
+                .filter(RagStreamEvent.Failure.class::isInstance).map(RagStreamEvent.Failure.class::cast)
+                .findFirst().orElseThrow();
+        assertThat(failure.code()).isEqualTo("ANSWER_TOO_LONG");
+
+        // one model call per endpoint, each asking for the ordinary effort under the unchanged deep cap
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        ArgumentCaptor<org.springframework.ai.chat.prompt.ChatOptions.Builder> options =
+                ArgumentCaptor.forClass(org.springframework.ai.chat.prompt.ChatOptions.Builder.class);
+        verify(requestSpec, org.mockito.Mockito.times(2)).options(options.capture());
+        verify(requestSpec, org.mockito.Mockito.times(1)).call();
+        verify(requestSpec, org.mockito.Mockito.times(1)).stream();
+        assertThat(options.getAllValues()).allSatisfy(o -> {
+            var openAi = (org.springframework.ai.openai.OpenAiChatOptions) o.build();
+            assertThat(openAi.getReasoningEffort()).isEqualTo("low");
+            assertThat(openAi.getMaxCompletionTokens()).isEqualTo(3500);
+        });
+    }
+
+    @Test
     void aNormalFinishIsNotTruncated() {
         retrieves(0.3, refundChunk(0.3));
         modelSays("Refunds go through `refundService.process` [1].", "STOP");

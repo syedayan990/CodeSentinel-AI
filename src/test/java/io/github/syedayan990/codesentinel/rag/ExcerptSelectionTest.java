@@ -153,4 +153,56 @@ class ExcerptSelectionTest {
         assertThat(ExcerptSelection.select(List.of(), Set.of(), 5, ON, "q")).isEmpty();
         assertThat(ExcerptSelection.select(pool, Set.of(), 0, ON, "q")).isEmpty();
     }
+
+    @Test
+    void housekeepingFilesTakeOneSlotUnlessTheQuestionAsksForThem() {
+        List<ScoredChunk> ranked = List.of(
+                lines(1, ".github/ISSUE_TEMPLATE.md", null, "DOC", 1, 5),
+                lines(2, "HISTORY.md", null, "DOC", 1, 5),
+                lines(3, ".github/workflows/codeql-analysis.yml", null, "CONFIG", 1, 5),
+                lines(4, "src/requests/api.py", "get", "METHOD", 1, 5),
+                lines(5, ".pre-commit-config.yaml", null, "CONFIG", 1, 5),
+                lines(6, "docs/_themes/flask_theme_support.py", null, "LINES", 1, 5),
+                lines(7, "src/requests/sessions.py", "Session.request", "METHOD", 1, 5));
+
+        assertThat(ids(ExcerptSelection.select(ranked, Set.of(), 12, ON, "how does get work?")))
+                .containsExactly(1L, 4L, 7L);
+        for (String asks : List.of("what changed in 2.3?", "what's new in this release", "Whats new here",
+                "any breaking changes?", "what does the CI workflow do?", "is there a security policy?")) {
+            assertThat(ExcerptSelection.select(ranked, Set.of(), 12, ON, asks)).as(asks).hasSize(7);
+        }
+        // a file the question names is never held back, and does not use up the one housekeeping place
+        assertThat(ids(ExcerptSelection.select(ranked, Set.of(), 12, ON, "what is in ISSUE_TEMPLATE.md?")))
+                .contains(1L, 2L).doesNotContain(3L);
+        assertThat(ExcerptSelection.isHousekeeping("src/history.py")).isFalse();
+        assertThat(ExcerptSelection.isHousekeeping("lib/news.js")).isFalse();
+        assertThat(ExcerptSelection.asksForHousekeeping("what is new in the api?")).isFalse();
+    }
+
+    @Test
+    void examplesTakeOneSlotOnlyWhenTheAskedNameIsPinnedOutsideThem() {
+        List<ScoredChunk> ranked = List.of(
+                lines(1, "lib/response.js", "res.redirect", "METHOD", 1, 5),
+                lines(2, "examples/auth/index.js", null, "LINES", 1, 5),
+                lines(3, "examples/cookies/index.js", null, "LINES", 1, 5),
+                lines(4, "lib/utils.js", "compileETag", "METHOD", 1, 5));
+
+        assertThat(ids(ExcerptSelection.select(ranked, Set.of(1L), 12, ON, "how does res.redirect work?")))
+                .containsExactly(1L, 2L, 4L);
+        assertThat(ExcerptSelection.select(ranked, Set.of(), 12, ON, "show an example of a redirect"))
+                .hasSize(4);
+    }
+
+    @Test
+    void aMergeNeverGrowsPastTwoWindows() {
+        List<ScoredChunk> ranked = IntStream.range(0, 9)
+                .mapToObj(i -> lines(i + 1, "HISTORY.md", null, "DOC", 1431 + i * 80, 1510 + i * 80))
+                .toList();
+
+        List<ScoredChunk> out = ExcerptSelection.select(ranked, Set.of(), 12, ON, "what changed?");
+
+        assertThat(out).allSatisfy(c -> assertThat(c.chunk().endLine() - c.chunk().startLine() + 1)
+                .isLessThanOrEqualTo(ExcerptSelection.MAX_MERGED_LINES));
+        assertThat(out).hasSize(2);                            // the per-file cap still applies to the pieces
+    }
 }

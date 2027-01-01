@@ -108,7 +108,7 @@ class QuestionIdentifiersTest {
     void aLowercaseModuleAndFunctionGivesTheFunctionAsWellAsThePath() {
         QuestionIdentifiers ids = QuestionIdentifiers.parse("What does cart.get_total return?");
 
-        assertThat(ids.symbols()).containsExactly("get_total");
+        assertThat(ids.symbols()).containsExactly("cart.get_total", "get_total");
         assertThat(ids.pathFragments()).containsExactly("/cart/get_total/");
         assertThat(QuestionIdentifiers.parse("Is os.path.join used?").symbols()).isEmpty();
     }
@@ -118,5 +118,16 @@ class QuestionIdentifiersTest {
         for (String q : List.of("Does it cost $5?", "Use it e.g. for tests", "What is _ here?")) {
             assertThat(QuestionIdentifiers.parse(q).symbols()).as(q).isEmpty();
         }
+    }
+
+    @Test
+    void aTwoPartLowercaseMemberNameIsAlsoTriedWhole() {
+        for (String member : List.of("res.send", "app.listen", "req.get")) {
+            assertThat(QuestionIdentifiers.parse("What does " + member + " do with an object?").symbols())
+                    .as(member).containsExactly(member);
+        }
+        assertThat(QuestionIdentifiers.parse("What lives in com.acme.billing?").symbols()).isEmpty();
+        assertThat(QuestionIdentifiers.parse("Is os.path.join used?").symbols()).isEmpty();
+        assertThat(QuestionIdentifiers.parse("What is in app.py and package.json?").symbols()).isEmpty();
     }
 }

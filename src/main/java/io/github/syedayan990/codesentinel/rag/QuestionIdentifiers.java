@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
  *   <li>camelCase, PascalCase with an inner capital, snake_case / SCREAMING_SNAKE, {@code _private},
  *       {@code __dunder__} and {@code $store};</li>
  *   <li>dotted or hash names ({@code Foo.bar}, {@code Foo#bar}, {@code com.acme.Foo}); an all-lowercase one
- *       such as {@code cart.get_total} also gives its last name when that is code-shaped;</li>
+ *       with two parts ({@code res.send}) is also tried whole, and one such as {@code cart.get_total} also gives
+ *       its last name when that is code-shaped;</li>
  *   <li>calls ({@code bar()});</li>
  *   <li>a capitalised word next to class/interface/enum/record/struct ("the Main class"),
  *       and a word after method/function/func/def ("method save", "def load").</li>
@@ -48,6 +49,10 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
             "false", "this", "class", "interface", "enum", "record", "import", "package", "extends",
             "implements", "the", "and", "or", "of", "in", "is", "a", "an", "to", "how", "what", "kya",
             "hai", "kaise", "does", "do", "which", "where", "why");
+
+    private static final Set<String> FILE_EXTENSIONS = Set.of(
+            "py", "js", "jsx", "mjs", "cjs", "ts", "tsx", "go", "java", "kt", "json", "yml", "yaml", "toml", "xml",
+            "md", "txt", "cfg", "ini", "sql", "html", "css", "sh", "lock", "properties", "gradle", "mod");
 
     public QuestionIdentifiers {
         symbols = List.copyOf(symbols);
@@ -160,6 +165,11 @@ public record QuestionIdentifiers(List<String> symbols, List<String> pathFragmen
 
         if (firstType < 0) {
             paths.add(pathFragment(segments, segments.length));
+            // res.send or app.listen is how JavaScript names a member function; three or more parts
+            // (com.acme.billing, os.path.join) read as a package, and name.ext as a file
+            if (segments.length == 2 && !FILE_EXTENSIONS.contains(segments[1])) {
+                symbols.add(token);
+            }
             // module.function in Python and Go, or receiver.method: the last name is still worth looking up
             String last = segments[segments.length - 1];
             if (isCodeShaped(last)) {

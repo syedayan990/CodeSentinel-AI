@@ -23,10 +23,15 @@ import java.util.regex.Pattern;
  *       union range and the content rebuilt line by line (no duplicated lines). Only chunks with the same
  *       {@code symbolName} (or both without one) merge, and only chunks whose content IS the file's lines (one
  *       content line per line of the range): synthetic TYPE overviews and the repository map never merge. The
- *       merged excerpt takes the place of its best-ranked part and keeps that part's id.</li>
+ *       merged excerpt takes the place and the id of its best-ranked chunk, and spans at most
+ *       {@link #MAX_MERGED_LINES} lines.</li>
  *   <li><b>Diversity cap.</b> At most {@code maxPerFile} excerpts per file ({@code maxPerNamedFile} when the question
  *       names the file or its class). Pinned identifier hits are exempt and still count. Capped excerpts let the
  *       next-ranked candidates in; they are not added back.</li>
+ *   <li><b>Housekeeping and examples.</b> At most one repository-housekeeping excerpt (GitHub templates and
+ *       workflows, changelogs, contributor policies) unless the question names the file or asks about such things,
+ *       and at most one {@code examples/} excerpt when an identifier of the question is pinned outside examples.
+ *       They stay reachable, but cannot crowd code out of the context.</li>
  *   <li>The first {@code limit} excerpts are returned, in fused order.</li>
  * </ol>
  */
@@ -34,6 +39,40 @@ final class ExcerptSelection {
 
     /** Chunk types whose content is not the verbatim lines of their range. */
     private static final Set<String> SYNTHETIC = Set.of("TYPE", RepoMapBuilder.CHUNK_TYPE);
+
+    /** Two line windows: a larger merge would let one file's neighbouring windows fill the context alone. */
+    static final int MAX_MERGED_LINES = 160;
+
+    static final int MAX_HOUSEKEEPING = 1;
+    static final int MAX_EXAMPLES_WHEN_PINNED = 1;
+
+    private static final String DOC_EXTENSION = "(?:[.](?:md|markdown|rst|txt|adoc))?";
+
+    /** Files about running the repository rather than about its code. Matched against the lower-cased path. */
+    private static final Pattern HOUSEKEEPING = Pattern.compile(
+            "(?:^|.*/)(?:[.]github/.*|_themes/.*|[.]pre-commit-config[.]ya?ml"
+                    + "|(?:changelog|history|changes|news|code_of_conduct|contributing|security|funding)"
+                    + DOC_EXTENSION + ")");
+
+    private static final Pattern EXAMPLE = Pattern.compile("(?:^|.*/)(?:examples?|samples?|demos?)/.*");
+
+    /** A question about the repository's history, CI or policies wants those files. */
+    private static final Pattern ASKS_FOR_HOUSEKEEPING = Pattern.compile(
+            "\\b(?:changelogs?|history|releases?|versions?|changed|changes|news|workflows?|ci|github|security"
+                    + "|contributing|contribute|templates?|dependabot|pre-?commit|themes?|breaking changes?"
+                    + "|what['’]?s new)\\b");
+
+    static boolean isHousekeeping(String path) {
+        return path != null && HOUSEKEEPING.matcher(path.toLowerCase(Locale.ROOT)).matches();
+    }
+
+    static boolean isExample(String path) {
+        return path != null && EXAMPLE.matcher(path.toLowerCase(Locale.ROOT)).matches();
+    }
+
+    static boolean asksForHousekeeping(String question) {
+        return question != null && ASKS_FOR_HOUSEKEEPING.matcher(question.toLowerCase(Locale.ROOT)).find();
+    }
 
     private ExcerptSelection() {
     }
@@ -49,7 +88,12 @@ final class ExcerptSelection {
         List<Excerpt> excerpts = s.mergeOverlaps() ? merged(ordered) : single(ordered);
 
         Set<String> named = s.maxPerFile() > 0 ? namedFiles(question, files(excerpts)) : Set.of();
+        boolean capHousekeeping = s.maxPerFile() > 0 && !asksForHousekeeping(question);
+        boolean capExamples = s.maxPerFile() > 0 && excerpts.stream()
+                .anyMatch(e -> e.ids().stream().anyMatch(pins::contains) && !isExample(e.chunk().filePath()));
         Map<String, Integer> perFile = new HashMap<>();
+        int housekeeping = 0;
+        int examples = 0;
         List<ScoredChunk> out = new ArrayList<>(Math.min(limit, excerpts.size()));
         for (Excerpt e : excerpts) {
             if (out.size() == limit) {
@@ -57,13 +101,19 @@ final class ExcerptSelection {
             }
             String file = e.chunk().filePath();
             boolean isPinned = e.ids().stream().anyMatch(pins::contains);
+            boolean isHousekeeping = capHousekeeping && !named.contains(file) && isHousekeeping(file);
+            boolean isExample = capExamples && !named.contains(file) && isExample(file);
             if (s.maxPerFile() > 0 && !isPinned) {
                 int cap = named.contains(file) ? s.maxPerNamedFile() : s.maxPerFile();
-                if (perFile.getOrDefault(file, 0) >= cap) {
+                if (perFile.getOrDefault(file, 0) >= cap
+                        || (isHousekeeping && housekeeping >= MAX_HOUSEKEEPING)
+                        || (isExample && examples >= MAX_EXAMPLES_WHEN_PINNED)) {
                     continue;
                 }
             }
             perFile.merge(file, 1, Integer::sum);
+            housekeeping += isHousekeeping ? 1 : 0;
+            examples += isExample ? 1 : 0;
             out.add(e.toScored());
         }
         return out;
@@ -130,6 +180,9 @@ final class ExcerptSelection {
             return false;
         }
         if (!isVerbatim(a) || !isVerbatim(b)) {
+            return false;
+        }
+        if (Math.max(a.endLine(), b.endLine()) - Math.min(a.startLine(), b.startLine()) + 1 > MAX_MERGED_LINES) {
             return false;
         }
         // overlapping or touching ranges
